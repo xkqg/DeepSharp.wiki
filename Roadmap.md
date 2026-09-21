@@ -12,13 +12,13 @@ In order, because each row needs the one above it. No dates: a row moves when it
 | **4** | The training loop | Batches, epochs, validation, early stopping, checkpoints — and the metrics object the charts are drawn from. |
 | **5** | The two front doors | Stack layers, compile and fit; or write the forward pass yourself. Both produce the same model, because one network must never have two representations. |
 | **6** | The charts | An optional package: loss curve, confusion matrix, learning-rate schedule, drawn from the loop's own metrics with no viewer to start. |
-| **7** | Loading what already exists | Reading weights trained elsewhere, so a model does not have to begin here to run here. |
-| **Later** | A native engine behind the seam | For work that outgrows a CPU. It never becomes required, and no model changes because of it. |
+| **7** | A TorchSharp backend | So the same model can run its heavy work on libtorch, including a GPU. Its own package: a project that does not want it never carries it, and no model changes because of it. |
+| **8** | Loading what already exists | Reading weights trained elsewhere, so a model does not have to begin here to run here. |
 
 ## What is not on this list
 
-**GPU code in this repository.** The fleet's GPU training host is a separate project and stays that way. The
-backend seam is how heavy work reaches a native engine; a CUDA dependency never lands here.
+**Hand-written GPU code.** Reaching a GPU means using an engine that already does, through the seam. No CUDA
+is written here, and the fleet's GPU training host stays a separate project.
 
 **A second network representation.** No separate graph beside the model, however convenient it would be for
 one feature. Two engines to keep in step diverge on the first unusual model, and then every bug is asked

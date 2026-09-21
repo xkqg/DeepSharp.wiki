@@ -10,7 +10,8 @@ cd DeepSharp
 dotnet build DeepSharp.slnx -c Release
 ```
 
-It runs on .NET 10, on Windows, Linux and macOS. There is nothing native to install.
+It runs on .NET 10, on Windows, Linux and macOS. The default engine needs nothing installed; a heavier one
+comes later as its own package, and choosing it is one line.
 
 ## Adding two tensors
 
@@ -36,8 +37,9 @@ no sizes at all is a single number — that is what a loss is, and it behaves li
 
 **You hand over the maths; nothing goes looking for it.** There is no `DeepSharp.Backend.Current` and there
 never will be. You create a backend and pass it to what needs it. A shared one that anything could reach and
-replace is how two halves of a program end up disagreeing about where their work runs. It is also what lets
-the same model send its heavy work to a different engine later, without the model learning anything new.
+replace is how two halves of a program end up disagreeing about where their work runs. It is also the whole
+point of the design: your model talks to a backend, so pointing it at libtorch instead of at the built-in
+engine is one line, and the model itself does not change.
 
 ## A tensor never changes
 
