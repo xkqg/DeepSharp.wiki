@@ -1,42 +1,47 @@
 # DeepSharp
 
-**Deep learning in C#.** You build a network the way you prefer — stack layers and fit them, or write the
-forward pass yourself — and both reach the same model, train with the same loop and save the same
-checkpoint. There is no native dependency: tensors and their arithmetic run on .NET's own SIMD primitives,
-so a model travels inside an ordinary application without platform-specific binaries alongside it and
-without Python anywhere. A training run draws its own loss curve, confusion matrix and learning-rate
-schedule, from the metrics the loop already keeps.
+**Build and train neural networks in C#.** Stack the layers and let the library train them, or write the
+forward pass yourself — either way you get the same model, trained by the same loop and saved to the same
+file.
 
-## Where this is
+There is nothing native to install. The maths runs on your processor's own vector instructions, so a model
+travels inside your application without extra binaries per platform and without Python anywhere. And a
+training run draws its own loss curve, confusion matrix and learning-rate schedule from the numbers it
+already keeps — no separate viewer to start.
 
-This library is at its beginning. What exists works, is tested and is the ground everything else stands on;
-what is described above is the direction. The [[Roadmap]] says what comes next and in what order, and the
-[changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) says what each release actually added.
+## Version 0.1.0 — where this is
 
-| Built | What it is |
+The first release is the foundation rather than the finished library. What is here works and is tested; the
+rest is on the [[Roadmap]], and the
+[changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) records what each release actually
+added.
+
+| | What it does |
 |---|---|
-| `Shape` | The axes of a tensor, as a value. Refuses a negative axis and a count that would overflow. |
-| `Tensor` | A shape and the values that fill it — row-major, and never changing once it exists. |
-| `ITensorBackend` | Where the arithmetic happens: the seam that keeps a model independent of it. |
-| `CpuBackend` | The one that ships. .NET's vector registers, no native library, nothing to install. |
+| `Shape` | Says how big a tensor is — `2x3` is two rows of three. Refuses a size that cannot exist. |
+| `Tensor` | The numbers themselves. Never changes once made, so it is safe to reuse. |
+| `CpuBackend` | Does the arithmetic, on your processor's vector instructions. |
+| `ITensorBackend` | The plug the arithmetic goes through, so it can happen elsewhere later. |
 
 ## Start here
 
 | | |
 |---|---|
-| [[Getting Started]] | Install it, add two tensors, and understand why a backend is handed over rather than looked up. |
-| [[Architecture]] | The decisions, and the things deliberately left out. |
-| [[Quality]] | What has to be true before anything lands: a failing test first, zero warnings, a gate that fails. |
+| [[Getting Started]] | Install it, add two tensors, and see the two ideas the rest is built on. |
+| [[Architecture]] | The design decisions, and what was deliberately left out. |
+| [[Quality]] | What has to be true before anything is allowed in. |
 | [[Security]] | What counts as a vulnerability here, and how to report one. |
-| [[Roadmap]] | Automatic differentiation, layers, optimizers, the training loop, the charts. |
+| [[Roadmap]] | Gradients, layers, optimizers, the training loop, the charts. |
 
-## Why not TorchSharp or TensorFlow.NET
+## Why not TorchSharp or TensorFlow.NET?
 
-Both are bindings — the Python API in C# syntax, with a native engine underneath. That is the right answer
-when you want everything PyTorch can do and you can carry its binaries; the CPU build alone is 76 MB per
-platform. DeepSharp answers a different question: a model that ships with your application, reads like C#
-rather than like transliterated Python, and shows you what it is doing without a second tool. For work that
-outgrows a CPU the backend seam is how a native engine gets used — it never becomes required.
+Those give you PyTorch's or TensorFlow's own interface, written in C#, with the original engine underneath.
+That is the right choice when you need everything PyTorch can do and you do not mind shipping it — the
+smallest build of that engine is 76 MB for every platform you support.
+
+DeepSharp is for the other case: a model that ships inside your application, reads like C# instead of like
+translated Python, and shows its progress without a second tool. If the work outgrows a processor, the same
+model can hand its arithmetic to one of those engines — it will never have to.
 
 Also: [Repository](https://github.com/xkqg/DeepSharp) ·
 [Changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) ·

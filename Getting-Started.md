@@ -2,8 +2,7 @@
 
 ## Install
 
-Nothing is published yet — the package goes out once the first version number is named. Until then, build it
-from source:
+Version 0.1.0 is the first release. Until the package is on NuGet, build it from source:
 
 ```
 git clone https://github.com/xkqg/DeepSharp.git
@@ -11,51 +10,50 @@ cd DeepSharp
 dotnet build DeepSharp.slnx -c Release
 ```
 
-It targets .NET 10 and .NET 8, and runs wherever those do. There is nothing native to install.
+It runs on .NET 10, on Windows, Linux and macOS. There is nothing native to install.
 
-## Two tensors
+## Adding two tensors
 
 ```csharp
 using DeepSharp.Tensors;
 
-var backend = new CpuBackend();
+var maths = new CpuBackend();
 
 var a = Tensor.From(new Shape(2, 2), [1f, 2f, 3f, 4f]);
 var b = Tensor.From(new Shape(2, 2), [10f, 20f, 30f, 40f]);
 
-var sum = backend.Add(a, b);       // 11, 22, 33, 44
-var product = backend.Multiply(a, b);
+var sum = maths.Add(a, b);            // 11, 22, 33, 44
+var product = maths.Multiply(a, b);
 
-Console.WriteLine(sum);            // Tensor 2x2
+Console.WriteLine(sum);               // Tensor 2x2
 ```
 
-## The two things worth knowing up front
+## Two ideas the rest is built on
 
-**A shape is a value, and a mismatch is refused where it is written.** `new Shape(2, 3)` is two rows of
-three; it prints as `2x3`, compares as a value, and can be a dictionary key. Adding a `2x3` to a `3x2` throws
-with a message that names both — it never quietly produces numbers. A shape with no axes at all is a single
-value, which is what a loss is, and that is true for `default(Shape)` as well.
+**A wrong size is caught where you write it.** `new Shape(2, 3)` means two rows of three. Add a `2x3` to a
+`3x2` and you get an error naming both, not a number that quietly went wrong three layers later. A shape with
+no sizes at all is a single number — that is what a loss is, and it behaves like one everywhere.
 
-**The backend is handed over, not looked up.** There is no `DeepSharp.Backend.Current` and there never will
-be: a shared mutable instance is something any code in the process can reach and replace, and then two parts
-of one program disagree about where their arithmetic runs. You construct a backend and pass it to whatever
-needs it. That is also the seam that lets the same model send its heavy work to a native engine later,
-without the model learning anything new.
+**You hand over the maths; nothing goes looking for it.** There is no `DeepSharp.Backend.Current` and there
+never will be. You create a backend and pass it to what needs it. A shared one that anything could reach and
+replace is how two halves of a program end up disagreeing about where their work runs. It is also what lets
+the same model send its heavy work to a different engine later, without the model learning anything new.
 
 ## A tensor never changes
 
-`Tensor.From` copies the values you give it, so a caller who reuses a scratch buffer cannot rewrite a tensor
-that has already been handed to a layer. Handing the same tensor to two layers is therefore safe, and no
-operation writes into its arguments.
+`Tensor.From` copies the numbers you give it. So if you reuse your own array afterwards, the tensor you
+already handed over stays as it was — and giving the same tensor to two layers is safe. Nothing writes into
+what you passed in.
 
 ## Running the tests
 
-The test project is an executable — xunit v3 runs its suite in-process from its own entry point, so
-`dotnet test` is not how a suite is run here:
+The test project is a program you run, not a suite you point a tool at — so `dotnet test` is not how it
+works here:
 
 ```
 dotnet run --project Tst/DeepSharp/DeepSharp.Tests.csproj -c Release
 dotnet run --project Tst/DeepSharp/DeepSharp.Tests.csproj -c Release -- -class DeepSharp.Tests.Tensors.ShapeTests
 ```
 
-For coverage, which is a gate rather than a report, see [[Quality]].
+To see how much of the library the tests actually reach — which is a check that fails, not a number to
+admire — see [[Quality]].

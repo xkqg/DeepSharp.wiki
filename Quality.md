@@ -1,70 +1,68 @@
 # Quality
 
-What has to be true before anything lands here. None of it is advisory; each rule is something a machine
-checks, because a rule nobody can fail is a preference.
+What has to be true before anything is allowed into this library. Each of these is checked by a machine —
+a rule nobody can fail is not a rule, it is a preference.
 
-## A failing test comes first
+## The test comes first
 
-Every addition, change, fix and refactor starts with a test that fails, run and watched failing for the
-reason you expect, before the code exists. A test written afterwards proves the code does what it does; a
-test written first proves it does what was asked.
+Every change starts with a test that fails. You write it, run it, watch it fail for the reason you expect,
+and only then write the code that makes it pass.
 
-A bug starts with a test that reproduces it. If you cannot reproduce it in a test, you do not yet know what
-the bug is.
+The order matters. A test written afterwards shows that the code does what it does. A test written first
+shows that the code does what was asked.
 
-## The build ends at zero warnings
+A bug starts the same way: a test that reproduces it. If you cannot reproduce it in a test, you do not yet
+know what the bug is.
 
-`TreatWarningsAsErrors` is on for every project. There is no warning log to read afterwards and nothing to
-forget to read: a warning stops the build exactly like an error, because that is what it is — a failure that
-has not happened yet.
+## No warnings, ever
 
-That includes documentation. Every public member of the library carries an XML comment, since the public API
-is the product. Tests are exempt: a test's name is its documentation, and a `<summary>` repeating the name is
-the prose this project refuses to write.
+The build treats every warning as an error. There is no warning list to read afterwards and nothing to
+forget to look at — a warning stops the build, because a warning is a failure that has not happened yet.
 
-## Coverage is a gate
+That includes documentation. Every public part of the library carries a comment explaining it, because the
+things you can call are the product. Tests are the exception: a test's name already says what it checks, and
+repeating it in a comment adds nothing.
 
-90% of lines and 90% of branches, measured over the library only, checked on every push and pull request.
-Below either number the build fails.
+## Coverage is a check, not a number
+
+At least 90% of the lines and 90% of the branches have to be reached by the tests, measured on the library
+itself. Below either figure the build fails.
 
 ```
 ./tools/coverage/run.ps1 -Check
 ```
 
-**How it is measured, and why it matters.** The test project is an executable — xunit v3 runs its suite
-in-process from its own entry point. `dotnet test` starts a runner that finds nothing to do and exits
-cleanly, having executed zero tests. Measured on this repository's first commit, that arrangement reported
-0% coverage over 0 tests. It happened to fail the gate, but the same mechanism in the other direction is a
-green build that proves nothing. So the executable is run, and the collector is wrapped around it.
+**One thing worth knowing.** The tests are a program that runs itself. The usual `dotnet test` command starts
+a tool that looks for tests to run, finds none, and finishes happily — on the first commit here it reported
+0% coverage over 0 tests. That looked like a failing check, but it was really a check measuring nothing, and
+the same setup elsewhere would look like a passing one. So the check runs the test program and measures it
+while it runs.
 
-A branch that is hard to reach is usually the code saying it should not exist. Delete it before reaching for
-a test that pretends to cover it.
+If a branch is hard to reach with a test, that is usually the code telling you it should not be there.
+Delete it rather than write a test that pretends to cover it.
 
-## Security and quality scanning
+## Scanning for problems nobody typed
 
-CodeQL runs the `security-and-quality` query suite on every change and once a week, configured as a
-committed workflow rather than switched on in a settings page — so it is reviewable, travels with a fork,
-and cannot be quietly turned off. The quality half catches what a compiler does not: a comparison that is
-always true, a disposable that escapes, a parameter nobody reads.
+CodeQL reads the code on every change and once a week, looking for both security holes and sloppiness — a
+comparison that is always true, something opened and never closed, a parameter nobody uses. It is set up as a
+file in the repository rather than a switch in a settings page, so you can see what it does and it cannot be
+turned off quietly.
 
-Dependabot watches NuGet weekly and the actions monthly. A dependency that was safe when it was pinned does
-not stay safe, and nobody notices an advisory by reading build output.
+Dependabot watches the packages this repository depends on, weekly, and the build steps monthly. Something
+that was safe when it was pinned does not stay safe, and nobody spots that by reading build output.
 
-## Names, and what they are allowed to be
+## How things are named
 
-- No `Helper`, `Util`, `Utility` or `Manager` classes. A shared function on a type is an extension method on
-  that type; a shared abstraction is a generic base or an interface. A class ending in `Helper` is a drawer
-  nobody owns.
-- Several values out of a method is a `readonly record struct` with named members, never a tuple — a tuple
-  loses its names in IntelliSense, in stack traces and in the documentation.
-- Nothing reaches for a shared mutable instance of its own accord. What a type needs is handed to it.
+- No classes called `Helper`, `Util` or `Manager`. Those are drawers nobody owns. A shared function belongs
+  on the type it works with; a shared idea belongs in an interface.
+- Returning several values means a small named type, not a tuple. A tuple loses its names everywhere it
+  matters: in autocomplete, in error messages, in the documentation.
+- Nothing helps itself to a shared object. What something needs is handed to it.
 
-## The version, and the documents
+## The version, and the writing
 
-There is no `<Version>` in the build files. The owner names the number when work starts, and it then stands
-in every packable project and in the changelog heading at once. Nothing is packed or published before it is
-named.
+The version number is decided when the work starts, and the same number then appears in the build and at the
+top of the changelog. Nothing is published before it has one.
 
-The commit that changes behaviour updates what describes it — the README when the shape of the library
-changes, `ARCHITECTURE.md` when a decision changes, the changelog always, and the XML comments on whatever
-was touched. A change whose documents lag is not finished.
+The commit that changes how something behaves also updates what describes it — the README, the design
+notes, the changelog, the comments on what you touched. A change whose documents lag behind is not finished.
