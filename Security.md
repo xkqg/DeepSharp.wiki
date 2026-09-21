@@ -1,0 +1,46 @@
+# Security
+
+## Reporting
+
+Report privately, not in a public issue: open a
+[security advisory](https://github.com/xkqg/DeepSharp/security/advisories/new). That channel stays invisible
+until a fix is released, so a report does not become an exploit notice while there is nothing to upgrade to.
+You get an answer within a week, and credit in the release notes unless you would rather not have it.
+
+## The threat model
+
+DeepSharp runs inside your process, on data you supply, with no network of its own and no service behind it.
+It opens no sockets, starts no processes and reads no files unless you name them. That narrows what can go
+wrong to three things, and all three are worth reporting.
+
+**A file that takes over the process when it is read.** Loading a model, a checkpoint or a dataset must
+never be able to run code. A deserializer that instantiates arbitrary types, a reader that trusts a length
+field, a path inside an archive that escapes the directory it is unpacked into — each of those turns "open
+this model someone sent me" into "run this program someone sent me".
+
+**An operation that reads or writes outside its own buffer.** Shapes are checked where they are handed over
+for exactly this reason: a wrong shape is a refusal at the point it is written, never a stray read of
+whatever happened to be next in memory. An operation that skips the check, or computes an index that the
+check did not cover, is a vulnerability rather than a bug.
+
+**A dependency with a known advisory.** Report it even if you are not sure it is reachable from here —
+deciding that is our job, not the reporter's.
+
+## What is not a vulnerability
+
+- A model that gives bad answers, trains poorly or overfits. That is correctness: open an issue.
+- Running out of memory on a tensor you asked for. A shape that cannot exist is refused where it is written;
+  one that fits in an `int` but not in your machine is your own arithmetic.
+- Anything that needs an attacker to already be running code in your process. At that point they do not need
+  this library.
+
+## What is done about it here
+
+CodeQL runs the security queries on every change and weekly ([[Quality]] has the detail), and Dependabot
+raises a pull request for each advisory in NuGet or in the actions. Neither replaces a report: a scanner
+finds patterns, and the interesting vulnerabilities are the ones that look like ordinary code.
+
+## Supported versions
+
+The most recent released version gets the fix. There are no long-term support branches. If you are pinned to
+something older, say so in the report and you will be told what the upgrade involves.
