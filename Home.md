@@ -1,8 +1,9 @@
 # DeepSharp
 
-**Build and train neural networks in C#.** Stack the layers and let the library train them, or write the
-forward pass yourself — either way you get the same model, trained by the same loop and saved to the same
-file.
+**The best of both worlds: TensorFlow's way of describing a network, PyTorch's way of running it.**
+
+Build and train neural networks in C#. Stack the layers and let the library train them, or write the forward
+pass yourself — either way you get the same model, trained by the same loop and saved to the same file.
 
 DeepSharp is the C# layer over the engines that already exist. The arithmetic runs on whichever one suits
 the job — .NET's own vector maths out of the box, libtorch through TorchSharp when the work gets bigger —
