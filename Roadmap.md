@@ -10,9 +10,9 @@ In order, because each row needs the one above it. No dates: a row moves when it
 | **2** | The layers | Dense, activation, dropout, normalisation, convolution. Each is a forward pass and its gradient, so each needs step 1 to exist first. |
 | **3** | Losses and optimizers | Cross-entropy and mean squared error; SGD, Adam and a learning-rate schedule. The parts that turn a gradient into a change. |
 | **4** | The training loop | Batches, epochs, validation, early stopping, checkpoints — and the metrics object the charts are drawn from. |
-| **5** | The two front doors | Stack layers, compile and fit; or write the forward pass yourself. Both produce the same model, because one network must never have two representations. |
+| **5** | The two vocabularies | Stack layers, compile and fit — the words TensorFlow and Keras use — or write the forward pass yourself, the way PyTorch does. The declarative side is a builder that lowers onto the same model the imperative side produces, so nothing downstream knows which door was used. |
 | **6** | The charts | An optional package: loss curve, confusion matrix, learning-rate schedule, drawn from the loop's own metrics with no viewer to start. |
-| **7** | A TorchSharp backend | So the same model can run its heavy work on libtorch, including a GPU. Its own package: a project that does not want it never carries it, and no model changes because of it. |
+| **7** | A TorchSharp backend | The same model, running its arithmetic on libtorch, including a GPU. Its own package: a project that does not want it never carries it, and no model changes because of it. Together with row 5 this is the short version of what the library does — you write it the way TensorFlow taught you, and Torch runs it. |
 | **8** | Loading what already exists | Reading weights trained elsewhere, so a model does not have to begin here to run here. |
 
 ## What is not on this list
