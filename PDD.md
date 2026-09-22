@@ -62,6 +62,29 @@ implementations that are meant to agree.
 It is saved beside the model, and a model without it is not usable: the numbers reaching it would not be the
 numbers it was trained on.
 
+## The evidence is declared too
+
+A run that finishes and leaves you to decide what to look at has not finished. So the pipeline also declares
+**what a run has to produce as proof**: which numbers are computed, and whether they are shown as a table or
+drawn.
+
+- **The measures.** Root-mean-square error, mean absolute error, R² for a regression; accuracy, precision,
+  recall and the confusion matrix for a classification — named in the declaration, not chosen afterwards by
+  whoever is looking.
+- **Where they are measured.** On the training split, on validation, on test. The same measure on the three
+  splits side by side is the single most useful thing a run can tell you: a low error on training and a high
+  one on test is overfitting, and you see it in one glance rather than deduce it.
+- **How they are shown.** A grid of numbers when they are to be compared or pasted into a report; a chart
+  when the shape is the point — a loss curve over the epochs, predicted against actual, the residuals, a
+  confusion matrix. Both, when both help.
+
+Declaring it has two effects that choosing afterwards does not. Every run produces the same evidence, so two
+runs are comparable without anybody remembering what was shown last time. And the report cannot quietly
+shrink to whatever happened to look good — the measures were named before the numbers existed.
+
+The drawing itself lives in a separate, optional package, so a trainer on a machine with no screen carries
+no renderer. What the pipeline holds is the declaration: these measures, on these splits, in this form.
+
 ## What it deliberately does not hold
 
 The datasets in between. Naming and storing every state between steps multiplies the things that can drift
