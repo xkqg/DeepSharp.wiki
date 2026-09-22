@@ -19,7 +19,7 @@ In order, because each row needs the one above it. No dates: a row moves when it
 ## What is not on this list
 
 **Hand-written GPU code.** Reaching a GPU means using an engine that already does, through the seam. No CUDA
-is written here, and the fleet's GPU training host stays a separate project.
+is written here, and the GPU training host it would reach stays a separate project.
 
 **A second network representation.** No separate graph beside the model, however convenient it would be for
 one feature. Two engines to keep in step diverge on the first unusual model, and then every bug is asked

@@ -6,18 +6,16 @@ reasoning for a reader who has not cloned anything.
 
 ## PDD — pipeline-driven design
 
-This fleet names a design by what drives it, and the forms it already has share one move: the whole
-description is written down first, and everything afterwards reads it. Model-driven design, out of
-domain-driven design, writes the entire entity-relationship model as one artefact before any database
-context is opened — instead of the usual arrangement where the shape of the data exists only as attributes
-scattered over the entities that happen to use it. Bus-driven design does the same for how processes reach
-each other: the lanes are declared, not discovered.
+A design is named after whatever drives it, and here that is **the pipeline**.
 
-Machine learning has a third driver of exactly that shape: **the pipeline**. Every piece of work follows one
-sequence — collect the data, add the features, normalise, deal with the missing values, split into train,
-validation and test, build the model, check it against data it has never seen. The sequence is not the
-interesting part. What matters is the same move: it is **declared as a whole, in advance, and then
-replayed**, instead of being assembled again at each stage by whoever writes that stage.
+Every piece of work follows one sequence: collect the data, add the features, normalise, deal with the
+missing values, split into train, validation and test, build the model, check it against data it has never
+seen. The sequence is not the interesting part — everyone does those steps. What matters is that the whole
+of it is **declared in advance as one artefact and then replayed**, instead of being assembled again at each
+stage by whoever happens to be writing that stage.
+
+That is the difference between a pipeline and a script. A script does the steps; a pipeline is a thing you
+can hand to somebody, save beside a model, and run again a year later on data that did not exist yet.
 
 **The rule that gives it meaning: anything that learns from the data is fitted on the training split alone,
 and then replayed unchanged.** A mean and a standard deviation, the value that fills a gap, the categories
