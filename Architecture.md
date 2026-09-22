@@ -6,30 +6,13 @@ reasoning for a reader who has not cloned anything.
 
 ## PDD — pipeline-driven design
 
-A design is named after whatever drives it, and here that is **the pipeline**.
+The idea this library is built around: the course from raw data to a validated model is **declared in
+advance as one artefact and then replayed**, rather than performed again at each stage. The rule that gives
+it teeth is that anything which learns from the data — a mean, the value that fills a gap, the categories an
+encoder knows — is fitted on the training split alone and replayed unchanged everywhere after.
 
-Every piece of work follows one sequence: collect the data, add the features, normalise, deal with the
-missing values, split into train, validation and test, build the model, check it against data it has never
-seen. The sequence is not the interesting part — everyone does those steps. What matters is that the whole
-of it is **declared in advance as one artefact and then replayed**, instead of being assembled again at each
-stage by whoever happens to be writing that stage.
-
-That is the difference between a pipeline and a script. A script does the steps; a pipeline is a thing you
-can hand to somebody, save beside a model, and run again a year later on data that did not exist yet.
-
-**The rule that gives it meaning: anything that learns from the data is fitted on the training split alone,
-and then replayed unchanged.** A mean and a standard deviation, the value that fills a gap, the categories
-an encoder knows — each is learned once and applied identically to validation, to test, and to data that
-arrives in production months later.
-
-Break it and nothing goes wrong loudly. A mean computed over the whole set gives a model that scores
-beautifully in validation and disappoints the day it meets real data, because the validation rows had
-already been allowed to influence what the model saw. The same fault wears a second costume at serving
-time: a feature computed one way while training and another way live.
-
-So the pipeline is the artefact — the ordered steps plus what they learned — and it is saved beside the
-model, because a model without it cannot be used. The states in between are not named or stored: a
-replayable pipeline produces any of them on demand, the same way every time.
+[[PDD]] has the whole of it: the sequence, what the artefact holds, what it deliberately does not, and the
+mistake it removes.
 
 ## The shape of it
 

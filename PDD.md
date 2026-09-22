@@ -1,0 +1,75 @@
+# PDD — pipeline-driven design
+
+This is the idea DeepSharp is built around. It is not a feature you switch on; it is the shape everything
+else here takes.
+
+## The sequence everybody already follows
+
+Any piece of machine-learning work runs the same course:
+
+1. Collect the data.
+2. Add the features — the columns that are derived rather than measured.
+3. Normalise, so that a value in euros and a value in seconds carry comparable weight.
+4. Deal with the gaps: the missing values, the ones that are missing for a reason, the ones that are not.
+5. Split into training, validation and test.
+6. Build the model and train it.
+7. Check it against data it has never seen.
+
+Nobody argues with that list. The trouble is never the list — it is that most projects perform it rather
+than declare it. The steps live in a notebook, in a script, in a service, and in someone's head, and the
+four copies stop agreeing quietly.
+
+## What pipeline-driven means
+
+**The whole course is declared in advance as one artefact, and then replayed.**
+
+That artefact is the pipeline. It is not a log of what happened; it is the thing that makes it happen, and
+it can be handed to somebody, saved beside a model, and run again in a year on data that did not exist yet.
+
+The difference between a pipeline and a script is what you can do with it afterwards. A script does the
+steps once, for whoever ran it. A pipeline is still there when the model comes back from production
+behaving oddly, and it can tell you exactly what the model was fed.
+
+## The rule that gives it teeth
+
+**Anything that learns from the data is fitted on the training split alone, and then replayed unchanged.**
+
+Several of those steps look like plain arithmetic and are in fact learning:
+
+| Step | What it learns | Where the number must come from |
+|---|---|---|
+| Normalise | a mean and a spread per column | the training rows only |
+| Fill a gap | the value that fills it | the training rows only |
+| Encode a category | which categories exist, and their order | the training rows only |
+| Clip an outlier | the bounds | the training rows only |
+| Select features | which columns survive | the training rows only |
+
+Fit them on everything and the validation set has quietly taught the model about itself. The model then
+scores beautifully in validation and disappoints on the day it meets real data — and nothing anywhere went
+red, which is what makes this the most expensive mistake in the field.
+
+The same fault has a second form, at the other end. A feature computed one way while training and another
+way in the live service produces a model that was never wrong, fed numbers it was never trained on. A
+declared pipeline removes both at once, because training and serving run the same artefact rather than two
+implementations that are meant to agree.
+
+## What the artefact holds
+
+- **The ordered steps**, exactly as declared.
+- **What each step learned** while being fitted — the means, the fill values, the category lists.
+- **How the split was made**, so the same rows land in the same places when it is rerun.
+
+It is saved beside the model, and a model without it is not usable: the numbers reaching it would not be the
+numbers it was trained on.
+
+## What it deliberately does not hold
+
+The datasets in between. Naming and storing every state between steps multiplies the things that can drift
+apart and answers a question nobody asks — and a replayable pipeline produces any of those states on demand,
+the same way every time. Keep the recipe, not the leftovers.
+
+## Where this is
+
+The pipeline is the first row of the [[Roadmap]], ahead of gradients and layers, because everything after it
+is written in its terms — and because the leak it prevents is invisible once it has happened. Version 0.1.0
+has the tensors it will be built on; the pipeline itself is the work in progress.

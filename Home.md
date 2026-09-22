@@ -32,6 +32,7 @@ added.
 | | |
 |---|---|
 | [[Getting Started]] | Install it, add two tensors, and see the two ideas the rest is built on. |
+| [[PDD]] | Pipeline-driven design — the idea this library is built around, and the mistake it removes. |
 | [[Architecture]] | The design decisions, and what was deliberately left out. |
 | [[Quality]] | What has to be true before anything is allowed in. |
 | [[Security]] | What counts as a vulnerability here, and how to report one. |
