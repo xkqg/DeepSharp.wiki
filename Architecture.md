@@ -4,6 +4,27 @@ The decisions, and why each was taken. The version kept beside the code is
 [`ARCHITECTURE.md`](https://github.com/xkqg/DeepSharp/blob/main/ARCHITECTURE.md); this page is the same
 reasoning for a reader who has not cloned anything.
 
+## PDD — pipeline-driven design
+
+Every piece of machine-learning work follows one sequence: collect the data, add the features, normalise,
+deal with the missing values, split into train, validation and test, build the model, and check it against
+data it has never seen. The sequence is not the interesting part. What matters is that it is **one declared
+thing that gets replayed**, instead of steps somebody writes again at each stage.
+
+**The rule that gives it meaning: anything that learns from the data is fitted on the training split alone,
+and then replayed unchanged.** A mean and a standard deviation, the value that fills a gap, the categories
+an encoder knows — each is learned once and applied identically to validation, to test, and to data that
+arrives in production months later.
+
+Break it and nothing goes wrong loudly. A mean computed over the whole set gives a model that scores
+beautifully in validation and disappoints the day it meets real data, because the validation rows had
+already been allowed to influence what the model saw. The same fault wears a second costume at serving
+time: a feature computed one way while training and another way live.
+
+So the pipeline is the artefact — the ordered steps plus what they learned — and it is saved beside the
+model, because a model without it cannot be used. The states in between are not named or stored: a
+replayable pipeline produces any of them on demand, the same way every time.
+
 ## The shape of it
 
 ```
