@@ -96,3 +96,6 @@ the same way every time. Keep the recipe, not the leftovers.
 The pipeline is the first row of the [[Roadmap]], ahead of gradients and layers, because everything after it
 is written in its terms — and because the leak it prevents is invisible once it has happened. Version 0.1.0
 has the tensors it will be built on; the pipeline itself is the work in progress.
+
+[[Pipeline]] is the other half of this page: the verbs themselves, in the order you write them, from reading
+a file to declaring what the run has to prove.

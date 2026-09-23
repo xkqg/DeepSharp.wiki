@@ -3,6 +3,7 @@
 - [[Home]]
 - [[Getting Started]]
 - [[PDD]]
+- [[Pipeline]]
 - [[Architecture]]
 - [[Quality]]
 - [[Security]]

@@ -6,7 +6,7 @@ In order, because each row needs the one above it. No dates: a row moves when it
 | | What it is | Why it comes here |
 |---|---|---|
 | **Done** | `Shape`, `Tensor`, `ITensorBackend`, `CpuBackend` | Everything else is written in terms of these. |
-| **1** | The pipeline | The artefact PDD is named after: collect, add features, normalise, fill gaps, split — declared once, fitted on train alone, replayed unchanged on everything after. It comes first because every later row is written in terms of it, and because the leak it prevents is invisible once it has happened. |
+| **1** | [[Pipeline]] | The artefact PDD is named after: collect, add features, normalise, fill gaps, split — declared once, fitted on train alone, replayed unchanged on everything after. It comes first because every later row is written in terms of it, and because the leak it prevents is invisible once it has happened. |
 | **2** | Automatic differentiation | A network learns by knowing which way to move. Without a gradient there is no training loop, so this is the one piece nothing can be faked around. |
 | **3** | The layers | Dense, activation, dropout, normalisation, convolution. Each is a forward pass and its gradient, so each needs step 1 to exist first. |
 | **4** | Losses and optimizers | Cross-entropy and mean squared error; SGD, Adam and a learning-rate schedule. The parts that turn a gradient into a change. |
