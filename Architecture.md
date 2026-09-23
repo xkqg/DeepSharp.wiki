@@ -62,8 +62,8 @@ A native engine can be added behind the same seam for work that outgrows a CPU. 
 ## Charts come from the loop, not from the caller
 
 When the training loop exists, the charts are drawn from the metrics it already keeps — the caller never
-assembles arrays to plot. The drawing lives in a separate, optional package, so a trainer on a headless
-machine carries no renderer.
+assembles arrays to plot. The drawing is done by **MatPlotLibNet**, in a separate optional package, so a
+trainer on a headless machine carries no renderer.
 
 ## Deliberately absent
 

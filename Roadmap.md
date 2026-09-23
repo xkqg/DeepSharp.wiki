@@ -12,7 +12,7 @@ In order, because each row needs the one above it. No dates: a row moves when it
 | **4** | Losses and optimizers | Cross-entropy and mean squared error; SGD, Adam and a learning-rate schedule. The parts that turn a gradient into a change. |
 | **5** | The training loop | Batches, epochs, validation, early stopping, checkpoints — and the metrics object the charts are drawn from. |
 | **6** | The two vocabularies | Stack layers, compile and fit — the words TensorFlow and Keras use — or write the forward pass yourself, the way PyTorch does. The declarative side is a builder that lowers onto the same model the imperative side produces, so nothing downstream knows which door was used. |
-| **7** | The charts | An optional package: loss curve, confusion matrix, learning-rate schedule, drawn from the loop's own metrics with no viewer to start. |
+| **7** | The charts | An optional package that draws with [MatPlotLibNet](https://github.com/xkqg/MatPlotLibNet): loss curve, confusion matrix, learning-rate schedule, the coloured preview grid — all from the loop's own metrics, with no viewer to start. |
 | **8** | A TorchSharp backend | The same model, running its arithmetic on libtorch, including a GPU. Its own package: a project that does not want it never carries it, and no model changes because of it. Together with row 5 this is the short version of what the library does — you write it the way TensorFlow taught you, and Torch runs it. |
 | **9** | Loading what already exists | Reading weights trained elsewhere, so a model does not have to begin here to run here. |
 

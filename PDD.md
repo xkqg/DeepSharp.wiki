@@ -82,8 +82,9 @@ Declaring it has two effects that choosing afterwards does not. Every run produc
 runs are comparable without anybody remembering what was shown last time. And the report cannot quietly
 shrink to whatever happened to look good — the measures were named before the numbers existed.
 
-The drawing itself lives in a separate, optional package, so a trainer on a machine with no screen carries
-no renderer. What the pipeline holds is the declaration: these measures, on these splits, in this form.
+The drawing itself is done by **MatPlotLibNet**, in a separate optional package, so a trainer on a machine
+with no screen carries no renderer. What the pipeline holds is the declaration: these measures, on these
+splits, in this form.
 
 ## What it deliberately does not hold
 
