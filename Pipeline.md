@@ -38,8 +38,13 @@ var pipeline = Pdd.Create()
 
 Everything is reached through a factory and built as a chain, and the chain is not decoration: the stages
 are different types, so the steps that learn from the data are **not offered** until you have said how to
-split. A rule in a document is advice; a rule expressed as which methods exist at that point in the chain
-cannot be skipped in a hurry.
+split.
+
+The chain is where you meet that rule; it is not where the rule lives. A step that learns from the data
+says so in its own type, and the check is made on the finished declaration — so it holds whether the step
+came from the chain, from a verb another package added, or out of a file somebody edited by hand. A rule in
+a document is advice, and a rule that only one of the three doors enforces is advice with a lock on one of
+them.
 
 ## Reading the data
 
