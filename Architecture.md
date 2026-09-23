@@ -17,10 +17,34 @@ mistake it removes.
 ## The shape of it
 
 ```
-Src/DeepSharp/
-  Tensors/     Shape, Tensor, ITensorBackend, CpuBackend
-Tst/DeepSharp/ the tests, mirroring those folders
+Src/DeepSharp/Tensors/               Shape, Tensor, ITensorBackend, CpuBackend
+Src/DeepSharp.Pipelines/             the data half: the steps, the rules, the file, the one walk every run is
+Src/DeepSharp.Pipelines.DataFrame/   a reader through MatPlotLibNet.DataFrame
+Src/DeepSharp.Pipelines.Indicators/  indicators over a series, as verbs
+Src/DeepSharp.Notebooks.Verso/       a pipeline written as a notebook in Verso
+Tst/DeepSharp/                       the tests of the libraries
+Tst/DeepSharp.Notebooks.Verso/       the notebook's tests, run inside Verso's own engine
 ```
+
+## One declaration, whichever way it is written
+
+A pipeline can be written as a C# chain, through the extension point another package uses, as a file, or as
+a notebook — and all four become one declaration, whose constructor is where the rules live: nothing learns
+before the split, one source, one schema, one split, one order, one target, the schema directly after the
+source, rows dropped and ordered before the split, every column read where it exists. A rule enforced by one
+door only is advice with a lock on one of them.
+
+What a step *does* is the one capability it implements — opening rows, declaring columns, ordering, adding,
+dropping, dividing, learning, producing evidence — and every run, replay and view is the same walk over the
+steps in the order they were written. Each step lists its parameters once, and the file's schema, the verb
+reference, the template and the notebook's form are all generated from those lists.
+
+## A row is known by what it says
+
+Every row carries a key made from its own contents. A split ranks rows by it, so the same rows land in the same
+parts whatever order a file lists them in, and every copy of a repeated row lands where its first copy does.
+What a fit learned is keyed by the steps it was learned behind, so a fit is never used under steps that changed
+after it.
 
 ## A tensor knows nothing about arithmetic
 
@@ -67,7 +91,9 @@ trainer on a headless machine carries no renderer.
 
 ## Deliberately absent
 
-- **A global backend, context or session.** Nothing reaches for a shared instance.
+- **A global backend, context or session.** Nothing reaches for a shared instance. The notebook keeps a
+  session of its own — which block shows what — held by that notebook's block type and handed to every part
+  through the host that loaded it, never static and never shared.
 - **A graph that is not a model.** The declarative front door produces the same object the imperative one
   does. Two representations of one network means two engines to keep in step, and they diverge on the first
   unusual model.

@@ -57,7 +57,9 @@ implementations that are meant to agree.
 
 - **The ordered steps**, exactly as declared.
 - **What each step learned** while being fitted — the means, the fill values, the category lists.
-- **How the split was made**, so the same rows land in the same places when it is rerun.
+- **How the split was made**, so the same rows land in the same places when it is rerun — by what each row
+  says rather than where it stands, so the same rows land in the same parts even when the file lists them in
+  another order.
 
 It is saved beside the model, and a model without it is not usable: the numbers reaching it would not be the
 numbers it was trained on.
@@ -82,9 +84,14 @@ Declaring it has two effects that choosing afterwards does not. Every run produc
 runs are comparable without anybody remembering what was shown last time. And the report cannot quietly
 shrink to whatever happened to look good — the measures were named before the numbers existed.
 
+The evidence about the data itself runs today: a profile of the columns, which names for every problem it
+finds the step that answers it, and the rows a correlation between columns is drawn from — both measured on the
+training rows, so the rows a model will be measured on do not shape what it is shown. The measures of a trained
+model join them when there is a model.
+
 The drawing itself is done by **MatPlotLibNet**, in a separate optional package, so a trainer on a machine
-with no screen carries no renderer. What the pipeline holds is the declaration: these measures, on these
-splits, in this form.
+with no screen carries no renderer — today the [[Notebook]] draws the correlation as a heatmap. What the
+pipeline holds is the declaration: these measures, on these splits, in this form.
 
 ## What it deliberately does not hold
 
@@ -95,9 +102,10 @@ the same way every time. Keep the recipe, not the leftovers.
 ## Where this is
 
 The pipeline came before gradients and layers, because everything after it is written in its terms — and
-because the leak it prevents is invisible once it has happened. Version 0.2.0 has the data half end to end,
-from reading a file to handing prepared numbers over; what learns from them is the work in progress, and the
-[[Roadmap]] says in which order.
+because the leak it prevents is invisible once it has happened. Version 0.3.0 has the data half end to end,
+from reading a file to handing prepared numbers over, the same rules for every way of writing it, and a
+[[Notebook]] to see the data at any step; what learns from them is the work in progress, and the [[Roadmap]]
+says in which order.
 
 [[Pipeline]] is the other half of this page: the verbs themselves, in the order you write them, from reading
 a file to declaring what the run has to prove.

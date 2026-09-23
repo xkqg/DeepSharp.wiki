@@ -4,6 +4,7 @@
 - [[Getting Started]]
 - [[PDD]]
 - [[Pipeline]]
+- [[Notebook]]
 - [[Architecture]]
 - [[Quality]]
 - [[Security]]

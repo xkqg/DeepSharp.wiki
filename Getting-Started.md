@@ -8,8 +8,9 @@ dotnet add package DeepSharp.Pipelines
 ```
 
 The data half lives in `DeepSharp.Pipelines`, with `DeepSharp.Pipelines.DataFrame` for reading and
-`DeepSharp.Pipelines.Indicators` for indicators over a series — add the ones you use. Or build it from
-source:
+`DeepSharp.Pipelines.Indicators` for indicators over a series — add the ones you use. To write a pipeline as a
+notebook, install `DeepSharp.Notebooks.Verso` from Verso's Extensions panel: see [[Notebook]]. Or build it all
+from source:
 
 ```
 git clone https://github.com/xkqg/DeepSharp.git
@@ -54,13 +55,35 @@ engine is one line, and the model itself does not change.
 already handed over stays as it was — and giving the same tensor to two layers is safe. Nothing writes into
 what you passed in.
 
+## Preparing real data
+
+```csharp
+using DeepSharp.Pipelines;
+
+var passengers = Pdd.Create()
+    .ReadCsv("titanic.csv")
+    .Declare(schema => schema.Integer("survived", "pclass").Optional("age", ColumnKind.Number).Number("fare"))
+    .SplitStratified("survived", train: 0.70, validation: 0.15)
+    .FillMissing("age", With.Median)
+    .Normalise("age", "fare")
+    .Target("survived")
+    .Build()
+    .Run();
+
+var train = passengers.Batch(Part.Train);   // the numbers, their names, and the answers apart
+```
+
+Everything below the split is fitted on the training rows alone and replayed unchanged on the rest — [[PDD]]
+says why, and [[Pipeline]] has every verb.
+
 ## Running the tests
 
-The test project is a program you run, not a suite you point a tool at — so `dotnet test` is not how it
-works here:
+A test project is a program you run, not a suite you point a tool at — so `dotnet test` is not how it works
+here. There are two, because the notebook's tests run inside Verso's own engine:
 
 ```
 dotnet run --project Tst/DeepSharp/DeepSharp.Tests.csproj -c Release
+dotnet run --project Tst/DeepSharp.Notebooks.Verso/DeepSharp.Notebooks.Verso.Tests.csproj -c Release
 dotnet run --project Tst/DeepSharp/DeepSharp.Tests.csproj -c Release -- -class DeepSharp.Tests.Tensors.ShapeTests
 ```
 

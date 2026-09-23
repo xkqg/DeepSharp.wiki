@@ -35,6 +35,9 @@ and nobody notices until the day it is edited.
 ./tools/coverage/run.ps1 -Check
 ```
 
+It runs every suite it finds — there are two, because the notebook's tests run inside Verso's own engine, which
+needs another version of the C# compiler than the rest — and judges each class on everything that reached it.
+
 **One thing worth knowing.** The tests are a program that runs itself. The usual `dotnet test` command starts
 a tool that looks for tests to run, finds none, and finishes happily — on the first commit here it reported
 0% coverage over 0 tests. That looked like a failing check, but it was really a check measuring nothing, and
@@ -64,8 +67,8 @@ that was safe when it was pinned does not stay safe, and nobody spots that by re
 
 ## The version, and the writing
 
-The version number is decided when the work starts, and the same number then appears in the build and at the
-top of the changelog. Nothing is published before it has one.
+The version number is decided when the work starts, and the same number then appears in the build, at the top
+of the changelog and in the README — a test holds the three together. Nothing is published before it has one.
 
 The commit that changes how something behaves also updates what describes it — the README, the design
 notes, the changelog, the comments on what you touched. A change whose documents lag behind is not finished.
