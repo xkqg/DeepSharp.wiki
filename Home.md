@@ -13,7 +13,7 @@ What DeepSharp adds is everything around the engine: getting your data in, the l
 the checkpoints, and the pictures. An engine gives you fast arithmetic; it does not give you a way to
 describe a network in C#, feed it real data, watch it learn and save the result.
 
-## Version 0.2.0 — where this is
+## Version 0.2.1 — where this is
 
 The first release was the tensors; this one is the data half. What is here works and is tested; the
 rest is on the [[Roadmap]], and the
@@ -27,7 +27,7 @@ added.
 | `ITensorBackend` | Which engine does the arithmetic. Your model is written against this, not against an engine. |
 | `CpuBackend` | The engine that needs no installing: the processor's vector instructions, through .NET's own maths. |
 | `DeepSharp.Pipelines` | The data half: say where the rows come from, what the columns are, which features are worked out, where the split falls, how gaps are filled and how the numbers are scaled — then save all of it as a file and read it back unchanged. |
-| `DeepSharp.Pipelines.DataFrame` | One reader for the long tail: anything that can fill a `DataFrame` — a CSV, a database query, rows already in hand — comes in through it. |
+| `DeepSharp.Pipelines.DataFrame` | One reader for the long tail: anything that can fill a `DataFrame` — a CSV, a database query, rows already in hand — comes in through it. It reaches the frame through MatPlotLibNet.DataFrame, the same door the indicators use. |
 | `DeepSharp.Pipelines.Indicators` | Indicators over a series, borrowed from the published MatPlotLibNet packages rather than written again. |
 
 [[Pipeline]] has the verbs, in the order you write them.
