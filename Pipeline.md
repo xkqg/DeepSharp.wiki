@@ -1,11 +1,15 @@
 # The pipeline
 
-This page is the **design** of the pipeline, not a description of something you can run today. Version 0.1.0
-has the tensors it will be built on; the pipeline itself is the first row of the [[Roadmap]] and is being
-written now. It is here so the whole shape can be seen before it exists — and so you can say if a word reads
-wrong.
+This page is the whole shape of the pipeline, and most of it is still being built. What you can run today is
+the part that makes the rest possible: **a pipeline can be declared, written out as a file, and read back as
+the same declaration** — `Pdd.Create()`, `.ReadCsv(...)`, `.SplitByTime(...)`, `.FillMissing(...)`, and the
+line in the chain that keeps the two halves apart. Everything else below is the design it is being built
+towards, written down so the shape can be seen before it exists.
 
 Why it is built this way at all is [[PDD]]. This page is the vocabulary.
+
+The verbs live in `DeepSharp.Pipelines`, which is its own package: it knows nothing about tensors, and a
+service that only prepares data never carries an engine it does not call.
 
 ## The whole thing in one look
 
@@ -230,10 +234,11 @@ A built pipeline is saved as one file with two blocks, because they have two dif
 
 ```json
 { "declaration": [
-    { "read": "csv", "path": "btceur-1d.csv" },
-    { "split": "byTime", "train": 0.70, "validation": 0.15, "test": 0.15 },
-    { "fillMissing": "trades", "with": "mean" } ],
-  "fitted": { "fillMissing.trades.mean": 8123.4, "split.byTime.trainUntil": "..." } }
+    { "step": "read.csv", "path": "btceur-1d.csv" },
+    { "step": "split.byTime", "column": "timestamp",
+      "train": 0.70, "validation": 0.15, "test": 0.15 },
+    { "step": "fill.missing", "column": "trades", "with": "mean" } ],
+  "fitted": { "fill.missing.trades.mean": 8123.4, "split.byTime.trainUntil": "..." } }
 ```
 
 The **declaration** is what you wrote. The **fitted** part is what the fit learned. Keeping them apart is
@@ -261,7 +266,7 @@ both report everything at once, with the place in the file:
 ```
 btceur.pdd.yaml(7,3): column 'trades' is not in btceur-1d.csv - there is a 'numberOfTrades'
 btceur.pdd.yaml(4,10): train+validation+test = 0.95, must be 1.0
-btceur.pdd.yaml(2,8): step 'parquet' exists, but the package DeepSharp.Pdd.Parquet is not referenced
+btceur.pdd.yaml(2,8): step 'parquet' exists, but the package DeepSharp.Pipelines.Parquet is not referenced
 ```
 
 That last line is deliberately not the same message as the first kind: "I do not know this step" and "I know

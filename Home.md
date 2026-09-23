@@ -26,6 +26,7 @@ added.
 | `Tensor` | The numbers themselves. Never changes once made, so it is safe to reuse. |
 | `ITensorBackend` | Which engine does the arithmetic. Your model is written against this, not against an engine. |
 | `CpuBackend` | The engine that needs no installing: the processor's vector instructions, through .NET's own maths. |
+| `DeepSharp.Pipelines` | A second package: say where the data comes from, how it is split and how its gaps are filled — then save that as a file and read it back unchanged. [[Pipeline]] has the verbs. |
 
 ## Start here
 
