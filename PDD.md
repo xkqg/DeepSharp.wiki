@@ -11,7 +11,7 @@ Any piece of machine-learning work runs the same course:
 2. Add the features — the columns that are derived rather than measured.
 3. Normalise, so that a value in euros and a value in seconds carry comparable weight.
 4. Deal with the gaps: the missing values, the ones that are missing for a reason, the ones that are not.
-5. Split into training, validation and test.
+5. Split into training, validation and test — and, when you want it, a part held back to predict on.
 6. Build the model and train it.
 7. Check it against data it has never seen.
 
@@ -94,9 +94,10 @@ the same way every time. Keep the recipe, not the leftovers.
 
 ## Where this is
 
-The pipeline is the first row of the [[Roadmap]], ahead of gradients and layers, because everything after it
-is written in its terms — and because the leak it prevents is invisible once it has happened. Version 0.1.0
-has the tensors it will be built on; the pipeline itself is the work in progress.
+The pipeline came before gradients and layers, because everything after it is written in its terms — and
+because the leak it prevents is invisible once it has happened. Version 0.2.0 has the data half end to end,
+from reading a file to handing prepared numbers over; what learns from them is the work in progress, and the
+[[Roadmap]] says in which order.
 
 [[Pipeline]] is the other half of this page: the verbs themselves, in the order you write them, from reading
 a file to declaring what the run has to prove.

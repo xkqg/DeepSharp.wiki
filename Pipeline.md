@@ -26,7 +26,7 @@ var prepared = Pdd.Create()
         .Optional("trades", ColumnKind.Integer))
     .AddFeature("range", "high", Arithmetic.Minus, "low")
     .Cyclical("timestamp", Period.HourOfDay, Form.SplitSign)
-    .SplitByTime("timestamp", train: 0.70, validation: 0.15, test: 0.15)
+    .SplitByTime("timestamp", train: 0.70, validation: 0.15)   // test is the rest
     // ---- nothing above this line is allowed to learn from the data ----
     .FillMissing("trades", With.Mean)
     .Normalise("volume", Scale.Robust)
@@ -127,6 +127,49 @@ forward, stratified when a class is rare, by group when several rows belong to o
 your data already carries the answer. Each is offered at the same point and none is the default, because a
 default there is a guess about somebody else's data.
 
+A row does not belong to a *split*, it belongs to a **part**: you split the rows, and `Part.Train`,
+`Part.Validation`, `Part.Test` and `Part.Predict` are what they land in. That is the word `Batch`,
+`CountIn` and `PreparedData.Parts` speak in.
+
+### The number you do not write
+
+You say what training takes and what validation takes. **The share you are measured on is whatever is
+left** — it is not a parameter, so nothing can add up to more than there is.
+
+```csharp
+.SplitByTime("timestamp", train: 80, validation: 10)   // test: 10
+.SplitByTime("timestamp", train: 0.80, validation: 0.10)   // the same thing
+.SplitAtRandom(0.80)                                   // two ways: 0.80 and 0.20, no validation
+```
+
+Percentages and fractions say the same thing; mixing them in one call is refused rather than read as
+eight-tenths of a percent. Three numbers that have to add to one is a rule that breaks quietly — `0.70,
+0.15, 0.10` leaves a twentieth of the rows in no split at all, the run works, and every number afterwards
+is over less data than you think — which is why the third number is gone.
+
+### A part that takes no part
+
+`Predict(10)` holds a further tenth out of everything. Nothing is fitted on it and nothing is measured on
+it, so running a trained network over those rows is the closest thing to running it tomorrow; with a split
+in time they are the newest days in the file.
+
+```csharp
+var prices = Pdd.Create()
+    .ReadCsv("aapl.csv")
+    .Declare(schema => schema.Timestamp("Date").Number("Close"))
+    .Predict(10)                                   // held out of everything
+    .SplitByTime("Date", train: 65, validation: 15)    // test: 10 — the four make a whole
+    .Normalise("Close", Scale.Robust)
+    .Build()
+    .Run();
+
+var later = prices.Batch(Part.Predict);            // handed over like any other part
+```
+
+It is written once, before the split, and the split is what sets it aside — so a pipeline that holds rows
+back and then never divides anything is refused where it is built, rather than quietly handing you every
+row as training.
+
 ## Gaps
 
 Two things that are usually thrown onto one heap, kept apart here. A value is **missing** when it was never
@@ -187,7 +230,7 @@ and learns nothing at all, which is what you want when the direction of a row ma
 
 ```csharp
 .Report(r => r.Measure(Metric.Rmse, Metric.Mae, Metric.R2)
-              .On(Split.Train, Split.Validation, Split.Test)
+              .On(Part.Train, Part.Validation, Part.Test)
               .As(Show.Grid | Show.Chart))
 ```
 
@@ -240,7 +283,7 @@ A built pipeline is saved as one file with two blocks, because they have two dif
 { "declaration": [
     { "step": "read.csv", "path": "btceur-1d.csv" },
     { "step": "split.byTime", "column": "timestamp",
-      "train": 0.70, "validation": 0.15, "test": 0.15 },
+      "train": 0.70, "validation": 0.15, "test": 0.15, "predict": 0 },
     { "step": "fill.missing", "column": "trades", "with": "mean" } ],
   "fitted": { "fill.missing.trades.mean": 8123.4, "split.byTime.trainUntil": "..." } }
 ```
@@ -256,20 +299,20 @@ form or a spreadsheet later costs a parser, not a redesign.
 ```yaml
 read:  { csv: btceur-1d.csv }
 split:
-  byTime: { train: 0.70, validation: 0.15, test: 0.15 }
+  byTime: { train: 0.70, validation: 0.15 }   # test is the rest
 fillMissing:
   trades: mean          # learned on the training rows, nowhere else
 ```
 
 **A starter template and the validator come out of the same description the chain is built from**, so a file
 cannot be valid in a way the code is not. Checking happens in two halves: the shape of it — does this step
-exist, are its parameters right, do the three fractions add to one — needs no data, and the binding to your
+exist, are its parameters right, do the shares fit inside a whole — needs no data, and the binding to your
 data — does that column exist, is it a number — needs the source open. Both finish before anything runs, and
 both report everything at once, with the place in the file:
 
 ```
 btceur.pdd.yaml(7,3): column 'trades' is not in btceur-1d.csv - there is a 'numberOfTrades'
-btceur.pdd.yaml(4,10): train+validation+test = 0.95, must be 1.0
+btceur.pdd.yaml(4,10): 0.7 and 0.45 ask for 1.15 of 1, and a split cannot use more rows than there are
 btceur.pdd.yaml(2,8): step 'parquet' exists, but the package DeepSharp.Pipelines.Parquet is not referenced
 ```
 

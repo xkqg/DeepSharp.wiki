@@ -2,7 +2,14 @@
 
 ## Install
 
-Version 0.1.0 is the first release. Until the package is on NuGet, build it from source:
+```
+dotnet add package DeepSharp
+dotnet add package DeepSharp.Pipelines
+```
+
+The data half lives in `DeepSharp.Pipelines`, with `DeepSharp.Pipelines.DataFrame` for reading and
+`DeepSharp.Pipelines.Indicators` for indicators over a series — add the ones you use. Or build it from
+source:
 
 ```
 git clone https://github.com/xkqg/DeepSharp.git

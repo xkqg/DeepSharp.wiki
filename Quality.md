@@ -25,8 +25,11 @@ repeating it in a comment adds nothing.
 
 ## Coverage is a check, not a number
 
-At least 90% of the lines and 90% of the branches have to be reached by the tests, measured on the library
-itself. Below either figure the build fails.
+At least 90% of the lines and 90% of the branches have to be reached by the tests — **for every class**, not
+only for the library as a whole. Below either figure the build fails and says which classes are short.
+
+Measuring only the total is how an untested class hides: a hundred well-covered ones carry it over the line,
+and nobody notices until the day it is edited.
 
 ```
 ./tools/coverage/run.ps1 -Check
