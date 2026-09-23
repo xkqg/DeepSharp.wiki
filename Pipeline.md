@@ -1,10 +1,13 @@
 # The pipeline
 
-This page is the whole shape of the pipeline, and most of it is still being built. What you can run today is
-the part that makes the rest possible: **a pipeline can be declared, written out as a file, and read back as
-the same declaration** — `Pdd.Create()`, `.ReadCsv(...)`, `.SplitByTime(...)`, `.FillMissing(...)`, and the
-line in the chain that keeps the two halves apart. Everything else below is the design it is being built
-towards, written down so the shape can be seen before it exists.
+This page is the whole shape of the pipeline. **Everything from reading a file through to normalising runs
+today**: declaring the columns, reading a real CSV into them, deriving a feature, writing a moment in time
+as a place on a circle, dividing the rows three different ways, filling gaps, encoding categories, and six
+scales — each of the learning ones fitted on the training rows alone and replayed unchanged everywhere
+after, with what it learned written into the file beside the declaration.
+
+What is still design rather than code: the indicators, the declared report, the preview grid and the
+step-through. Those sections below say so where they begin.
 
 Why it is built this way at all is [[PDD]]. This page is the vocabulary.
 
@@ -14,26 +17,22 @@ service that only prepares data never carries an engine it does not call.
 ## The whole thing in one look
 
 ```csharp
-var pipeline = Pdd.Create()
+var prepared = Pdd.Create()
     .ReadCsv("btceur-1d.csv")
     .Declare(schema => schema
-        .DateTime("timestamp")
-        .Single("open", "high", "low", "close", "volume")
-        .Int32("trades", optional: true))
-    .AddFeature("range", row => row.Single("high") - row.Single("low"))
-    .AddIndicator("rsi14", Indicator.Rsi(14))
+        .Timestamp("timestamp")
+        .Number("open", "high", "low", "close", "volume")
+        .Text("exchange")
+        .Optional("trades", ColumnKind.Integer))
+    .AddFeature("range", "high", Arithmetic.Minus, "low")
     .Cyclical("timestamp", Period.HourOfDay, Form.SplitSign)
     .SplitByTime("timestamp", train: 0.70, validation: 0.15, test: 0.15)
     // ---- nothing above this line is allowed to learn from the data ----
     .FillMissing("trades", With.Mean)
     .Normalise("volume", Scale.Robust)
-    .Encode("exchange", As.OneHot, unseen: Unseen.Reserve)
-    .Target("close")
-    .Report(r => r
-        .Measure(Metric.Rmse, Metric.Mae, Metric.R2)
-        .On(Split.Train, Split.Validation, Split.Test)
-        .As(Show.Grid | Show.Chart))
-    .Build();
+    .Encode("exchange", As.OneHot, Unseen.Reserve)
+    .Build()
+    .Run();
 ```
 
 Everything is reached through a factory and built as a chain, and the chain is not decoration: the stages
@@ -100,7 +99,7 @@ you choose between them for uniformity, not for the model. `SplitSign` is the on
 something: two halves get their own weights, so a rise and a fall can be answered differently instead of
 being forced into mirror images. It costs a column, and the pair is exactly reversible: `x = pos - neg`.
 
-## Indicators
+## Indicators — design, not yet built
 
 An indicator is a feature with a memory: a moving average, a relative strength index, an average true range.
 It is ordinary arithmetic over the rows that came before, so it learns nothing from the data as a whole and
@@ -184,7 +183,7 @@ Two choices you make here rather than discover later:
 `.NormaliseRow(...)` exists too and is a different animal: it works across a row rather than down a column
 and learns nothing at all, which is what you want when the direction of a row matters and its size does not.
 
-## What the run must prove
+## What the run must prove — design, not yet built
 
 ```csharp
 .Report(r => r.Measure(Metric.Rmse, Metric.Mae, Metric.R2)
@@ -198,7 +197,7 @@ shrink to whatever happened to look good. The same measure on the three splits s
 thing a run can tell you — a low error on training beside a high one on test is overfitting, seen rather
 than deduced.
 
-## Looking at it
+## Looking at it — design, not yet built
 
 Nothing here is required, and all of it exists because a pipeline you cannot see is a pipeline you have to
 take on trust.
