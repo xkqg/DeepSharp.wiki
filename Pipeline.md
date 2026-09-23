@@ -207,6 +207,23 @@ watch instead of something you are told — you can see that the fill value came
 
 Both work on a sample, and on the same sample every time, so stepping through tells the same story twice.
 
+## Choosing what learns
+
+Everything up to here is the same whatever is going to learn from the result, so this is where the pipeline
+stops: prepared splits, and the declaration of what the run has to prove. What learns from them is your
+choice — a network built here, a trainer from an established .NET machine-learning library, or one you
+wrote yourself — and they all plug in at the same point.
+
+That is what makes a comparison mean anything. Two learners measured on the same prepared data with the
+same declared measures can be put beside each other; two learners each fed by their own preparation cannot,
+which is how most model comparisons quietly stop being comparisons. For a table of numbers a
+gradient-boosted tree regularly beats a small network, so this is a real fork rather than a courtesy.
+
+The same data is not the same *representation* for everyone, though: a network wants everything numeric,
+expanded and on one scale, while a tree does not care about scale and is hurt by a wide one-hot column. So
+a learner says what it needs, and the steps it does not need are skipped **by declaration and written down
+as skipped** — never dropped quietly, because the artefact has to keep saying what each run actually saw.
+
 ## The pipeline as a file
 
 A built pipeline is saved as one file with two blocks, because they have two different authors:
@@ -244,7 +261,7 @@ both report everything at once, with the place in the file:
 ```
 btceur.pdd.yaml(7,3): column 'trades' is not in btceur-1d.csv - there is a 'numberOfTrades'
 btceur.pdd.yaml(4,10): train+validation+test = 0.95, must be 1.0
-btceur.pdd.yaml(2,8): step 'parquet' exists, but the package DeepSharp.Data.Parquet is not referenced
+btceur.pdd.yaml(2,8): step 'parquet' exists, but the package DeepSharp.Pdd.Parquet is not referenced
 ```
 
 That last line is deliberately not the same message as the first kind: "I do not know this step" and "I know
