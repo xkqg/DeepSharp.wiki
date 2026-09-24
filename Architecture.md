@@ -21,9 +21,9 @@ Src/DeepSharp/Tensors/               Shape, Tensor, ITensorBackend, CpuBackend
 Src/DeepSharp.Pipelines/             the data half: the steps, the rules, the file, the one walk every run is
 Src/DeepSharp.Pipelines.DataFrame/   a reader through MatPlotLibNet.DataFrame
 Src/DeepSharp.Pipelines.Indicators/  indicators over a series, as verbs
-Src/DeepSharp.Notebooks.Verso/       a pipeline written as a notebook in Verso
+Src/DeepSharp.Verso.Notebooks/       a pipeline written as a notebook in Verso
 Tst/DeepSharp/                       the tests of the libraries
-Tst/DeepSharp.Notebooks.Verso/       the notebook's tests, run inside Verso's own engine
+Tst/DeepSharp.Verso.Notebooks/       the notebook's tests, run inside Verso's own engine
 ```
 
 ## One declaration, whichever way it is written

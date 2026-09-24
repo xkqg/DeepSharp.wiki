@@ -1,8 +1,9 @@
 # Notebook
 
-A pipeline written as a notebook: `DeepSharp.Notebooks.Verso`, an extension for
+A pipeline written as a notebook: `DeepSharp.Verso.Notebooks`, an extension for
 [Verso](https://www.versonotebooks.com/), the open-source notebook that runs in VS Code and in the browser.
-Install it from Verso's Extensions panel. It runs in Verso's VS Code extension and in `verso serve`.
+Install it from Verso's Extensions panel. It runs in Verso's VS Code extension, in the browser editor
+`verso serve` opens, and inside an application of your own — see [where it runs](#where-it-runs).
 
 A notebook is usually a script with a memory: change the second cell, run only the fifth, and the fifth now
 works on something the page no longer says — which is exactly the leak [[PDD]] exists to remove. This one is
@@ -17,8 +18,8 @@ the blocks, in the order they stand, are the pipeline. A new block starts as the
 A block is edited in either of two ways, and both write the same text:
 
 - **As text.** The editor offers the verbs after `"step"`, the keys the verb takes, the words a key takes, and —
-  once the data has been shown — the columns there are. Hovering over a key says what it means, and a fault is
-  underlined where it is.
+  once the data has been shown — the columns there are. Hovering over a key says what it means. Verso's editor
+  does not underline a fault as you type; the block names every fault, each at its line, when it runs.
 - **Field by field**, in Verso's properties panel. A column is picked from the columns that are really there at
   that block; a list of columns is a switch per column; a schema is a pick per column of the source — its kind,
   or not taken — with a switch for whether it may be absent. A number is typed with a full stop, whatever
@@ -120,6 +121,60 @@ Two ways around that are known, and written down rather than trusted: `verso con
 asking any extension, and an extension installed from Verso's Extensions panel is loaded only after a Jupyter
 file has been opened, so the refusal on the way in holds only for an extension at the top of Verso's extensions
 folder. A test pins the order Verso opens things in, so a Verso that changes it is noticed.
+
+## Where it runs
+
+The same package runs in three places, and it is the same code in each.
+
+**Verso's VS Code extension and the browser editor.** Both are Verso's own editor, so everything on this page
+works alike in them, and in both the package is installed from the Extensions panel. They do run on different
+versions of .NET: the VS Code extension on the newest one installed, the browser editor that `verso serve` opens
+on .NET 8 for as long as .NET 8 is there. The package carries a build for .NET 8 and one for .NET 10, and each
+editor loads the one for the runtime it is on, so there is nothing to set.
+
+**An application of your own.** Verso's engine is on NuGet as `Verso`, and
+[Verso's guide to embedding it](https://github.com/DataficationSDK/Verso/blob/main/docs/guides/embedding-the-engine.md)
+shows how an application opens a notebook and runs its cells. Reference `DeepSharp.Verso.Notebooks` as well, and
+the engine finds the blocks on its own: it reads every assembly beside the application that references Verso's
+abstractions. Verso's editor is not published for other applications, so what the editor does for a block, the
+application does:
+
+- **Draw what a block shows.** It is HTML.
+- **Pass a click on.** A button in that HTML carries the gesture in `data-action`, the part that answers it in
+  `data-extension-id` and what it concerns in `data-payload`. Hand the three to that part, with the block and
+  the notebook, the way the notebook's own tests do:
+
+  ```csharp
+  var part = extensionHost.GetInteractionHandler(extensionId);
+  var gesture = new CellInteractionContext
+  {
+      CellId = block.Id,
+      ExtensionId = extensionId,
+      InteractionType = action,
+      Payload = payload,
+      Region = CellRegion.Output,
+      Variables = scaffold.Variables,
+      Notebook = scaffold.NotebookOps,
+      NotebookModel = scaffold.Notebook,
+  };
+  await part.OnCellInteractionAsync(gesture);
+  ```
+
+- **Draw again.** The scaffold's `OnCellOutputUpdated` names a block whose output changed, and a gesture that
+  changed the blocks themselves — an exclude or a category from the grid — comes back with `StateChanged` set.
+- **Offer the toolbar.** Run and Export are toolbar actions, found with `GetToolbarActions()`. They ask the
+  application for the notebook's blocks, its variables, where it is saved, and a way to hand over a file.
+
+An application that wants only the pipeline, without the grid, needs no editor at all. It reads each block's
+text with `StepCatalog.ReadStep` and makes the declaration from the steps, `new PipelineDeclaration(steps)`. Or
+it has Verso's command line write the pipeline file, given the folder the package was published into:
+
+```
+verso export titanic.verso --format "Export the pipeline" --extensions <that folder> -o titanic.pipeline.json
+```
+
+That file holds the steps and not what they learn, because nothing has run them there; running the pipeline
+learns it, from the training rows.
 
 ## What it is not
 

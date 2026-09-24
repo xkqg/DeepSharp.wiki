@@ -37,6 +37,8 @@ and nobody notices until the day it is edited.
 
 It runs every suite it finds — there are two, because the notebook's tests run inside Verso's own engine, which
 needs another version of the C# compiler than the rest — and judges each class on everything that reached it.
+Every suite runs on .NET 8 and on .NET 10, because the packages ship for both: the coverage is measured on
+.NET 10, and a test that fails on .NET 8 fails the check just the same.
 
 **One thing worth knowing.** The tests are a program that runs itself. The usual `dotnet test` command starts
 a tool that looks for tests to run, finds none, and finishes happily — on the first commit here it reported

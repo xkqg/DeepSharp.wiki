@@ -9,7 +9,7 @@ dotnet add package DeepSharp.Pipelines
 
 The data half lives in `DeepSharp.Pipelines`, with `DeepSharp.Pipelines.DataFrame` for reading and
 `DeepSharp.Pipelines.Indicators` for indicators over a series — add the ones you use. To write a pipeline as a
-notebook, install `DeepSharp.Notebooks.Verso` from Verso's Extensions panel: see [[Notebook]]. Or build it all
+notebook, install `DeepSharp.Verso.Notebooks` from Verso's Extensions panel: see [[Notebook]]. Or build it all
 from source:
 
 ```
@@ -18,7 +18,7 @@ cd DeepSharp
 dotnet build DeepSharp.slnx -c Release
 ```
 
-It runs on .NET 10, on Windows, Linux and macOS. The default engine needs nothing installed; a heavier one
+It runs on .NET 8 and .NET 10, on Windows, Linux and macOS. The default engine needs nothing installed; a heavier one
 comes later as its own package, and choosing it is one line.
 
 ## Adding two tensors
@@ -79,12 +79,13 @@ says why, and [[Pipeline]] has every verb.
 ## Running the tests
 
 A test project is a program you run, not a suite you point a tool at — so `dotnet test` is not how it works
-here. There are two, because the notebook's tests run inside Verso's own engine:
+here. There are two, because the notebook's tests run inside Verso's own engine. Each is built for .NET 8 and
+for .NET 10, so `-f` says which to run on; `-f net8.0` runs the same tests on .NET 8:
 
 ```
-dotnet run --project Tst/DeepSharp/DeepSharp.Tests.csproj -c Release
-dotnet run --project Tst/DeepSharp.Notebooks.Verso/DeepSharp.Notebooks.Verso.Tests.csproj -c Release
-dotnet run --project Tst/DeepSharp/DeepSharp.Tests.csproj -c Release -- -class DeepSharp.Tests.Tensors.ShapeTests
+dotnet run --project Tst/DeepSharp/DeepSharp.Tests.csproj -c Release -f net10.0
+dotnet run --project Tst/DeepSharp.Verso.Notebooks/DeepSharp.Verso.Notebooks.Tests.csproj -c Release -f net10.0
+dotnet run --project Tst/DeepSharp/DeepSharp.Tests.csproj -c Release -f net10.0 -- -class DeepSharp.Tests.Tensors.ShapeTests
 ```
 
 To see how much of the library the tests actually reach — which is a check that fails, not a number to
