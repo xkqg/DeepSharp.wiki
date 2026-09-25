@@ -569,6 +569,23 @@ pipeline and lists, before anything is applied, every column whose decision chan
 the schema's order when that changes, and the source's columns the preset never showed; steps that would break a
 rule are refused with every fault. `CsvRowSource.HeaderOf(path)` reads a file's first line alone.
 
+A chain takes saved decisions over in the two places it is written in: the schema where it declares its columns,
+and the drops and the output where it names its answer, once the steps that read and make those columns are there.
+Each says what it decides before anything runs:
+
+```csharp
+var saved = PipelinePreset.FromJson(File.ReadAllText("titanic.columns.json"), StepCatalog.BuiltIn());
+
+var prepared = Pdd.Create()
+    .ReadCsv("titanic.csv")
+    .Declare(saved, out var columns)       // the saved schema, and every column it decides
+    .SplitStratified("survived", train: 0.70, validation: 0.15)
+    .FillMissing("age", With.Median)
+    .Output(saved, out var rest)           // the saved drops and output, and what they change
+    .Build()
+    .Run();
+```
+
 ## What the run must prove about a model — design, not yet built
 
 ```
