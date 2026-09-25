@@ -47,6 +47,9 @@ there, fifty at a time:
 - the cells are coloured per column, from blue at the smallest value to red at the largest, taken from the
   training rows alone. A gap has a colour of its own, and so does a value in validation or test outside the
   training range — precisely the rows where you have to decide what a value beyond the training range should do;
+- a category is one colour, and darker for a value the training rows never held — one an encoder fitted on them
+  would not know;
+- a column that is not in is black, and its values are not on the page at all: ticking its box brings them back;
 - a count of the rows in each part, and how many there are in all.
 
 Showing the same block again, or another page of it, runs nothing: the notebook keeps the last view it worked
