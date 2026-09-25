@@ -22,14 +22,15 @@ Src/DeepSharp.Pipelines/             the data half: the steps, the rules, the fi
 Src/DeepSharp.Pipelines.DataFrame/   a reader of Microsoft's DataFrame, through MatPlotLibNet.DataFrame
 Src/DeepSharp.Pipelines.Indicators/  indicators over a series, as verbs
 Src/DeepSharp.Verso.Notebooks/       a pipeline written as a notebook in Verso
+Src/DeepSharp.Verso.Serve/           to come: the notebook for the browser editor verso serve starts
+Src/DeepSharp.Verso.Api/             to come: an application of your own that hosts the notebook
 Samples/                             runnable programs and the published data they read
 Tst/DeepSharp/                       the tests of the libraries
 Tst/DeepSharp.Verso.Notebooks/       the notebook's tests, run inside Verso's own engine
 ```
 
-A package appears the day it has code in it. Two more are named to follow the notebook, one for each place it
-runs outside VS Code: `DeepSharp.Verso.Serve` for the browser editor `verso serve` starts, and
-`DeepSharp.Verso.Api` for an application of your own. Today one package serves all three places with the same
+The two marked "to come" are the notebook's sister packages, one for each place it runs outside VS Code. A folder
+is created the day it has code in it: today `DeepSharp.Verso.Notebooks` serves all three places with the same
 code, and what the three will share is kept in one package beside them rather than written into each.
 
 ## One declaration, whichever way it is written
@@ -81,7 +82,8 @@ in Verso's VS Code extension, in `verso serve` and in an application of your own
 
 The pipeline ends at the handover, and what learns plugs in there: a network built here, a trainer from ML.NET —
 Microsoft's machine-learning library — or something you wrote, all fed the same prepared rows, which is the only
-reason two of them can honestly be compared. That seam is design, not yet built.
+reason two of them can honestly be compared. That seam is design, not yet built; a trainer from ML.NET is the
+first learner on the [[Roadmap]].
 
 ## A tensor knows nothing about arithmetic
 
