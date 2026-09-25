@@ -104,6 +104,12 @@ pipeline reads that file like any other.
 column nobody checked. `Remainder.Keep` carries them along as text, for a pipeline still finding out what is
 in the file, and `Remainder.Refuse` stops the run when the file holds one.
 
+A declared column can be left out without being forgotten: `"excluded": true` keeps it in the schema with its
+kind, while nothing reads it and the source is not asked for it, and a step that reads it is refused at that step
+as one "which the schema excludes". A category can say which kind it `was` before it became one, so it can go
+back. Both are written only where they say something, so a schema that uses neither is written as before. A file
+that uses either is for this version on: 0.2 would read an excluded column as one that takes part.
+
 Everything below is checked against it. The columns are followed from the schema down, each step saying what
 it leaves behind, so a step that reads a column the schema left out, or one a step above took away, is refused
 where it stands — not a whole run later, as a column nobody could find. When the file is opened, the declared
@@ -525,6 +531,43 @@ fitted half from 0.2 is refused: fit again. A file newer than the library is ref
 file — [pipeline.schema.json](https://github.com/xkqg/DeepSharp/blob/main/pipeline.schema.json) — the template a
 new step starts from, the verb reference and the notebook's form are all generated from each step's own list of
 parameters, so a file cannot be valid in a way the code is not.
+
+## Changing the columns, and saving what was decided
+
+What can be done to a column is said once, for every door that changes the columns — the notebook's grid, a
+take-over, and code:
+
+```csharp
+using DeepSharp.Pipelines;
+
+var declaration = Pdd.Create()
+    .ReadCsv("titanic.csv")
+    .Declare(schema => schema.Integer("survived", "pclass").Number("fare"))
+    .SplitStratified("survived", train: 0.70, validation: 0.15)
+    .Normalise("fare")
+    .Declaration;
+
+var left = new PipelineDeclaration(declaration.Excluding("pclass"));                         // excluded, its kind kept
+var back = left.Including("pclass", ColumnKind.Text, CsvRowSource.HeaderOf("titanic.csv"));  // back as it was
+var rows = declaration.ChoicesFor(["survived", "pclass", "fare"]).Rows;                      // how each stands
+```
+
+Each operation hands back the steps the change makes and judges nothing: the rules every declaration keeps do
+that, so what the rules refuse and what is offered cannot disagree. Leaving out a column no step reads excludes it
+in the schema; leaving out any other drops it below the last step that reads it and the step that makes it.
+`WithKind` changes a kind, and a category remembers the kind it came from. `ChoicesFor` says how each column
+stands — taking part, excluded, dropped, made by a step and which one, kept with the rest, or not declared — what
+can be done to it without breaking a rule, and what it is to the output. An output is made under its verb by
+`catalog.Make(verb, stated, carrying)` and placed by `WithOutput`, in the place of the one standing and a return
+directly after the split, or taken away by `WithoutOutput`.
+
+What a pipeline decided about its columns can be saved on its own, as a preset: the schema, the columns dropped,
+the output, and the source's columns as they were last shown — no fit and no rows. `PipelinePreset.Of(declaration,
+header)` takes it, `ToJson()` writes it, and `PipelinePreset.FromJson(text, catalog)` reads it back through the
+same door as a pipeline file. `preset.TakeOver(pipeline, header)` makes the steps those decisions make of another
+pipeline and lists, before anything is applied, every column whose decision changes, the output before and after,
+the schema's order when that changes, and the source's columns the preset never showed; steps that would break a
+rule are refused with every fault. `CsvRowSource.HeaderOf(path)` reads a file's first line alone.
 
 ## What the run must prove about a model — design, not yet built
 

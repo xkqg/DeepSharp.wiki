@@ -22,7 +22,9 @@ A block is edited in either of two ways, and both write the same text:
   does not underline a fault as you type; the block names every fault, each at its line, when it runs.
 - **Field by field**, in Verso's properties panel. A column is picked from the columns that are really there at
   that block; a list of columns is a switch per column; a schema is a pick per column of the source — its kind,
-  or not taken — with a switch for whether it may be absent. A number is typed with a full stop, whatever
+  or not taken — with a switch, for a column taken, for whether it may be absent. A column not taken stays in the
+  schema with its kind, so taking it again brings it back as it was, and a step below that reads it says so at its
+  own block. A number is typed with a full stop, whatever
   language the machine speaks, because a decimal comma would be read as something else in the file. The test
   share of a split is shown and never typed: it is whatever the others leave. And a verb can be swapped only
   for one that does the same kind of thing, keeping every value the other verb takes.
@@ -59,19 +61,42 @@ as it is now.
 
 ## Changing the pipeline from the grid
 
-The grid's header offers, per column, **exclude** and — for a declared column that is not one yet —
-**category**. Either changes the declaration, never the data:
+Every column in the grid's header has a box saying whether it is in, and every column the schema takes a second
+box saying whether it is a category. Ticking and unticking change the declaration, never the data:
 
-- **exclude** takes the column out of the schema when nothing reads it and the rest is dropped anyway;
-  otherwise it writes a `drop.columns` block right after the last step that reads it, or adds the column to one
-  that stands there already;
-- **category** changes the column's kind in the schema.
+- **unticking** a column no step reads leaves it out in the schema, which keeps its kind; unticking one a step
+  reads, or one a step makes, writes a `drop.columns` block below the last step that reads it and the step that
+  makes it, or adds the column to one that stands there already;
+- **ticking** brings a column back as it was, and takes in a column the schema does not name as text, where the
+  source has it — which only the source's own header says, so a column ticked before anything read the source
+  shows the source first and takes nothing in;
+- **category** makes a column a category and remembers the kind it was; unticking it gives that kind back.
 
-The notebook writes the block, runs it, and shows the grid again. The same click twice does the same thing
-once. A change that would break a rule — marking a column a category while a later step scales it as a
-number, say — is not made: the block says which rule, above the data as it was. A grid that the change made
-stale is cleared rather than left showing what is no longer so. In a layout that cannot add or remove a block,
-such as a dashboard, the change is refused, and the block says to show the notebook in its notebook layout.
+A box whose change would break a rule is drawn but cannot be clicked: the answer cannot be left out, nor the last
+column a schema takes; a column a later step scales as a number cannot become a category; and a category that does
+not say what it was cannot be unticked. The notebook writes the block, runs it, and shows the grid again. A box sends
+the state it is in, so the same click twice does the same thing once. A change a rule refuses — sent from a grid
+drawn before the blocks changed, say — is not made: the block says which rule, above the data as it was. A grid
+that a change made stale is cleared rather than left showing what is no longer so. In a layout that cannot add or
+remove a block, such as a dashboard, the change is refused, and the block says to show the notebook in its
+notebook layout.
+
+## The columns beside the notebook
+
+What the blocks decide about their columns is saved beside the notebook, in a file named after it —
+`titanic.columns.json` beside `titanic.verso`: the schema, with the columns it leaves out and their kinds, the
+columns dropped, and the output. It is written after every change the blocks accept and every run of the whole
+pipeline, while every block is in the pipeline; showing a block writes nothing, and the same decisions again leave
+the file as it was. A file that cannot be read is never written over, and one that cannot be written says so at
+the block. A notebook never saved has nowhere beside it, and saves none.
+
+**Take over the saved columns**, on the toolbar, brings such a file's decisions back into the blocks — into a
+notebook written again over next month's rows, say. It lists first and changes nothing: at the schema's block it
+shows every column whose decision would change, from how it stands to how it would stand, the output and the
+schema's order when they would change, and the source's columns the file never showed. Under the list is one box,
+**Apply**, and ticking it makes exactly what was listed. Blocks that changed since the list was shown are left as
+they are — take over again — and a take-over whose blocks would break a rule is listed with every rule and offers
+no box. The button is there for a saved notebook whose blocks make one pipeline, with columns saved beside it.
 
 ## Looking before anything learns
 
@@ -140,9 +165,10 @@ abstractions. Verso's editor is not published for other applications, so what th
 application does:
 
 - **Draw what a block shows.** It is HTML.
-- **Pass a click on.** A button in that HTML carries the gesture in `data-action`, the part that answers it in
-  `data-extension-id` and what it concerns in `data-payload`. Hand the three to that part, with the block and
-  the notebook, the way the notebook's own tests do:
+- **Pass a click on.** A control in that HTML carries the gesture in `data-action` and the part that answers it
+  in `data-extension-id`. A button carries what it concerns in `data-payload`; a box carries none, and is passed
+  on with its state — `true` or `false` — as Verso's editor passes it. Hand the three to that part, with the
+  block and the notebook, the way the notebook's own tests do:
 
   ```csharp
   var part = extensionHost.GetInteractionHandler(extensionId);
@@ -161,9 +187,11 @@ application does:
   ```
 
 - **Draw again.** The scaffold's `OnCellOutputUpdated` names a block whose output changed, and a gesture that
-  changed the blocks themselves — an exclude or a category from the grid — comes back with `StateChanged` set.
-- **Offer the toolbar.** Run and Export are toolbar actions, found with `GetToolbarActions()`. They ask the
-  application for the notebook's blocks, its variables, where it is saved, and a way to hand over a file.
+  changed the blocks themselves — a box ticked in the grid, or a take-over applied — comes back with
+  `StateChanged` set.
+- **Offer the toolbar.** Run, Export and Take over the saved columns are toolbar actions, found with
+  `GetToolbarActions()`. They ask the application for the notebook's blocks, its variables, where it is saved,
+  and a way to hand over a file.
 
 An application that wants only the pipeline, without the grid, needs no editor at all. It reads each block's
 text with `StepCatalog.ReadStep` and makes the declaration from the steps, `new PipelineDeclaration(steps)`. Or
