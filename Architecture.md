@@ -30,7 +30,7 @@ Tst/DeepSharp.Verso.Notebooks/       the notebook's tests, run inside Verso's ow
 
 A pipeline can be written as a C# chain, through the extension point another package uses, as a file, or as
 a notebook — and all four become one declaration, whose constructor is where the rules live: nothing learns
-before the split, one source, one schema, one split, one order, one target, the schema directly after the
+before the split, one source, one schema, one split, one order, one output, the schema directly after the
 source, rows dropped and ordered before the split, every column read where it exists. A rule enforced by one
 door only is advice with a lock on one of them.
 

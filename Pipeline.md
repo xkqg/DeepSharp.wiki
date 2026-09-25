@@ -2,7 +2,8 @@
 
 This page is the vocabulary: every verb, in the order you write it. **All of it runs today** — reading a
 file, declaring its columns, putting the rows in order, working out features and indicators, dividing the
-rows three ways, filling gaps, encoding categories, six scales, the evidence a run produces, and the handover
+rows three ways, filling gaps, encoding categories, six scales, the evidence a run produces, what a model is
+asked to predict — one column, the shares of a whole, labels, or an answer read from later rows — and the handover
 to whatever learns — each learning step fitted on the training rows alone and replayed unchanged everywhere
 after, with what it learned written into the file beside the declaration. What is still design is the part
 after the handover: the measures of a trained model, and the learners themselves. Those sections say so where
@@ -53,7 +54,7 @@ from a verb another package added, out of a file somebody edited by hand, or fro
 
 Whichever way a pipeline was written, the declaration refuses it unless:
 
-- it has at most one source, one schema, one split, one order and one target — a second one used to be
+- it has at most one source, one schema, one split, one order and one output — a second one used to be
   ignored, so a file said one thing and the numbers came from another;
 - the source is the first step, and the schema comes directly after it, because everything else works on
   columns;
@@ -62,6 +63,8 @@ Whichever way a pipeline was written, the declaration refuses it unless:
   given once;
 - a step that reads the rows in their order stands below the step that says what that order is;
 - every column a step reads is there where it reads it, of a kind it can work on;
+- only an output reads rows after its own, below a split in time whose gap is at least as wide as how far it
+  reads, with the rows ordered by that split's column alone;
 - every step does something the run acts on.
 
 A refusal names every fault at once, each with the step it is at — `DeclarationException.Faults` — and
@@ -251,6 +254,28 @@ var later = prices.Batch(Part.Predict);                 // handed over like any 
 It is written once, before the split, and the split is what sets it aside — so a pipeline that holds rows back
 and then never divides anything is refused where it is built.
 
+### A gap between the parts
+
+```csharp
+using DeepSharp.Pipelines;
+
+var prices = Pdd.Create()
+    .ReadCsv("apple.csv")
+    .Declare(schema => schema.Timestamp("Date").Number("AAPL.Close"))
+    .OrderBy("Date")
+    .SplitByTime("Date", train: 0.70, validation: 0.15, gap: 5)   // five days kept apart at every line
+    .Drop("Date")
+    .Ahead("AAPL.Close", 5, AheadAs.Return)                        // the return five days on
+    .Build()
+    .Run();
+```
+
+A split in time can keep a gap: the last moments of every part — before each line, and at the end — are set
+apart as `Part.Gap`, fitted on by nothing and handed to nothing. It is there for an answer read from later rows.
+Without it, the last training days of an answer five days ahead read their answers from the days a model is
+measured on. The gap counts moments rather than rows, so it never divides a moment, and a file that keeps no gap
+is written exactly as before.
+
 ## Gaps
 
 Two things usually thrown onto one heap are kept apart. A value is **missing** when it was never there — an
@@ -319,10 +344,10 @@ Two choices are made here rather than discovered later:
 
 - **Outside the learned range**, while the model is running: `OutOfRange.Pass` lets the value through,
   `OutOfRange.Clip` holds it at the edge, `OutOfRange.Refuse` says the data has moved.
-- **The target.** Normalise what you predict and the way back is part of the saved pipeline:
+- **The answer.** Normalise what you predict and the way back is part of the saved pipeline:
   `prepared.BackToOriginal(prediction)` puts a prediction back in the units it was read in, walking every step
-  that touched the target backwards. The run checks that the way back really leads back before handing anything
-  over.
+  that touched the answer backwards — and on through the column an answer was made from. The run checks that the
+  way back really leads back, on every row, before handing anything over.
 
 `.ClipOutliers(column, Bounds.Iqr)` holds the extremes to bounds learned from the training rows — by quantile,
 by spread or by the middle half — and what happens beyond them is your choice: `Outlier.Clip`,
@@ -371,18 +396,64 @@ is output, not the pipeline. A replay produces none.
 with where every row stands — in the part the split puts it in, dropped before it gets there, or undivided when
 nothing divides it. It is what the grid under a notebook block shows.
 
+## What a model is asked to predict
+
+The last step names the answer, and there are four kinds of it:
+
+| | | |
+|---|---|---|
+| `.Target(column)` | `target` | One column. |
+| `.Distribution(columns, scaleBy)` | `target.distribution` | The columns a whole is divided among, in their order: at least nought and summing to one on every row. |
+| `.Labels(columns, ones)` | `target.labels` | Columns that are each nought or one, with how many ones a row holds when you say so. |
+| `.Ahead(column, ahead, as)` | `target.ahead` | A column rows later in the declared order: the value then, or the return on the row's own value. |
+
+```csharp
+using DeepSharp.Pipelines;
+
+string[] bands = [.. Enumerable.Range(0, 70).Select(band => $"w{500 + (50 * band)}")];   // 500 g to 4000 g
+
+var flocks = Pdd.Create()
+    .ReadCsv("flocks.csv")
+    .Declare(schema => schema.Timestamp("weighed").Number("age", "chicks").Number(bands))
+    .OrderBy("weighed")
+    .SplitByTime("weighed", train: 0.70, validation: 0.15)
+    .Drop("weighed")
+    .NormaliseRow(Norm.L1, bands)          // counts become shares: each row sums to one
+    .Distribution(bands, scaleBy: "chicks")
+    .Build()
+    .Run();
+```
+
+A flock weighed in seventy bands of fifty grams is one answer of seventy numbers. The shares are checked on
+every row as they are handed over — one below nought, or a row that does not sum to one, is refused, naming
+`normalise.row`. Named with the column saying how many birds there were, predicted shares come back as birds in
+each band, by the flock's own size; and the run checks, on every training row, that the bands add up to it.
+
+`target.ahead` makes its answer where it stands, when the pipeline is fitted, from the rows in their declared
+order; the last rows, with nothing that far after them, have none. A served row has no later rows, so it awaits
+nothing from the rows handed in. A return comes back as a price by the day's own price as it was read, which is
+why a return stands above every step that changes the column it is made from.
+
 ## The handover
 
 `Batch(part)` is where the pipeline stops: rows of numbers, their column names in a fixed order, and the
-answer handed over separately when `Target` named one. A network built here, a trainer from another .NET
-library and something you wrote all take the same handover, which is the only reason two of them can honestly
-be compared. A column still holding words, a gap, and a value that is not a finite number are refused there
-rather than passed on.
+answers handed over separately — `Answers`, as many numbers a row as the output names, in its order, with
+`AnswerNames` beside them; an output of one answer hands it over as `Labels` too. A network built here, a
+trainer from another .NET library and something you wrote all take the same handover, which is the only reason
+two of them can honestly be compared. A column still holding words, a gap, a value that is not a finite number,
+and a row whose answers its kind of output refuses are refused there rather than passed on.
 
 `Replay(rows)` runs the same declaration over rows nobody had seen, with the numbers the training rows produced
 and nothing fitted again. It walks the steps exactly as the run did — it puts the rows in order and drops the
 warm-up rows too. `Served(rows)` hands the result over the way `Batch` does, without an answer — a served row is
-the question — and with which of the handed-in rows each served row is, so a prediction finds its way back.
+the question — and with which of the handed-in rows each served row is, and its key, so a prediction finds its
+way back.
+
+**The way back, in your own units.** `BackToOriginal(predictions, part)` puts the predictions for a part back,
+and `BackToOriginal(predictions, served, rows)` the predictions for served rows: each row is found again by where
+it was handed in and checked by its key, so rows handed in again in another order are refused rather than
+answered with another row's numbers. A way back that needs the row a number belongs to — a share of a flock, a
+return on a price — reads that row as it was read.
 
 ## The pipeline as a file
 

@@ -34,7 +34,7 @@ that makes a declaration, and every block below it says which block stops it.
 ## Running a block, and showing the data
 
 Running a block shows its card: the stage it belongs to — read, columns, order, features, clean, split, learned
-from the training rows, evidence, target — and what its step does, or every fault, each at its line. Running a
+from the training rows, evidence, output — and what its step does, or every fault, each at its line. Running a
 block does not run the pipeline.
 
 **Show the data here**, on a block's card, does. It runs the pipeline down to that block and shows the rows
@@ -83,7 +83,7 @@ Two blocks are about the data itself, and both are measured on the rows the spli
   a column that never changes with `drop.columns`, words with an encoder — and it counts the rows that are
   there more than once;
 - an **`evidence.correlation`** block draws a heatmap of the columns it names against each other, over the
-  training rows that hold a number in every one of them, and says how many rows that is. With the target in it,
+  training rows that hold a number in every one of them, and says how many rows that is. With the answer in it,
   a column that gives the answer away — the Titanic set carries `alive`, which is `survived` in words — lights up
   at once. It is drawn by [MatPlotLibNet](https://github.com/xkqg/MatPlotLibNet).
 
