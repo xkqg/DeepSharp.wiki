@@ -409,8 +409,8 @@ The last step names the answer, and there are four kinds of it:
 | | | |
 |---|---|---|
 | `.Target(column)` | `target` | One column. |
-| `.Distribution(columns, scaleBy)` | `target.distribution` | The columns a whole is divided among, in their order: at least nought and summing to one on every row. |
-| `.Labels(columns, ones)` | `target.labels` | Columns that are each nought or one, with how many ones a row holds when you say so. |
+| `.Distribution(columns, scaleBy)` | `target.distribution` | The columns a whole is divided among, in their order: at least nought and summing to one on every row. `scaleBy`, the column saying how many there were, is none of the shares. |
+| `.Labels(columns, ones)` | `target.labels` | Columns that are each nought or one, with how many ones a row holds when you say so — never more than there are labels. |
 | `.Ahead(column, ahead, as)` | `target.ahead` | A column rows later in the declared order: the value then, or the return on the row's own value. |
 
 ```csharp
@@ -534,8 +534,8 @@ parameters, so a file cannot be valid in a way the code is not.
 
 ## Changing the columns, and saving what was decided
 
-What can be done to a column is said once, for every door that changes the columns — the notebook's grid, a
-take-over, and code:
+What can be done to a column is said once, for every door that changes the columns — the notebook's grid and its
+list of the source's columns, a take-over, and code:
 
 ```csharp
 using DeepSharp.Pipelines;
@@ -555,9 +555,11 @@ var rows = declaration.ChoicesFor(["survived", "pclass", "fare"]).Rows;         
 Each operation hands back the steps the change makes and judges nothing: the rules every declaration keeps do
 that, so what the rules refuse and what is offered cannot disagree. Leaving out a column no step reads excludes it
 in the schema; leaving out any other drops it below the last step that reads it and the step that makes it.
-`WithKind` changes a kind, and a category remembers the kind it came from. `ChoicesFor` says how each column
-stands — taking part, excluded, dropped, made by a step and which one, kept with the rest, or not declared — what
-can be done to it without breaking a rule, and what it is to the output. An output is made under its verb by
+`Including` also takes several columns in at once, with one kind: one that breaks a rule stops the rest, and the
+steps it made are handed back for the rules to judge. `WithKind` changes a kind, and a category remembers the kind
+it came from. `ChoicesFor` says how each column stands — taking part, excluded, dropped, made by a step and which
+one, kept with the rest, or not declared, and whether the source may lack it — what can be done to it without
+breaking a rule, and what it is to the output. An output is made under its verb by
 `catalog.Make(verb, stated, carrying)` and placed by `WithOutput`, in the place of the one standing and a return
 directly after the split, or taken away by `WithoutOutput`.
 
@@ -565,8 +567,10 @@ What a pipeline decided about its columns can be saved on its own, as a preset: 
 the output, and the source's columns as they were last shown — no fit and no rows. `PipelinePreset.Of(declaration,
 header)` takes it, `ToJson()` writes it, and `PipelinePreset.FromJson(text, catalog)` reads it back through the
 same door as a pipeline file. `preset.TakeOver(pipeline, header)` makes the steps those decisions make of another
-pipeline and lists, before anything is applied, every column whose decision changes, the output before and after,
-the schema's order when that changes, and the source's columns the preset never showed; steps that would break a
+pipeline and lists, before anything is applied, every column whose decision changes — its kind, the kind a category
+was, whether the source may lack it — the output before and after, the schema's order and what it does with the
+columns it does not name when those change, the source's columns the preset never showed, and every saved drop it
+cannot make because its column no longer reaches the end, with how that column stands; steps that would break a
 rule are refused with every fault. `CsvRowSource.HeaderOf(path)` reads a file's first line alone.
 
 A chain takes saved decisions over in the two places it is written in: the schema where it declares its columns,

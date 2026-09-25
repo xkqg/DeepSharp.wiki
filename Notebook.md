@@ -81,6 +81,35 @@ that a change made stale is cleared rather than left showing what is no longer s
 remove a block, such as a dashboard, the change is refused, and the block says to show the notebook in its
 notebook layout.
 
+## Choosing the columns from a list
+
+**Choose the columns**, on the schema block's card, lists every column of the source — and every column the schema
+names that the source lacks — as one row: its name, its first ten values, whether it is in, its kind, and what it is
+to the output. Nothing runs to draw it: the rows are the source's as it reads them, and a column the saved file
+never showed is marked new.
+
+- **In.** The row's box is the grid's box: ticking takes the column in — with the kind the schema keeps for it, else
+  the kind the saved file gave it, else as text — and unticking leaves it out.
+- **Kind.** A select offers every kind the rules let the column take. Walking it with the keyboard sends every kind
+  it passes; the list commits the one it ends on, as if that kind had been picked once from where the walk started,
+  so a category walked away from and back to still remembers the kind it was.
+- **The output.** Above the rows a select picks the kind of output the rows' boxes make — one column, a
+  distribution, labels, an answer read rows ahead — and picking it commits nothing. A row's output box puts its
+  column into that output or takes it out, and a column the schema does not take is taken in first, in the same
+  change; a box of its own takes the output away. The output's own values — how many rows ahead, the value or a
+  return, how many ones a row holds, what the shares are shares of — are selects offering only the values the rules
+  keep, with "not said" where a file may leave one out; a value no rule bounds is set in the output block's form.
+- **A range.** A pick above the rows switches between ticking one column and ticking a range. In a range the first
+  tick says where it starts and changes nothing, and the second takes in every column between — or, for an output
+  whose answer is many columns, makes them the answer — with one kind picked for the range: seventy bands of a flock
+  are two ticks. A band the schema holds as text, or as any kind the output cannot read, becomes the range's kind
+  when it is made the answer.
+
+When the blocks or the source's bytes have changed since a list was drawn, other than by the walk of the select in
+use, a click on it draws the list again and changes nothing; in a session that has not read the source, the list
+asks to be chosen again. Every box and select that can change the blocks — the grid's, the list's, Apply — waits
+three tenths of a second before it reads them, so text still on its way from the editor lands first.
+
 ## The columns beside the notebook
 
 What the blocks decide about their columns is saved beside the notebook, in a file named after it —
@@ -92,9 +121,13 @@ the block. A notebook never saved has nowhere beside it, and saves none.
 
 **Take over the saved columns**, on the toolbar, brings such a file's decisions back into the blocks — into a
 notebook written again over next month's rows, say. It lists first and changes nothing: at the schema's block it
-shows every column whose decision would change, from how it stands to how it would stand, the output and the
-schema's order when they would change, and the source's columns the file never showed. Under the list is one box,
-**Apply**, and ticking it makes exactly what was listed. Blocks that changed since the list was shown are left as
+shows every column whose decision would change, from how it stands to how it would stand — its kind, what a
+category was, whether the source may lack it — the output, the schema's order and what the schema does with the
+columns it does not name when they would change, every saved drop the blocks cannot make and why, and the
+source's columns the file never showed. A drop the blocks cannot make is never made: the saved file forgets it the
+next time it is written, and when the blocks already hold everything else, the list says so, names those drops, and
+offers nothing to apply. Otherwise under the list is one box, **Apply**, and ticking it makes exactly what was
+listed. Blocks that changed since the list was shown are left as
 they are — take over again — and a take-over whose blocks would break a rule is listed with every rule and offers
 no box. The button is there for a saved notebook whose blocks make one pipeline, with columns saved beside it.
 
@@ -167,8 +200,9 @@ application does:
 - **Draw what a block shows.** It is HTML.
 - **Pass a click on.** A control in that HTML carries the gesture in `data-action` and the part that answers it
   in `data-extension-id`. A button carries what it concerns in `data-payload`; a box carries none, and is passed
-  on with its state — `true` or `false` — as Verso's editor passes it. Hand the three to that part, with the
-  block and the notebook, the way the notebook's own tests do:
+  on with its state — `true` or `false` — and a select carries none either, and is passed on with the value it is
+  at, as Verso's editor passes them. Hand the three to that part, with the block and the notebook, the way the
+  notebook's own tests do:
 
   ```csharp
   var part = extensionHost.GetInteractionHandler(extensionId);
@@ -187,8 +221,8 @@ application does:
   ```
 
 - **Draw again.** The scaffold's `OnCellOutputUpdated` names a block whose output changed, and a gesture that
-  changed the blocks themselves — a box ticked in the grid, or a take-over applied — comes back with
-  `StateChanged` set.
+  changed the blocks themselves — a box ticked in the grid or the list, a select that commits, or a take-over
+  applied — comes back with `StateChanged` set.
 - **Offer the toolbar.** Run, Export and Take over the saved columns are toolbar actions, found with
   `GetToolbarActions()`. They ask the application for the notebook's blocks, its variables, where it is saved,
   and a way to hand over a file.
