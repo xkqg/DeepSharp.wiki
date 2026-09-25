@@ -10,8 +10,9 @@ You get an answer within a week, and credit in the release notes unless you woul
 ## The threat model
 
 DeepSharp runs inside your process, on data you supply, with no network of its own and no service behind it.
-It opens no sockets, starts no processes and reads no files unless you name them. That narrows what can go
-wrong to three things, and all three are worth reporting.
+It opens no sockets, starts no processes and reads no files unless you name them — save one: a saved notebook
+keeps the columns it decided in a file beside itself, named after it, and reads that file back. That narrows what
+can go wrong to three things, and all three are worth reporting.
 
 **A file that takes over the process when it is read.** Loading a model, a checkpoint or a dataset must
 never be able to run code. A deserializer that instantiates arbitrary types, a reader that trusts a length

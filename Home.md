@@ -15,8 +15,9 @@ describe a network in C#, feed it real data, watch it learn and save the result.
 
 ## Version 0.3.0 — where this is
 
-The first release was the tensors, the second the data half; this one makes the data half strict and gives it
-a notebook to look at the data in. What is here works and is tested; the rest is on the [[Roadmap]], and the
+The first release was the tensors, the second the data half; this one makes the data half strict, lets a model
+be asked for more than one answer, and gives it a notebook to look at the data in and choose its columns. What is
+here works and is tested; the rest is on the [[Roadmap]], and the
 [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) records what each release actually
 added.
 
@@ -26,10 +27,10 @@ added.
 | `Tensor` | The numbers themselves. Never changes once made, so it is safe to reuse. |
 | `ITensorBackend` | Which engine does the arithmetic. Your model is written against this, not against an engine. |
 | `CpuBackend` | The engine that needs no installing: the processor's vector instructions, through .NET's own maths. |
-| `DeepSharp.Pipelines` | The data half: say where the rows come from, what the columns are, which features are worked out, where the split falls, how gaps are filled and how the numbers are scaled — then save all of it as a file and read it back unchanged. |
-| `DeepSharp.Pipelines.DataFrame` | One reader for the long tail: anything that can fill a `DataFrame` — a CSV, a database query, rows already in hand — comes in through it. It reaches the frame through MatPlotLibNet.DataFrame, the same door the indicators use. |
+| `DeepSharp.Pipelines` | The data half: say where the rows come from, what the columns are, which features are worked out, where the split falls, how gaps are filled, how the numbers are scaled and what a model is asked to predict — then save all of it as a file and read it back unchanged. The decisions about the columns can be saved on their own and taken over by another pipeline. |
+| `DeepSharp.Pipelines.DataFrame` | One reader for the long tail: anything that can fill a `DataFrame` — a CSV, a database query, rows already in hand — comes in through it. The frame is Microsoft's own, `Microsoft.Data.Analysis`, reached through MatPlotLibNet.DataFrame, the same door the indicators use. |
 | `DeepSharp.Pipelines.Indicators` | Indicators over a series, borrowed from the published MatPlotLibNet packages rather than written again. |
-| `DeepSharp.Verso.Notebooks` | The same pipeline written as a Verso notebook, one block per step, with the data, a profile and a heatmap at any block. |
+| `DeepSharp.Verso.Notebooks` | The same pipeline written as a Verso notebook, one block per step, with the data, a profile and a heatmap at any block, and its columns chosen from the grid or a list and saved beside it. It runs in Verso's VS Code extension, in `verso serve` and in an application of your own; `DeepSharp.Verso.Serve` and `DeepSharp.Verso.Api` are named to follow it, and the [[Roadmap]] says where they stand. |
 
 [[Pipeline]] has the verbs, in the order you write them.
 
@@ -39,21 +40,29 @@ added.
 |---|---|
 | [[Getting Started]] | Install it, add two tensors, and see the two ideas the rest is built on. |
 | [[PDD]] | Pipeline-driven design — the idea this library is built around, and the mistake it removes. |
-| [[Pipeline]] | The verbs in the order you write them: readers, the order, features, the split, gaps, scales, evidence, the handover, the file. |
-| [[Notebook]] | A pipeline written block by block in Verso, with the data, a profile and a heatmap at any block. |
+| [[Pipeline]] | The verbs in the order you write them: readers, the order, features, the split, gaps, scales, evidence, what a model is asked to predict, the handover, the file, and the column decisions saved and taken over. |
+| [[Notebook]] | A pipeline written block by block in Verso, with the data, a profile and a heatmap at any block, and its columns chosen from the grid or a list. |
 | [[Architecture]] | The design decisions, and what was deliberately left out. |
 | [[Quality]] | What has to be true before anything is allowed in. |
 | [[Security]] | What counts as a vulnerability here, and how to report one. |
-| [[Roadmap]] | Gradients, layers, optimizers, the training loop, the charts. |
+| [[Roadmap]] | The next two Verso packages, then gradients, layers, optimizers, the training loop, the charts. |
 
-## How this sits next to TorchSharp and TensorFlow.NET
+## How this sits next to TorchSharp, TensorFlow.NET and ML.NET
 
-Those are bindings: PyTorch's or TensorFlow's own interface, written in C#, with the original engine
-underneath. They are excellent at being that, and DeepSharp is happy to use one.
+TorchSharp and TensorFlow.NET are bindings: PyTorch's or TensorFlow's own interface, written in C#, with the
+original engine underneath. They are excellent at being that, and DeepSharp is happy to use one.
 
 What they do not give you is a library that reads like C#, a way to pour your data in, a training loop you
 did not write yourself, or a picture of what happened. DeepSharp sits on top and provides those — and
 because your model talks to a backend rather than to an engine, the choice of engine stays a choice.
+
+ML.NET is something else: Microsoft's own machine-learning library for .NET, with ready trainers for tables of
+data — trees, linear models and more — and a data pipeline of its own, which is fitted on whatever rows it is
+handed, so keeping the rows a model is measured on out of that fit is left to you. DeepSharp does not replace
+it. Its pipeline makes that mistake impossible and hands the prepared rows over in one form for every learner,
+and a trainer from ML.NET is one of the learners that handover is made for; plugging a learner in is design, not
+yet built — [[Pipeline]] says how it is meant to work. The data frame DeepSharp reads through is Microsoft's
+too: `Microsoft.Data.Analysis`, from the same family.
 
 The small print on that choice: the default backend needs nothing installed and travels inside your
 application, while libtorch is 76 MB for every platform you ship to. You pick per project, not per library.

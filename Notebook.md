@@ -24,10 +24,10 @@ A block is edited in either of two ways, and both write the same text:
   that block; a list of columns is a switch per column; a schema is a pick per column of the source — its kind,
   or not taken — with a switch, for a column taken, for whether it may be absent. A column not taken stays in the
   schema with its kind, so taking it again brings it back as it was, and a step below that reads it says so at its
-  own block. A number is typed with a full stop, whatever
-  language the machine speaks, because a decimal comma would be read as something else in the file. The test
-  share of a split is shown and never typed: it is whatever the others leave. And a verb can be swapped only
-  for one that does the same kind of thing, keeping every value the other verb takes.
+  own block. A number is typed with a full stop, whatever language the machine speaks, because a decimal comma
+  would be read as something else in the file. The test share of a split is shown and never typed: it is whatever
+  the others leave. And a verb can be swapped only for one that does the same kind of thing, keeping every value
+  the other verb takes.
 
 The rules are the pipeline's own, and a block that breaks one says so at the block: a fill written above the
 split is not hidden, it is shown with the rule it breaks. The pipeline is the longest run of blocks from the top
@@ -130,9 +130,9 @@ columns it does not name when they would change, every saved drop the blocks can
 source's columns the file never showed. A drop the blocks cannot make is never made: the saved file forgets it the
 next time it is written, and when the blocks already hold everything else, the list says so, names those drops, and
 offers nothing to apply. Otherwise under the list is one box, **Apply**, and ticking it makes exactly what was
-listed. Blocks that changed since the list was shown are left as
-they are — take over again — and a take-over whose blocks would break a rule is listed with every rule and offers
-no box. The button is there for a saved notebook whose blocks make one pipeline, with columns saved beside it.
+listed. Blocks that changed since the list was shown are left as they are — take over again — and a take-over whose
+blocks would break a rule is listed with every rule and offers no box. The button is there for a saved notebook
+whose blocks make one pipeline, with columns saved beside it.
 
 ## Looking before anything learns
 
@@ -185,7 +185,10 @@ folder. A test pins the order Verso opens things in, so a Verso that changes it 
 
 ## Where it runs
 
-The same package runs in three places, and it is the same code in each.
+The same package runs in three places, and it is the same code in each. Two more packages are named to follow
+it, one for each place outside VS Code: `DeepSharp.Verso.Serve` for the browser editor, and `DeepSharp.Verso.Api`
+for an application of your own, doing for it what the list below leaves to the application today. Until they are
+there, `DeepSharp.Verso.Notebooks` serves all three, as this section says; the [[Roadmap]] says where they stand.
 
 **Verso's VS Code extension and the browser editor.** Both are Verso's own editor, so everything on this page
 works alike in them, and in both the package is installed from the Extensions panel. They do run on different

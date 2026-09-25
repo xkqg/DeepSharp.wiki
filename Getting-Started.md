@@ -7,9 +7,10 @@ dotnet add package DeepSharp
 dotnet add package DeepSharp.Pipelines
 ```
 
-The data half lives in `DeepSharp.Pipelines`, with `DeepSharp.Pipelines.DataFrame` for reading and
-`DeepSharp.Pipelines.Indicators` for indicators over a series — add the ones you use. To write a pipeline as a
-notebook, install `DeepSharp.Verso.Notebooks` from Verso's Extensions panel: see [[Notebook]]. Or build it all
+The data half lives in `DeepSharp.Pipelines`, with `DeepSharp.Pipelines.DataFrame` for reading through
+Microsoft's DataFrame and `DeepSharp.Pipelines.Indicators` for indicators over a series — add the ones you use.
+To write a pipeline as a notebook, install `DeepSharp.Verso.Notebooks` from Verso's Extensions panel; it runs in
+Verso's VS Code extension, in `verso serve` and in an application of your own: see [[Notebook]]. Or build it all
 from source:
 
 ```

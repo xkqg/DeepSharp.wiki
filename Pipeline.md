@@ -79,7 +79,7 @@ One verb per source, each an extension method living in the package that brings 
 |---|---|---|
 | `.ReadCsv(path)` | `DeepSharp.Pipelines` | A comma-separated file. |
 | `.Read(rows, description)` | `DeepSharp.Pipelines` | Rows handed in: anything that can be turned into an `IRowSource`. The file records what they were, rather than pretending it can open them again. |
-| `.ReadDataFrame(frame)` | `DeepSharp.Pipelines.DataFrame` | A data frame you already hold. |
+| `.ReadDataFrame(frame)` | `DeepSharp.Pipelines.DataFrame` | A data frame you already hold: Microsoft's `DataFrame`, from `Microsoft.Data.Analysis`. |
 | `.ReadCsvFrame(path)` | `DeepSharp.Pipelines.DataFrame` | A CSV read through the frame's own reader. |
 | `.ReadDbAsync(reader)` | `DeepSharp.Pipelines.DataFrame` | The rows of a database query, through any ADO.NET provider. |
 
@@ -400,7 +400,8 @@ is output, not the pipeline. A replay produces none.
 
 **The data after any step.** `pipeline.ViewAt(steps)` gives the table as it stands after any number of steps,
 with where every row stands — in the part the split puts it in, dropped before it gets there, or undivided when
-nothing divides it. It is what the grid under a notebook block shows.
+nothing divides it. It is what the grid under a notebook block shows. `MeasuredValues(column)` and
+`MeasuredCategories(column)` say what its measured rows hold, by the rules a fit and an encoder read them by.
 
 ## What a model is asked to predict
 
@@ -445,8 +446,8 @@ why a return stands above every step that changes the column it is made from.
 `Batch(part)` is where the pipeline stops: rows of numbers, their column names in a fixed order, and the
 answers handed over separately — `Answers`, as many numbers a row as the output names, in its order, with
 `AnswerNames` beside them; an output of one answer hands it over as `Labels` too. A network built here, a
-trainer from another .NET library and something you wrote all take the same handover, which is the only reason
-two of them can honestly be compared. A column still holding words, a gap, a value that is not a finite number,
+trainer from ML.NET or another .NET library, and something you wrote all take the same handover, which is the
+only reason two of them can honestly be compared. A column still holding words, a gap, a value that is not a finite number,
 and a row whose answers its kind of output refuses are refused there rather than passed on.
 
 `Replay(rows)` runs the same declaration over rows nobody had seen, with the numbers the training rows produced
@@ -606,7 +607,7 @@ error on training beside a high one on test is overfitting, seen rather than ded
 
 Everything up to here is the same whatever is going to learn from the result, so this is where the pipeline
 stops. What learns is your choice — a network built here, a trainer from an established .NET machine-learning
-library, or one you wrote — and they all plug in at the same handover.
+library such as ML.NET, Microsoft's own, or one you wrote — and they all plug in at the same handover.
 
 That is what makes a comparison mean anything. Two learners measured on the same prepared data with the same
 declared measures can be put beside each other; two learners each fed by their own preparation cannot. The same

@@ -103,9 +103,9 @@ the same way every time. Keep the recipe, not the leftovers.
 
 The pipeline came before gradients and layers, because everything after it is written in its terms — and
 because the leak it prevents is invisible once it has happened. Version 0.3.0 has the data half end to end,
-from reading a file to handing prepared numbers over, the same rules for every way of writing it, and a
-[[Notebook]] to see the data at any step; what learns from them is the work in progress, and the [[Roadmap]]
-says in which order.
+from reading a file to handing prepared numbers and the answers a model is asked for over, the same rules for
+every way of writing it, and a [[Notebook]] to see the data at any step and decide its columns; what learns from
+them is the work in progress, and the [[Roadmap]] says in which order.
 
 [[Pipeline]] is the other half of this page: the verbs themselves, in the order you write them, from reading
 a file to declaring what the run has to prove.

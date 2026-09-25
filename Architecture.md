@@ -19,12 +19,18 @@ mistake it removes.
 ```
 Src/DeepSharp/Tensors/               Shape, Tensor, ITensorBackend, CpuBackend
 Src/DeepSharp.Pipelines/             the data half: the steps, the rules, the file, the one walk every run is
-Src/DeepSharp.Pipelines.DataFrame/   a reader through MatPlotLibNet.DataFrame
+Src/DeepSharp.Pipelines.DataFrame/   a reader of Microsoft's DataFrame, through MatPlotLibNet.DataFrame
 Src/DeepSharp.Pipelines.Indicators/  indicators over a series, as verbs
 Src/DeepSharp.Verso.Notebooks/       a pipeline written as a notebook in Verso
+Samples/                             runnable programs and the published data they read
 Tst/DeepSharp/                       the tests of the libraries
 Tst/DeepSharp.Verso.Notebooks/       the notebook's tests, run inside Verso's own engine
 ```
+
+A package appears the day it has code in it. Two more are named to follow the notebook, one for each place it
+runs outside VS Code: `DeepSharp.Verso.Serve` for the browser editor `verso serve` starts, and
+`DeepSharp.Verso.Api` for an application of your own. Today one package serves all three places with the same
+code, and what the three will share is kept in one package beside them rather than written into each.
 
 ## One declaration, whichever way it is written
 
@@ -45,6 +51,37 @@ Every row carries a key made from its own contents. A split ranks rows by it, so
 parts whatever order a file lists them in, and every copy of a repeated row lands where its first copy does.
 What a fit learned is keyed by the steps it was learned behind, so a fit is never used under steps that changed
 after it.
+
+## What a model is asked to predict, and the way back
+
+The last step names the answer, and each kind of answer is a verb of its own: one column, the shares of a whole,
+labels that are each nought or one, or a value read some rows on. A package adds a kind the way it adds any verb.
+An answer read from later rows is allowed only below a split in time whose gap is at least as wide, so the last
+training rows never learn their answers from the rows a model is measured on.
+
+Predictions come back in the units each answer was read in: the steps are walked backwards, and on through the
+column an answer was made from. A way back that needs the row a number belongs to — a share of a flock, a return
+on a price — reads that row as it was read, and the run checks every way back before anything is handed over.
+
+## What can be done to a column is said once
+
+Taking a column in, leaving it out and changing its kind are one set of operations for every door — the
+notebook's grid and its list, a take-over, code — and they judge nothing: the rules every declaration keeps do
+that, so what is offered and what is allowed cannot drift apart. What a pipeline decided about its columns can
+be saved on its own and taken over by another pipeline, written again next month over new rows, and a take-over
+lists every decision it would change before anything is applied.
+
+## A notebook is one more way of writing the declaration
+
+Each block of the [[Notebook]] is one step, and what a block shows is worked out from the steps above it each
+time it is asked for — never saved with the notebook, because it is somebody's own data. The same package runs
+in Verso's VS Code extension, in `verso serve` and in an application of your own, with the same code in each.
+
+## What learns is a plug
+
+The pipeline ends at the handover, and what learns plugs in there: a network built here, a trainer from ML.NET —
+Microsoft's machine-learning library — or something you wrote, all fed the same prepared rows, which is the only
+reason two of them can honestly be compared. That seam is design, not yet built.
 
 ## A tensor knows nothing about arithmetic
 
