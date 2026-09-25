@@ -226,6 +226,10 @@ application does:
 - **Offer the toolbar.** Run, Export and Take over the saved columns are toolbar actions, found with
   `GetToolbarActions()`. They ask the application for the notebook's blocks, its variables, where it is saved,
   and a way to hand over a file.
+- **Save it.** Save through the serializer the engine holds for `.verso`, from `extensionHost.GetSerializers()`,
+  or through `new VersoSerializer(extensionHost.GetCellTypes())`. Either knows that a block keeps what it shows out
+  of the file; a `VersoSerializer` made without the cell types cannot tell a block from any other cell, and saves a
+  page of the data with it.
 
 An application that wants only the pipeline, without the grid, needs no editor at all. It reads each block's
 text with `StepCatalog.ReadStep` and makes the declaration from the steps, `new PipelineDeclaration(steps)`. Or
