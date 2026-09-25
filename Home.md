@@ -51,7 +51,7 @@ added.
 | [[Architecture]] | The design decisions, and what was deliberately left out. |
 | [[Quality]] | What has to be true before anything is allowed in. |
 | [[Security]] | What counts as a vulnerability here, and how to report one. |
-| [[Roadmap]] | The next two Verso packages and a trainer from ML.NET, then gradients, layers, optimizers, the training loop, the charts. |
+| [[Roadmap]] | The next two Verso packages, then gradients, layers, optimizers, the training loop, the charts — and later a trainer from ML.NET. |
 
 ## How this sits next to TorchSharp, TensorFlow.NET and ML.NET
 
@@ -67,8 +67,8 @@ data — trees, linear models and more — and a data pipeline of its own, which
 handed, so keeping the rows a model is measured on out of that fit is left to you. DeepSharp does not replace
 it. Its pipeline makes that mistake impossible and hands the prepared rows over in one form for every learner,
 and a trainer from ML.NET is one of the learners that handover is made for; plugging a learner in is design, not
-yet built — [[Pipeline]] says how it is meant to work, and the [[Roadmap]] has ML.NET's trainers as the first. The data frame DeepSharp reads through is Microsoft's
-too: `Microsoft.Data.Analysis`, from the same family.
+yet built — [[Pipeline]] says how it is meant to work, and ML.NET's trainers are on the [[Roadmap]]. The data
+frame DeepSharp reads through is Microsoft's too: `Microsoft.Data.Analysis`, from the same family.
 
 The small print on that choice: the default backend needs nothing installed and travels inside your
 application, while libtorch is 76 MB for every platform you ship to. You pick per project, not per library.

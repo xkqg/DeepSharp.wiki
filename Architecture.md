@@ -82,8 +82,8 @@ in Verso's VS Code extension, in `verso serve` and in an application of your own
 
 The pipeline ends at the handover, and what learns plugs in there: a network built here, a trainer from ML.NET —
 Microsoft's machine-learning library — or something you wrote, all fed the same prepared rows, which is the only
-reason two of them can honestly be compared. That seam is design, not yet built; a trainer from ML.NET is the
-first learner on the [[Roadmap]].
+reason two of them can honestly be compared. That seam is design, not yet built; a trainer from ML.NET is on the
+[[Roadmap]].
 
 ## A tensor knows nothing about arithmetic
 
