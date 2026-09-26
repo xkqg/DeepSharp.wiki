@@ -210,7 +210,9 @@ refuses an extension a notebook asks for rather than fetching it. One file is on
 it, and its cells come back as plain values. What is done to it — typing a cell's text, running a cell, a click on a
 control a block drew, handed over as the control carries it — takes its turn one at a time, in the order it came; a
 click on a block a change before it rewrote is refused, and what a part answers a click with is what the cell shows
-next. `Stop` ends a run that never would, with a fresh kernel, which clears the notebook's variables:
+next. `Stop` ends a run that never would, with a fresh kernel, which clears the notebook's variables. The toolbar is
+every button the engine has, each saying whether it can be pressed; a file a button hands over, such as the exported
+pipeline, comes back to whoever pressed it, and nothing is written beside the notebook:
 
   ```csharp
   await using var notebooks = new OpenNotebooks();
@@ -218,10 +220,10 @@ next. `Stop` ends a run that never would, with a fresh kernel, which clears the 
 
   var card = await notebook.RunAsync(notebook.Cells[0].Id);
   var clicked = await notebook.GestureAsync(new HostedGesture(card.Id, extensionId, action, payload));
+  var exported = await notebook.RunToolbarAsync("io.github.xkqg.deepsharp.notebooks.export");
   ```
 
-The toolbar's context, the properties panel, saving and the news of what changed are still the application's — Api
-takes them over next. Verso's editor is
+The properties panel, saving and the news of what changed are still the application's — Api takes them over next. Verso's editor is
 not published for other applications, so what the editor does for a block, the application does:
 
 - **Draw what a block shows.** It is HTML.
