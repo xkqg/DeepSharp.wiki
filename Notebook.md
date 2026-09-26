@@ -207,19 +207,21 @@ all, without a word.
 `DeepSharp.Verso.Api` opens a notebook for you instead: it registers the blocks' parts itself before the engine
 looks for any, reads the file through the serializer for its format, runs the guards that follow reading, and
 refuses an extension a notebook asks for rather than fetching it. One file is one notebook however many views show
-it, and its cells come back as plain values:
+it, and its cells come back as plain values. What is done to it — typing a cell's text, running a cell, a click on a
+control a block drew, handed over as the control carries it — takes its turn one at a time, in the order it came; a
+click on a block a change before it rewrote is refused, and what a part answers a click with is what the cell shows
+next. `Stop` ends a run that never would, with a fresh kernel, which clears the notebook's variables:
 
   ```csharp
   await using var notebooks = new OpenNotebooks();
   var notebook = await notebooks.OpenAsync("titanic.verso");
 
-  foreach (var cell in notebook.Cells)
-  {
-      Console.WriteLine($"{cell.Type}: {cell.Source}");
-  }
+  var card = await notebook.RunAsync(notebook.Cells[0].Id);
+  var clicked = await notebook.GestureAsync(new HostedGesture(card.Id, extensionId, action, payload));
   ```
 
-The rest of what the editor does for a block is still the application's — Api takes it over next. Verso's editor is
+The toolbar's context, the properties panel, saving and the news of what changed are still the application's — Api
+takes them over next. Verso's editor is
 not published for other applications, so what the editor does for a block, the application does:
 
 - **Draw what a block shows.** It is HTML.
