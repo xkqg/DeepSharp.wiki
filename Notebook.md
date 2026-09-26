@@ -210,7 +210,10 @@ it; `--port` names the port, and `--no-browser` opens nothing, for a computer yo
 runs code as you, so the server listens on this computer alone and answers only the address it printed, token and
 all — [[Security]] says what shuts it. Its page draws each block's card, the grid and the list as Verso's own editor
 does, sends a box or a select once, on its change, and hands the toolbar's export over as a download; a block's text
-is edited there as plain text, without the verbs offered as you type or a key explained on hover. A notebook no page has shown for a minute, with nothing running in it and nothing unsaved,
+is edited there as plain text, without the verbs offered as you type or a key explained on hover. A cell is added
+under the last one or after the selected one, of any kind the notebook has; its bar turns it into another kind, moves
+it up or down, and deletes it once you say yes — each only where the notebook's layout allows it. Run in a folder, the
+list of its notebooks, shown even when there is one, makes a new notebook. A notebook no page has shown for a minute, with nothing running in it and nothing unsaved,
 closes by itself. It carries a build for .NET 8 and one for .NET 10, and keeps starting on the newer runtime once
 .NET 8 is gone.
 
