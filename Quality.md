@@ -40,7 +40,9 @@ Verso's own engine, which needs another version of the C# compiler than the rest
 everything that reached it, pooling the suites' reports itself: the coverage tool's own merge of the same reports
 came out differently from one run to the next.
 Every suite runs on .NET 8 and on .NET 10, because the packages ship for both: the coverage is measured on
-.NET 10, and a test that fails on .NET 8 fails the check just the same.
+.NET 10, and a test that fails on .NET 8 fails the check just the same. The page `deepsharp-serve` draws is tested in
+a real browser against the real server, a test for each promise it makes; its script is not counted in the coverage,
+which stays the C#'s.
 
 **One thing worth knowing.** The tests are a program that runs itself. The usual `dotnet test` command starts
 a tool that looks for tests to run, finds none, and finishes happily — on the first commit here it reported
@@ -51,9 +53,25 @@ while it runs.
 If a branch is hard to reach with a test, that is usually the code telling you it should not be there.
 Delete it rather than write a test that pretends to cover it.
 
+## The server is started from its package
+
+What a person runs is the package, not the build every suite ran, and a package can lack what the build had while
+every test still passes: a file left out, or the build for one runtime finding a library only on the other. So before
+a package leaves a run of the workflows, `deepsharp-serve` is installed from the one just made, the way a person
+installs it, and started in a folder of its own — its newest build, its build for .NET 8 on .NET 8, and that build on
+the newest runtime, where it goes once .NET 8 is removed. Each is asked what a browser would ask: its page, refused
+without its token and for a file beside the notebook, the folder's notebooks, a stream of one, and a run of its step.
+A package missing one library from its build for .NET 8, which no suite can see because the suites run the build,
+failed here: its stream was refused on .NET 8.
+
+```
+dotnet pack DeepSharp.slnx -c Release -o nupkgs
+bash tools/serve/check.sh nupkgs
+```
+
 ## Scanning for problems nobody typed
 
-CodeQL reads the code on every change and once a week, looking for both security holes and sloppiness — a
+CodeQL reads the code on every change and once a week — the C#, and the script of the page `deepsharp-serve` draws — looking for both security holes and sloppiness — a
 comparison that is always true, something opened and never closed, a parameter nobody uses. It is set up as a
 file in the repository rather than a switch in a settings page, so you can see what it does and it cannot be
 turned off quietly.

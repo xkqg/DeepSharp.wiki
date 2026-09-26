@@ -46,7 +46,8 @@ deciding that is our job, not the reporter's.
 
 ## What is done about it here
 
-CodeQL runs the security queries on every change and weekly ([[Quality]] has the detail), and Dependabot
+CodeQL runs the security queries on every change and weekly, over the C# and over the script of the server's page
+([[Quality]] has the detail), and Dependabot
 raises a pull request for each advisory in NuGet or in the actions. Neither replaces a report: a scanner
 finds patterns, and the interesting vulnerabilities are the ones that look like ordinary code.
 

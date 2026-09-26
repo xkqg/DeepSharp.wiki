@@ -3,7 +3,8 @@
 A pipeline written as a notebook: `DeepSharp.Verso.Notebooks`, an extension for
 [Verso](https://www.versonotebooks.com/), the open-source notebook that runs in VS Code and in the browser.
 Install it from Verso's Extensions panel. It runs in Verso's VS Code extension, in the browser editor
-`verso serve` opens, and inside an application of your own — see [where it runs](#where-it-runs).
+`verso serve` opens, in DeepSharp's own server, and inside an application of your own — see
+[where it runs](#where-it-runs).
 
 A notebook is usually a script with a memory: change the second cell, run only the fifth, and the fifth now
 works on something the page no longer says — which is exactly the leak [[PDD]] exists to remove. This one is
@@ -187,9 +188,26 @@ folder. A test pins the order Verso opens things in, so a Verso that changes it 
 
 ## Where it runs
 
-The same package runs in three places, and it is the same code in each. Two more packages follow it:
-`DeepSharp.Verso.Api`, with which an application of your own hosts the notebook, and, to come,
-`DeepSharp.Verso.Serve`, DeepSharp's own server that shows it in a browser. The [[Roadmap]] says where they stand.
+The same package runs in four places, and it is the same code in each: Verso's own editor, in VS Code and in the
+browser; DeepSharp's own server, `DeepSharp.Verso.Serve`; and an application of your own, with
+`DeepSharp.Verso.Api` hosting it.
+
+**DeepSharp's own server.** `deepsharp-serve` shows a notebook in your browser with nothing else installed — not
+Verso, not VS Code:
+
+```
+dotnet tool install --global DeepSharp.Verso.Serve
+deepsharp-serve titanic.verso
+```
+
+Run it beside a notebook, or in a folder of them to have them listed. It prints the address it serves and opens
+it; `--port` names the port, and `--no-browser` opens nothing, for a computer you reach from another. The notebook
+runs code as you, so the server listens on this computer alone and answers only the address it printed, token and
+all — [[Security]] says what shuts it. Its page draws each block's card, the grid and the list as Verso's own editor
+does, sends a box or a select once, on its change, and hands the toolbar's export over as a download; a block's text
+is edited there as plain text, without the verbs offered as you type or a key explained on hover. A notebook no page has shown for a minute, with nothing running in it and nothing unsaved,
+closes by itself. It carries a build for .NET 8 and one for .NET 10, and keeps starting on the newer runtime once
+.NET 8 is gone.
 
 **Verso's VS Code extension and the browser editor.** Both are Verso's own editor, so everything on this page
 works alike in them, and in both the package is installed from the Extensions panel. They do run on different

@@ -80,7 +80,26 @@ lists every decision it would change before anything is applied.
 
 Each block of the [[Notebook]] is one step, and what a block shows is worked out from the steps above it each
 time it is asked for — never saved with the notebook, because it is somebody's own data. The same package runs
-in Verso's VS Code extension, in `verso serve` and in an application of your own, with the same code in each.
+in Verso's VS Code extension, in `verso serve`, in DeepSharp's own server and in an application of your own, with the
+same code in each.
+
+## The notebook outside Verso's editors
+
+`DeepSharp.Verso.Api` hosts the notebook in an application of your own the way Verso's editors host it. One file is
+one open notebook however many views show it. Whatever is done to it — typing, running, a click, a button — takes
+its turn, one at a time, because the engine serves one caller at a time. Every view is told what changed, version by
+version; the engine says nothing when a cell is cleared, inserted or taken away, so the host compares the notebook
+with its last version instead of passing on what the engine says. It registers the notebook's parts itself, so a
+program published as a single file, with nothing beside it for the engine to find, has them too. The drawing stays
+the application's: it is handed every cell, and what the cell shows, as plain values.
+
+`DeepSharp.Verso.Serve` is DeepSharp's own server built on it, the tool `deepsharp-serve`. The notebook it serves runs
+code as the person who started it, so the server is shut to everyone else — this computer alone, the token it
+printed, a name of this computer, and nothing served from its folder; [[Security]] has the detail. Its page is one
+file the tool carries, with no framework, and it sends what a person does the way Verso's own router means to: a
+button on its click, a box or a select on its change, and nothing on a key. Before a package leaves a run of the
+workflows, the one just made is installed and started as a person starts it, on each runtime it can run on, because
+a package can lack what the build had while every test, which runs the build, still passes.
 
 ## What learns is a plug
 
@@ -136,7 +155,9 @@ trainer on a headless machine carries no renderer.
 
 - **A global backend, context or session.** Nothing reaches for a shared instance. The notebook keeps a
   session of its own — which block shows what — held by that notebook's block type and handed to every part
-  through the host that loaded it, never static and never shared.
+  through the host that loaded it, never static and never shared. One thing is as wide as the process, because
+  what it guards already is: the turn C# runs take in `DeepSharp.Verso.Api`, since Verso's C# kernel takes over the
+  process's console while it runs.
 - **A graph that is not a model.** The declarative front door produces the same object the imperative one
   does. Two representations of one network means two engines to keep in step, and they diverge on the first
   unusual model.

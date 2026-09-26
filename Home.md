@@ -20,8 +20,8 @@ is meant for ML.NET's trainers too — see how this sits next to ML.NET, below.
 ## Version 0.3.0 — where this is
 
 The first release was the tensors, the second the data half; this one makes the data half strict, lets a model
-be asked for more than one answer, and gives it a notebook to look at the data in and choose its columns. What is
-here works and is tested; the rest is on the [[Roadmap]], and the
+be asked for more than one answer, and gives it a notebook to look at the data in and choose its columns — in Verso,
+in an application of your own, or in your browser from DeepSharp's own server. What is here works and is tested; the rest is on the [[Roadmap]], and the
 [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) records what each release actually
 added.
 
@@ -34,9 +34,9 @@ added.
 | `DeepSharp.Pipelines` | The data half: say where the rows come from, what the columns are, which features are worked out, where the split falls, how gaps are filled, how the numbers are scaled and what a model is asked to predict — then save all of it as a file and read it back unchanged. The decisions about the columns can be saved on their own and taken over by another pipeline. |
 | `DeepSharp.Pipelines.DataFrame` | One reader for the long tail: anything that can fill a `DataFrame` — a CSV, a database query, rows already in hand — comes in through it. The frame is Microsoft's own, `Microsoft.Data.Analysis`, reached through MatPlotLibNet.DataFrame, the same door the indicators use. |
 | `DeepSharp.Pipelines.Indicators` | Indicators over a series, borrowed from the published MatPlotLibNet packages rather than written again. |
-| `DeepSharp.Verso.Notebooks` | The same pipeline written as a Verso notebook, one block per step, with the data, a profile and a heatmap at any block, and its columns chosen from the grid or a list and saved beside it. It runs in Verso's VS Code extension, in `verso serve` and in an application of your own. |
+| `DeepSharp.Verso.Notebooks` | The same pipeline written as a Verso notebook, one block per step, with the data, a profile and a heatmap at any block, and its columns chosen from the grid or a list and saved beside it. It runs in Verso's VS Code extension, in `verso serve`, in DeepSharp's own server and in an application of your own. |
 | `DeepSharp.Verso.Api` | An application of your own hosting the notebook: one open notebook for each file, however many views show it, with the notebook's parts registered by the package itself — so a program published as a single file has them too. Typing, running, a click on a block's controls and the toolbar's buttons take their turn one at a time, a run that never ends can be stopped, a file a button hands over goes to whoever pressed it, the properties panel comes back field by field, the notebook saves as Verso's editors save it, every view is told what changed, version by version, a notebook no view shows closes by itself when nothing in it is unsaved, and the cells, and what they show, come back as plain values. |
-| `DeepSharp.Verso.Serve` | To come: DeepSharp's own server that shows the notebook in a browser, on Verso's engine and built on `DeepSharp.Verso.Api`, with nothing else to install. On the [[Roadmap]], not yet released. |
+| `DeepSharp.Verso.Serve` | DeepSharp's own server: `deepsharp-serve`, a .NET tool, shows a notebook or a folder of them in your browser, on Verso's engine and built on `DeepSharp.Verso.Api`, with nothing else to install. It listens on this computer alone and answers only the address it prints; its page draws the blocks as Verso's editors do, and a file a button hands over arrives as a download. |
 
 [[Pipeline]] has the verbs, in the order you write them.
 
@@ -51,7 +51,7 @@ added.
 | [[Architecture]] | The design decisions, and what was deliberately left out. |
 | [[Quality]] | What has to be true before anything is allowed in. |
 | [[Security]] | What counts as a vulnerability here, and how to report one. |
-| [[Roadmap]] | The next two Verso packages, then gradients, layers, optimizers, the training loop, the charts — and later a trainer from ML.NET. |
+| [[Roadmap]] | Gradients, layers, optimizers, the training loop, the charts — and later a trainer from ML.NET. |
 
 ## How this sits next to TorchSharp, TensorFlow.NET and ML.NET
 
