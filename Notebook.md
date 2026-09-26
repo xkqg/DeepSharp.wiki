@@ -212,7 +212,10 @@ control a block drew, handed over as the control carries it — takes its turn o
 click on a block a change before it rewrote is refused, and what a part answers a click with is what the cell shows
 next. `Stop` ends a run that never would, with a fresh kernel, which clears the notebook's variables. The toolbar is
 every button the engine has, each saying whether it can be pressed; a file a button hands over, such as the exported
-pipeline, comes back to whoever pressed it, and nothing is written beside the notebook:
+pipeline, comes back to whoever pressed it, and nothing is written beside the notebook. A cell's properties panel comes
+back as a section from every part that has one for it, and a changed field goes to that part. Saving is Verso's own,
+with what a block shows left out; saved under another name — through the holder of the notebooks, which knows which
+files are open — the notebook is that file from then on:
 
   ```csharp
   await using var notebooks = new OpenNotebooks();
@@ -221,9 +224,11 @@ pipeline, comes back to whoever pressed it, and nothing is written beside the no
   var card = await notebook.RunAsync(notebook.Cells[0].Id);
   var clicked = await notebook.GestureAsync(new HostedGesture(card.Id, extensionId, action, payload));
   var exported = await notebook.RunToolbarAsync("io.github.xkqg.deepsharp.notebooks.export");
+  await notebook.SaveAsync();
+  await notebooks.SaveAsAsync(notebook, "titanic-2.verso");
   ```
 
-The properties panel, saving and the news of what changed are still the application's — Api takes them over next. Verso's editor is
+The news of what changed, for a page to draw again, is still the application's — Api takes it over next. Verso's editor is
 not published for other applications, so what the editor does for a block, the application does:
 
 - **Draw what a block shows.** It is HTML.
