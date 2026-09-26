@@ -252,7 +252,9 @@ block tells the notebook at once, so what was worked out from the block as it wa
 the moment it is asked, numbered, and `Stop(run)` names the run it means, so a stop sent again after that run ended
 stops no other. `Stop` ends a run that never would, with a fresh kernel — the one that runs the cell: its language,
 else the notebook's default kernel — which clears the notebook's variables; the notebook is told first, so what the run
-left behind writes nothing more, and the notebook takes its next change at once. C# runs take their turn across the
+left behind writes nothing more, and the notebook takes its next change at once. The run itself goes on in the
+background, and should it end later, Verso's C# kernel puts the process's console back as it found it, which can take
+from another C# run what it prints at that moment. C# runs take their turn across the
 process, and a C# run waiting for its turn is told on every version as waiting; `Stop` ends the wait, so it never
 runs. The toolbar is
 every button the engine has, each saying whether it can be pressed — a button on a cell's toolbar for each cell, as
@@ -265,11 +267,12 @@ it stands when the view begins, then each change after it, numbered — the cell
 and every id in order when cells came, went or moved. A clear and a form's change are told like any other, though the
 engine itself says nothing of them. What a C# cell displays while it runs reaches a view before the run ends, and every
 version says which run is under way — the cell that runs or waits, since when, and the number `Stop` names. A view
-that reads slowly is kept one change behind and
-never holds the notebook up. Given a grace, the holder closes a notebook by itself once no view has shown it for that
-long, nothing runs in it, and nothing in it differs from the file it was last saved to — what a block shows never
-counts; a notebook with changes not yet saved stays open until it is saved, or until `notebooks.CloseAsync(notebook)`
-closes it at once:
+that reads slowly is kept one change behind and never holds the notebook up. Given a grace, the holder closes a
+notebook by itself once no view has shown it for that long, nothing runs in it, and nothing in it differs from the file
+it was last saved to — what a block shows never counts; a notebook with changes not yet saved stays open until it is
+saved, or until `notebooks.CloseAsync(notebook)` closes it at once. No close waits for a run: the run under way is
+stopped as `Stop` stops it, a change under way finishes, and closing the holder stops every notebook's run before any
+of them closes:
 
   ```csharp
   await using var notebooks = new OpenNotebooks(grace: TimeSpan.FromMinutes(1));
