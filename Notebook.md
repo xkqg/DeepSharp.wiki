@@ -172,8 +172,10 @@ It is text rather than a pipeline because the notebook's types and a cell's are 
 same types even when their names are. Read it with `TryGet`, because it is often not there. "Show the data here"
 and the toolbar's run hand it over — after the run, with what the run learned — and it is taken back whenever the
 blocks may no longer make what it holds: after Verso's Run All, a change made in a block's form, a block run by
-hand with other text, or blocks that make no whole pipeline. That is as far as the notebook can see: an edit
-that was never run, or a block deleted or moved, tells it nothing until the blocks are read again.
+hand with other text, or blocks that make no whole pipeline. A block added, taken away or moved, a cell turned into
+another kind, or text typed into a block reaches the notebook at the next gesture, since Verso's editors tell it
+nothing of those: a grid the blocks no longer make is cleared then, and the pipeline is taken back unless they still
+make it. An application that changes cells itself tells the notebook at once, and so does DeepSharp's own server.
 
 ## Saving
 
@@ -228,7 +230,9 @@ refuses an extension a notebook asks for rather than fetching it. One file is on
 it, and its cells come back as plain values. What is done to it — typing a cell's text, running a cell, a click on a
 control a block drew, handed over as the control carries it — takes its turn one at a time, in the order it came; a
 click from a card whose block a change rewrote still reaches the part, which knows the block it became, and what a part answers a click with is what the cell shows
-next. `Stop` ends a run that never would, with a fresh kernel, which clears the notebook's variables. The toolbar is
+next. Typing into a block tells the notebook at once, so what was worked out from the block as it was is taken back.
+`Stop` ends a run that never would, with a fresh kernel, which clears the notebook's variables; the notebook is told
+first, so what the run left behind writes nothing more, and the notebook takes its next change at once. The toolbar is
 every button the engine has, each saying whether it can be pressed; a file a button hands over, such as the exported
 pipeline, comes back to whoever pressed it, and nothing is written beside the notebook. A cell's properties panel comes
 back as a section from every part that has one for it, and a changed field goes to that part. Saving is Verso's own,
