@@ -215,11 +215,13 @@ among them, and a line under the text says what the word at the cursor means unt
 added under the last one or after the selected one, of any kind the notebook has; its bar turns it into another kind,
 moves it up or down, and deletes it once you say yes — each only where the notebook's layout allows it — and the
 engine's own buttons on it, such as clearing what the cell shows, are there only where they can be pressed, as the
-export menu holds only what can be exported now. The parameters form draws itself, and adds, sets and takes away
-parameters, as it does in Verso's editor. Run in a folder, the list of its notebooks, shown even when there is one,
-makes a new notebook. A notebook no page has shown for a minute, with nothing running in it and nothing unsaved,
-closes by itself. It carries a build for .NET 8 and one for .NET 10, and keeps starting on the newer runtime once
-.NET 8 is gone.
+export menu holds only what can be exported now. A cell runs from its bar or with Shift+Enter only while nothing
+runs, as in Verso's editor, and a run that waits for a C# run in another notebook says so — on its cell, or on the
+page's own line for a toolbar button — until it runs or you stop it. The parameters form draws itself, and adds, sets
+and takes away parameters, as it does in Verso's editor. Run in a folder, the list of its notebooks, shown even when
+there is one, makes a new notebook. A notebook no page has shown for a minute, with nothing running in it and nothing
+unsaved, closes by itself. It carries a build for .NET 8 and one for .NET 10, and keeps starting on the newer runtime
+once .NET 8 is gone.
 
 **Verso's VS Code extension and the browser editor.** Both are Verso's own editor, so everything on this page
 works alike in them, and in both the package is installed from the Extensions panel. They do run on different
@@ -246,9 +248,13 @@ keeping its text. Each is refused where the notebook's layout does not allow it,
 every version says which layout the notebook is shown in and what it allows. As a cell's text is typed, its kernel
 offers what may come next and says what a word means, as Verso's editors ask it. A new notebook is made as one block
 that reads a CSV file, written whole before it appears and never over a file that is there already. Typing into a
-block tells the notebook at once, so what was worked out from the block as it was is taken back.
-`Stop` ends a run that never would, with a fresh kernel, which clears the notebook's variables; the notebook is told
-first, so what the run left behind writes nothing more, and the notebook takes its next change at once. The toolbar is
+block tells the notebook at once, so what was worked out from the block as it was is taken back. A run exists from
+the moment it is asked, numbered, and `Stop(run)` names the run it means, so a stop sent again after that run ended
+stops no other. `Stop` ends a run that never would, with a fresh kernel — the one that runs the cell: its language,
+else the notebook's default kernel — which clears the notebook's variables; the notebook is told first, so what the run
+left behind writes nothing more, and the notebook takes its next change at once. C# runs take their turn across the
+process, and a C# run waiting for its turn is told on every version as waiting; `Stop` ends the wait, so it never
+runs. The toolbar is
 every button the engine has, each saying whether it can be pressed — a button on a cell's toolbar for each cell, as
 Verso's editors ask it; a file a button hands over, such as the exported pipeline, comes back to whoever pressed it,
 and nothing is written beside the notebook. A cell's properties panel comes
@@ -257,8 +263,9 @@ with what a block shows left out; saved under another name — through the holde
 files are open — the notebook is that file from then on. Every view of the notebook is told what changed: the notebook as
 it stands when the view begins, then each change after it, numbered — the cells that came or changed as they now stand,
 and every id in order when cells came, went or moved. A clear and a form's change are told like any other, though the
-engine itself says nothing of them. What a C# cell displays while it runs reaches a view before the run ends, and a view
-that begins meanwhile is told which cell runs and since when. A view that reads slowly is kept one change behind and
+engine itself says nothing of them. What a C# cell displays while it runs reaches a view before the run ends, and every
+version says which run is under way — the cell that runs or waits, since when, and the number `Stop` names. A view
+that reads slowly is kept one change behind and
 never holds the notebook up. Given a grace, the holder closes a notebook by itself once no view has shown it for that
 long, nothing runs in it, and nothing in it differs from the file it was last saved to — what a block shows never
 counts; a notebook with changes not yet saved stays open until it is saved, or until `notebooks.CloseAsync(notebook)`
