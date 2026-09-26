@@ -179,14 +179,15 @@ make it. An application that changes cells itself tells the notebook at once, an
 
 ## Saving
 
-A notebook of blocks is saved as a `.verso` file. Saving one as Jupyter is refused, because a Jupyter file has
-no place for a block and would keep the steps as code cells; opening a Jupyter file whose code cells read as
-steps is refused too.
+A notebook of blocks is saved as a `.verso` file, the one format of Verso's that keeps a block a block. Saving
+one in any other is refused: Jupyter and Markdown keep a cell's text and lose what kind of cell it is — Jupyter
+brings a block back as code, Markdown as text — and `.dib` is one Verso reads and never writes. Opening a file of
+another format whose code cells read as steps is refused too.
 
 Two ways around that are known, and written down rather than trusted: `verso convert` writes Jupyter without
-asking any extension, and an extension installed from Verso's Extensions panel is loaded only after a Jupyter
-file has been opened, so the refusal on the way in holds only for an extension at the top of Verso's extensions
-folder. A test pins the order Verso opens things in, so a Verso that changes it is noticed.
+asking any extension, and an extension installed from Verso's Extensions panel is loaded only after a file of
+another format has been opened, so the refusal on the way in holds only for an extension at the top of Verso's
+extensions folder. A test pins the order Verso opens things in, so a Verso that changes it is noticed.
 
 ## Where it runs
 
