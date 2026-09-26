@@ -14,7 +14,9 @@ the steps above it every time it is asked for, and saving the notebook saves the
 ## Blocks, one per step
 
 Every block holds one step, written as the step's own JSON — exactly what a pipeline file holds for it — and
-the blocks, in the order they stand, are the pipeline. A new block starts as the step that reads a CSV file.
+the blocks, in the order they stand, are the pipeline. A block added to a notebook starts empty, as Verso's editors
+add every cell; a new notebook made by DeepSharp's own server, or by an application through `DeepSharp.Verso.Api`,
+starts with one block, the step that reads a CSV file.
 
 A block is edited in either of two ways, and both write the same text:
 
@@ -235,8 +237,9 @@ next. A cell is added after another or at the end, of any kind the engine has �
 the rest — and starts empty; it is taken away, moved past the neighbour it passes, or turned into another kind,
 keeping its text. Each is refused where the notebook's layout does not allow it, as Verso's own editors refuse it, and
 every version says which layout the notebook is shown in and what it allows. As a cell's text is typed, its kernel
-offers what may come next and says what a word means, as Verso's editors ask it. Typing into a block tells the notebook
-at once, so what was worked out from the block as it was is taken back.
+offers what may come next and says what a word means, as Verso's editors ask it. A new notebook is made as one block
+that reads a CSV file, written whole before it appears and never over a file that is there already. Typing into a
+block tells the notebook at once, so what was worked out from the block as it was is taken back.
 `Stop` ends a run that never would, with a fresh kernel, which clears the notebook's variables; the notebook is told
 first, so what the run left behind writes nothing more, and the notebook takes its next change at once. The toolbar is
 every button the engine has, each saying whether it can be pressed; a file a button hands over, such as the exported
