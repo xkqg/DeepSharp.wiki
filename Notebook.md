@@ -231,7 +231,11 @@ refuses an extension a notebook asks for rather than fetching it. One file is on
 it, and its cells come back as plain values. What is done to it — typing a cell's text, running a cell, a click on a
 control a block drew, handed over as the control carries it — takes its turn one at a time, in the order it came; a
 click from a card whose block a change rewrote still reaches the part, which knows the block it became, and what a part answers a click with is what the cell shows
-next. Typing into a block tells the notebook at once, so what was worked out from the block as it was is taken back.
+next. A cell is added after another or at the end, of any kind the engine has — code, Markdown, a pipeline block and
+the rest — and starts empty; it is taken away, moved past the neighbour it passes, or turned into another kind,
+keeping its text. Each is refused where the notebook's layout does not allow it, as Verso's own editors refuse it, and
+every version says which layout the notebook is shown in and what it allows. Typing into a block tells the notebook at
+once, so what was worked out from the block as it was is taken back.
 `Stop` ends a run that never would, with a fresh kernel, which clears the notebook's variables; the notebook is told
 first, so what the run left behind writes nothing more, and the notebook takes its next change at once. The toolbar is
 every button the engine has, each saying whether it can be pressed; a file a button hands over, such as the exported
