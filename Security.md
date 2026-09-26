@@ -10,9 +10,18 @@ You get an answer within a week, and credit in the release notes unless you woul
 ## The threat model
 
 DeepSharp runs inside your process, on data you supply, with no network of its own and no service behind it.
-It opens no sockets, starts no processes and reads no files unless you name them — save one: a saved notebook
-keeps the columns it decided in a file beside itself, named after it, and reads that file back. That narrows what
-can go wrong to three things, and all three are worth reporting.
+The libraries and the notebook open no sockets, start no processes and read no files unless you name them — save
+one: a saved notebook keeps the columns it decided in a file beside itself, named after it, and reads that file
+back. That narrows what can go wrong to three things, and all three are worth reporting. The one exception is
+`deepsharp-serve`, DeepSharp's own server, which is a fourth.
+
+**A way past the server's boundary.** `deepsharp-serve` listens on a port and opens a browser, and the notebook it
+serves runs code as the person who started it — so it is shut to everyone else. It listens on that computer
+alone. It answers only a request that carries the token it printed when it started, in the address or in the cookie
+its first page sets, so a page on another site cannot drive it. It answers only under a name of that computer, so a
+site that makes its own name point there cannot reach it through the browser either. And it serves its own page,
+which it carries, and nothing from the folder it runs in. A request that gets past any of these is a
+vulnerability.
 
 **A file that takes over the process when it is read.** Loading a model, a checkpoint or a dataset must
 never be able to run code. A deserializer that instantiates arbitrary types, a reader that trusts a length

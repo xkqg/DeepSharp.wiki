@@ -23,16 +23,17 @@ Src/DeepSharp.Pipelines.DataFrame/   a reader of Microsoft's DataFrame, through 
 Src/DeepSharp.Pipelines.Indicators/  indicators over a series, as verbs
 Src/DeepSharp.Verso.Notebooks/       a pipeline written as a notebook in Verso
 Src/DeepSharp.Verso.Api/             an application of your own that hosts the notebook
-Src/DeepSharp.Verso.Serve/           to come: DeepSharp's own server, the notebook in a browser
+Src/DeepSharp.Verso.Serve/           DeepSharp's own server, the notebook in a browser
 Samples/                             runnable programs and the published data they read
 Tst/DeepSharp/                       the tests of the libraries
 Tst/DeepSharp.Verso.Notebooks/       the notebook's tests, run in the host an application of your own uses
 Tst/DeepSharp.Verso.Api/             the host's tests, run on Verso's own engine the way an application runs it
+Tst/DeepSharp.Verso.Serve/           the server's tests, run against the server started for real
 ```
 
-Two packages follow the notebook: `DeepSharp.Verso.Api`, with which an application of your own hosts it, and the one
-marked "to come", `DeepSharp.Verso.Serve`, DeepSharp's own server that shows it in a browser, built on Api. A folder
-is created the day it has code in it. The notebook package stays the same code in every place, and what two of them
+Two packages follow the notebook: `DeepSharp.Verso.Api`, with which an application of your own hosts it, and
+`DeepSharp.Verso.Serve`, DeepSharp's own server that shows it in a browser, built on Api. A folder is created the day
+it has code in it. The notebook package stays the same code in every place, and what two of them
 would share is kept in one package beside them rather than written into each — a package that appears with the
 first type both sides compile against; none does yet.
 
