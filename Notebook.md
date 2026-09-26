@@ -209,8 +209,9 @@ Run it beside a notebook, or in a folder of them to have them listed. It prints 
 it; `--port` names the port, and `--no-browser` opens nothing, for a computer you reach from another. The notebook
 runs code as you, so the server listens on this computer alone and answers only the address it printed, token and
 all — [[Security]] says what shuts it. Its page draws each block's card, the grid and the list as Verso's own editor
-does, sends a box or a select once, on its change, and hands the toolbar's export over as a download; a block's text
-is edited there as plain text, without the verbs offered as you type or a key explained on hover. A cell is added
+does, sends a box or a select once, on its change, and hands the toolbar's export over as a download. As you type a
+cell's text, Ctrl+Space — or a dot, or a quote — lists what its kernel offers there, a block's verbs, keys and columns
+among them, and a line under the text says what the word at the cursor means. A cell is added
 under the last one or after the selected one, of any kind the notebook has; its bar turns it into another kind, moves
 it up or down, and deletes it once you say yes — each only where the notebook's layout allows it. The parameters
 form draws itself, and adds, sets and takes away parameters, as it does in Verso's editor. Run in a folder, the
