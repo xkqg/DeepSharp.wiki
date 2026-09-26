@@ -234,8 +234,9 @@ click from a card whose block a change rewrote still reaches the part, which kno
 next. A cell is added after another or at the end, of any kind the engine has — code, Markdown, a pipeline block and
 the rest — and starts empty; it is taken away, moved past the neighbour it passes, or turned into another kind,
 keeping its text. Each is refused where the notebook's layout does not allow it, as Verso's own editors refuse it, and
-every version says which layout the notebook is shown in and what it allows. Typing into a block tells the notebook at
-once, so what was worked out from the block as it was is taken back.
+every version says which layout the notebook is shown in and what it allows. As a cell's text is typed, its kernel
+offers what may come next and says what a word means, as Verso's editors ask it. Typing into a block tells the notebook
+at once, so what was worked out from the block as it was is taken back.
 `Stop` ends a run that never would, with a fresh kernel, which clears the notebook's variables; the notebook is told
 first, so what the run left behind writes nothing more, and the notebook takes its next change at once. The toolbar is
 every button the engine has, each saying whether it can be pressed; a file a button hands over, such as the exported
