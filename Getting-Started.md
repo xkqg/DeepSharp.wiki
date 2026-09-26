@@ -81,12 +81,13 @@ says why, and [[Pipeline]] has every verb.
 ## Running the tests
 
 A test project is a program you run, not a suite you point a tool at — so `dotnet test` is not how it works
-here. There are two, because the notebook's tests run inside Verso's own engine. Each is built for .NET 8 and
-for .NET 10, so `-f` says which to run on; `-f net8.0` runs the same tests on .NET 8:
+here. There are three, because the notebook's tests and the host's run on Verso's own engine, beside the library's.
+Each is built for .NET 8 and for .NET 10, so `-f` says which to run on; `-f net8.0` runs the same tests on .NET 8:
 
 ```
 dotnet run --project Tst/DeepSharp/DeepSharp.Tests.csproj -c Release -f net10.0
 dotnet run --project Tst/DeepSharp.Verso.Notebooks/DeepSharp.Verso.Notebooks.Tests.csproj -c Release -f net10.0
+dotnet run --project Tst/DeepSharp.Verso.Api/DeepSharp.Verso.Api.Tests.csproj -c Release -f net10.0
 dotnet run --project Tst/DeepSharp/DeepSharp.Tests.csproj -c Release -f net10.0 -- -class DeepSharp.Tests.Tensors.ShapeTests
 ```
 

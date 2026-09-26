@@ -209,7 +209,7 @@ looks for any, reads the file through the serializer for its format, runs the gu
 refuses an extension a notebook asks for rather than fetching it. One file is one notebook however many views show
 it, and its cells come back as plain values. What is done to it — typing a cell's text, running a cell, a click on a
 control a block drew, handed over as the control carries it — takes its turn one at a time, in the order it came; a
-click on a block a change before it rewrote is refused, and what a part answers a click with is what the cell shows
+click from a card whose block a change rewrote still reaches the part, which knows the block it became, and what a part answers a click with is what the cell shows
 next. `Stop` ends a run that never would, with a fresh kernel, which clears the notebook's variables. The toolbar is
 every button the engine has, each saying whether it can be pressed; a file a button hands over, such as the exported
 pipeline, comes back to whoever pressed it, and nothing is written beside the notebook. A cell's properties panel comes

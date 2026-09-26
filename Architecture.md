@@ -26,7 +26,7 @@ Src/DeepSharp.Verso.Api/             an application of your own that hosts the n
 Src/DeepSharp.Verso.Serve/           to come: DeepSharp's own server, the notebook in a browser
 Samples/                             runnable programs and the published data they read
 Tst/DeepSharp/                       the tests of the libraries
-Tst/DeepSharp.Verso.Notebooks/       the notebook's tests, run inside Verso's own engine
+Tst/DeepSharp.Verso.Notebooks/       the notebook's tests, run in the host an application of your own uses
 Tst/DeepSharp.Verso.Api/             the host's tests, run on Verso's own engine the way an application runs it
 ```
 

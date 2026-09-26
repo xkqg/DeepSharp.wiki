@@ -35,8 +35,9 @@ and nobody notices until the day it is edited.
 ./tools/coverage/run.ps1 -Check
 ```
 
-It runs every suite it finds — there are two, because the notebook's tests run inside Verso's own engine, which
-needs another version of the C# compiler than the rest — and judges each class on everything that reached it.
+It runs every suite it finds — there are three, because the notebook's tests and the host's run on Verso's own
+engine, which needs another version of the C# compiler than the rest — and judges each class on everything that
+reached it.
 Every suite runs on .NET 8 and on .NET 10, because the packages ship for both: the coverage is measured on
 .NET 10, and a test that fails on .NET 8 fails the check just the same.
 
