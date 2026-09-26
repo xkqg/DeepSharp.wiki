@@ -27,7 +27,8 @@ A block is edited in either of two ways, and both write the same text:
   own block. A number is typed with a full stop, whatever language the machine speaks, because a decimal comma
   would be read as something else in the file. The test share of a split is shown and never typed: it is whatever
   the others leave. And a verb can be swapped only for one that does the same kind of thing, keeping every value
-  the other verb takes.
+  the other verb takes. A change in the panel waits for a change on the grid that is already on its way, and is not
+  made when that change rewrote the block: the panel then shows the block that stands in its place.
 
 The rules are the pipeline's own, and a block that breaks one says so at the block: a fill written above the
 split is not hidden, it is shown with the rule it breaks. The pipeline is the longest run of blocks from the top
@@ -60,7 +61,8 @@ on files of five and eleven megabytes.
 The toolbar has the other two. **Run the pipeline** runs all of it, fitting every step on the training rows, and
 shows the last block. **Export the pipeline** saves it as the same file the C# chain writes, named after the
 notebook — with what the run learned, while that is the run of the steps the blocks declare now, over the file
-as it is now.
+as it is now. Pressed while a change on the grid is on its way, it waits for it and saves the blocks as that change
+left them.
 
 ## Changing the pipeline from the grid
 
