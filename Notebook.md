@@ -213,10 +213,11 @@ does, sends a box or a select once, on its change, and hands the toolbar's expor
 cell's text, Ctrl+Space — or a dot, or a quote — lists what its kernel offers there, a block's verbs, keys and columns
 among them, and a line under the text says what the word at the cursor means until you leave the text. A cell is
 added under the last one or after the selected one, of any kind the notebook has; its bar turns it into another kind,
-moves it up or down, and deletes it once you say yes — each only where the notebook's layout allows it — and Verso's
-own buttons on it run the cell and clear what it shows, wherever each can be pressed. The parameters
-form draws itself, and adds, sets and takes away parameters, as it does in Verso's editor. Run in a folder, the
-list of its notebooks, shown even when there is one, makes a new notebook. A notebook no page has shown for a minute, with nothing running in it and nothing unsaved,
+moves it up or down, and deletes it once you say yes — each only where the notebook's layout allows it — and the
+engine's own buttons on it, such as clearing what the cell shows, are there only where they can be pressed, as the
+export menu holds only what can be exported now. The parameters form draws itself, and adds, sets and takes away
+parameters, as it does in Verso's editor. Run in a folder, the list of its notebooks, shown even when there is one,
+makes a new notebook. A notebook no page has shown for a minute, with nothing running in it and nothing unsaved,
 closes by itself. It carries a build for .NET 8 and one for .NET 10, and keeps starting on the newer runtime once
 .NET 8 is gone.
 
