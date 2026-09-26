@@ -211,9 +211,10 @@ runs code as you, so the server listens on this computer alone and answers only 
 all — [[Security]] says what shuts it. Its page draws each block's card, the grid and the list as Verso's own editor
 does, sends a box or a select once, on its change, and hands the toolbar's export over as a download. As you type a
 cell's text, Ctrl+Space — or a dot, or a quote — lists what its kernel offers there, a block's verbs, keys and columns
-among them, and a line under the text says what the word at the cursor means. A cell is added
-under the last one or after the selected one, of any kind the notebook has; its bar turns it into another kind, moves
-it up or down, and deletes it once you say yes — each only where the notebook's layout allows it. The parameters
+among them, and a line under the text says what the word at the cursor means until you leave the text. A cell is
+added under the last one or after the selected one, of any kind the notebook has; its bar turns it into another kind,
+moves it up or down, and deletes it once you say yes — each only where the notebook's layout allows it — and Verso's
+own buttons on it run the cell and clear what it shows, wherever each can be pressed. The parameters
 form draws itself, and adds, sets and takes away parameters, as it does in Verso's editor. Run in a folder, the
 list of its notebooks, shown even when there is one, makes a new notebook. A notebook no page has shown for a minute, with nothing running in it and nothing unsaved,
 closes by itself. It carries a build for .NET 8 and one for .NET 10, and keeps starting on the newer runtime once
@@ -247,8 +248,9 @@ that reads a CSV file, written whole before it appears and never over a file tha
 block tells the notebook at once, so what was worked out from the block as it was is taken back.
 `Stop` ends a run that never would, with a fresh kernel, which clears the notebook's variables; the notebook is told
 first, so what the run left behind writes nothing more, and the notebook takes its next change at once. The toolbar is
-every button the engine has, each saying whether it can be pressed; a file a button hands over, such as the exported
-pipeline, comes back to whoever pressed it, and nothing is written beside the notebook. A cell's properties panel comes
+every button the engine has, each saying whether it can be pressed — a button on a cell's toolbar for each cell, as
+Verso's editors ask it; a file a button hands over, such as the exported pipeline, comes back to whoever pressed it,
+and nothing is written beside the notebook. A cell's properties panel comes
 back as a section from every part that has one for it, and a changed field goes to that part. Saving is Verso's own,
 with what a block shows left out; saved under another name — through the holder of the notebooks, which knows which
 files are open — the notebook is that file from then on. Every view of the notebook is told what changed: the notebook as
