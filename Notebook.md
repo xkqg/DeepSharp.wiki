@@ -220,10 +220,13 @@ it stands when the view begins, then each change after it, numbered — the cell
 and every id in order when cells came, went or moved. A clear and a form's change are told like any other, though the
 engine itself says nothing of them. What a C# cell displays while it runs reaches a view before the run ends, and a view
 that begins meanwhile is told which cell runs and since when. A view that reads slowly is kept one change behind and
-never holds the notebook up:
+never holds the notebook up. Given a grace, the holder closes a notebook by itself once no view has shown it for that
+long, nothing runs in it, and nothing in it differs from the file it was last saved to — what a block shows never
+counts; a notebook with changes not yet saved stays open until it is saved, or until `notebooks.CloseAsync(notebook)`
+closes it at once:
 
   ```csharp
-  await using var notebooks = new OpenNotebooks();
+  await using var notebooks = new OpenNotebooks(grace: TimeSpan.FromMinutes(1));
   var notebook = await notebooks.OpenAsync("titanic.verso");
 
   var card = await notebook.RunAsync(notebook.Cells[0].Id);
