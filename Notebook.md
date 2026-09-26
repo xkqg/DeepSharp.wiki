@@ -215,7 +215,12 @@ every button the engine has, each saying whether it can be pressed; a file a but
 pipeline, comes back to whoever pressed it, and nothing is written beside the notebook. A cell's properties panel comes
 back as a section from every part that has one for it, and a changed field goes to that part. Saving is Verso's own,
 with what a block shows left out; saved under another name — through the holder of the notebooks, which knows which
-files are open — the notebook is that file from then on:
+files are open — the notebook is that file from then on. Every view of the notebook is told what changed: the notebook as
+it stands when the view begins, then each change after it, numbered — the cells that came or changed as they now stand,
+and every id in order when cells came, went or moved. A clear and a form's change are told like any other, though the
+engine itself says nothing of them. What a C# cell displays while it runs reaches a view before the run ends, and a view
+that begins meanwhile is told which cell runs and since when. A view that reads slowly is kept one change behind and
+never holds the notebook up:
 
   ```csharp
   await using var notebooks = new OpenNotebooks();
@@ -226,10 +231,17 @@ files are open — the notebook is that file from then on:
   var exported = await notebook.RunToolbarAsync("io.github.xkqg.deepsharp.notebooks.export");
   await notebook.SaveAsync();
   await notebooks.SaveAsAsync(notebook, "titanic-2.verso");
+
+  using var view = notebook.Subscribe();
+  Draw(view.Snapshot.Cells);
+  await foreach (var change in view.ReadAllAsync())
+  {
+      Redraw(change.Order, change.Cells);
+  }
   ```
 
-The news of what changed, for a page to draw again, is still the application's — Api takes it over next. Verso's editor is
-not published for other applications, so what the editor does for a block, the application does:
+Drawing what a view is told is the application's own. Verso's editor is not published for other applications, so an
+application that hosts Verso's engine without Api does for a block what the editor does:
 
 - **Draw what a block shows.** It is HTML.
 - **Pass a click on.** A control in that HTML carries the gesture in `data-action` and the part that answers it
