@@ -187,10 +187,9 @@ folder. A test pins the order Verso opens things in, so a Verso that changes it 
 
 ## Where it runs
 
-The same package runs in three places, and it is the same code in each. Two more packages are named to follow
-it, one for each place outside VS Code: `DeepSharp.Verso.Serve` for the browser editor, and `DeepSharp.Verso.Api`
-for an application of your own, doing for it what the list below leaves to the application today. Until they are
-there, `DeepSharp.Verso.Notebooks` serves all three, as this section says; the [[Roadmap]] says where they stand.
+The same package runs in three places, and it is the same code in each. Two more packages follow it:
+`DeepSharp.Verso.Api`, with which an application of your own hosts the notebook, and, to come,
+`DeepSharp.Verso.Serve`, DeepSharp's own server that shows it in a browser. The [[Roadmap]] says where they stand.
 
 **Verso's VS Code extension and the browser editor.** Both are Verso's own editor, so everything on this page
 works alike in them, and in both the package is installed from the Extensions panel. They do run on different
@@ -202,8 +201,26 @@ editor loads the one for the runtime it is on, so there is nothing to set.
 [Verso's guide to embedding it](https://github.com/DataficationSDK/Verso/blob/main/docs/guides/embedding-the-engine.md)
 shows how an application opens a notebook and runs its cells. Reference `DeepSharp.Verso.Notebooks` as well, and
 the engine finds the blocks on its own: it reads every assembly beside the application that references Verso's
-abstractions. Verso's editor is not published for other applications, so what the editor does for a block, the
-application does:
+abstractions. A program published as a single file has nothing beside it, and then the engine finds no blocks at
+all, without a word.
+
+`DeepSharp.Verso.Api` opens a notebook for you instead: it registers the blocks' parts itself before the engine
+looks for any, reads the file through the serializer for its format, runs the guards that follow reading, and
+refuses an extension a notebook asks for rather than fetching it. One file is one notebook however many views show
+it, and its cells come back as plain values:
+
+  ```csharp
+  await using var notebooks = new OpenNotebooks();
+  var notebook = await notebooks.OpenAsync("titanic.verso");
+
+  foreach (var cell in notebook.Cells)
+  {
+      Console.WriteLine($"{cell.Type}: {cell.Source}");
+  }
+  ```
+
+The rest of what the editor does for a block is still the application's — Api takes it over next. Verso's editor is
+not published for other applications, so what the editor does for a block, the application does:
 
 - **Draw what a block shows.** It is HTML.
 - **Pass a click on.** A control in that HTML carries the gesture in `data-action` and the part that answers it

@@ -11,8 +11,8 @@ The data half lives in `DeepSharp.Pipelines`, with `DeepSharp.Pipelines.DataFram
 Microsoft's DataFrame and `DeepSharp.Pipelines.Indicators` for indicators over a series — add the ones you use.
 To write a pipeline as a notebook, install `DeepSharp.Verso.Notebooks` from Verso's Extensions panel; it runs in
 Verso's VS Code extension, in `verso serve` and in an application of your own: see [[Notebook]].
-`DeepSharp.Verso.Serve` and `DeepSharp.Verso.Api`, for `verso serve` and for an application of your own, are to
-come — see the [[Roadmap]]. Or build it all from source:
+`DeepSharp.Verso.Api` hosts the notebook in an application of your own, and `DeepSharp.Verso.Serve`, DeepSharp's
+own server that shows it in a browser, is to come — see the [[Roadmap]]. Or build it all from source:
 
 ```
 git clone https://github.com/xkqg/DeepSharp.git

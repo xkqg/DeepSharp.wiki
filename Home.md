@@ -35,8 +35,8 @@ added.
 | `DeepSharp.Pipelines.DataFrame` | One reader for the long tail: anything that can fill a `DataFrame` — a CSV, a database query, rows already in hand — comes in through it. The frame is Microsoft's own, `Microsoft.Data.Analysis`, reached through MatPlotLibNet.DataFrame, the same door the indicators use. |
 | `DeepSharp.Pipelines.Indicators` | Indicators over a series, borrowed from the published MatPlotLibNet packages rather than written again. |
 | `DeepSharp.Verso.Notebooks` | The same pipeline written as a Verso notebook, one block per step, with the data, a profile and a heatmap at any block, and its columns chosen from the grid or a list and saved beside it. It runs in Verso's VS Code extension, in `verso serve` and in an application of your own. |
-| `DeepSharp.Verso.Serve` | To come: the notebook for the browser editor `verso serve` starts. On the [[Roadmap]], not yet released. |
-| `DeepSharp.Verso.Api` | To come: an application of your own hosting the notebook, with drawing what a block shows, passing a click on and the toolbar's context done for it. On the [[Roadmap]], not yet released. |
+| `DeepSharp.Verso.Api` | An application of your own hosting the notebook: one open notebook for each file, however many views show it, with the notebook's parts registered by the package itself — so a program published as a single file has them too — and its cells, and what they show, handed over as plain values. |
+| `DeepSharp.Verso.Serve` | To come: DeepSharp's own server that shows the notebook in a browser, on Verso's engine and built on `DeepSharp.Verso.Api`, with nothing else to install. On the [[Roadmap]], not yet released. |
 
 [[Pipeline]] has the verbs, in the order you write them.
 
