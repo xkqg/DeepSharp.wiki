@@ -220,8 +220,9 @@ runs, as in Verso's editor, and a run that waits for a C# run in another noteboo
 page's own line for a toolbar button — until it runs or you stop it. The parameters form draws itself, and adds, sets
 and takes away parameters, as it does in Verso's editor. Run in a folder, the list of its notebooks, shown even when
 there is one, makes a new notebook. A notebook no page has shown for a minute, with nothing running in it and nothing
-unsaved, closes by itself. It carries a build for .NET 8 and one for .NET 10, and keeps starting on the newer runtime
-once .NET 8 is gone.
+unsaved, closes by itself. Ctrl+C in its terminal ends it at once, whatever a notebook runs: a run under way is stopped
+as its Stop does. It carries a build for .NET 8 and one for .NET 10, and keeps starting on the newer runtime once .NET 8
+is gone.
 
 **Verso's VS Code extension and the browser editor.** Both are Verso's own editor, so everything on this page
 works alike in them, and in both the package is installed from the Extensions panel. They do run on different
