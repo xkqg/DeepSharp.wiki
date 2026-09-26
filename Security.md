@@ -18,11 +18,13 @@ back. That narrows what can go wrong to three things, and all three are worth re
 **A way past the server's boundary.** `deepsharp-serve` listens on a port and opens a browser, and the notebook it
 serves runs code as the person who started it — so it is shut to everyone else. It listens on that computer
 alone. It answers only a request that carries the token it printed when it started, in the address or in the cookie
-its first page sets, so a page on another site cannot drive it. It answers only under a name of that computer, so a
-site that makes its own name point there cannot reach it through the browser either. And it serves its own page,
-which it carries, and nothing from the folder it runs in; it writes into that folder only a new notebook a page asks
-for, under the bare name of a `.verso` file, and never over a file. A request that gets past any of these is a
-vulnerability.
+its first page sets. A browser carries that cookie for a page from any port of the same computer, so the server makes
+a change only for its own page, as the browser names the page a request comes from: without that, a page on another
+port could close the notebook and throw away what was typed, as it did before the check. It answers only under a name
+of that computer, so a site that makes its own name point there cannot reach it through the browser either. And it
+serves its own page, which it carries, and nothing from the folder it runs in; it writes into that folder only a new
+notebook a page asks for, under the bare name of a `.verso` file, and never over a file. A request that gets past any
+of these is a vulnerability.
 
 **A file that takes over the process when it is read.** Loading a model, a checkpoint or a dataset must
 never be able to run code. A deserializer that instantiates arbitrary types, a reader that trusts a length
