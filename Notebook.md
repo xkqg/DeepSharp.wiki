@@ -265,19 +265,20 @@ engine has, each saying whether it can be pressed — a button on a cell's toolb
 it; a press is one run, and stopped, the cell under way is left behind and no cell the button would still run begins, as
 Verso's own browser editor stops a Run All; a file a button hands over, such as the exported pipeline, comes back to
 whoever pressed it, and nothing is written beside the notebook. A cell's properties panel comes back as a section from
-every part that has one for it, and a changed field goes to that part. Saving is Verso's own, with what a block shows
-left out; saved under another name — through the holder of the notebooks, which knows which files are open — the
-notebook is that file from then on. Every view of the notebook is told what changed: the notebook as it stands when the
-view begins, then each change after it, numbered — the cells that came or changed as they now stand, and every id in
-order when cells came, went or moved. A clear and a form's change are told like any other, though the engine itself says
-nothing of them. What a C# cell displays while it runs reaches a view before the run ends, and every version says which
-run is under way, from its start — the cell that runs or waits, none between a button's cells, since when, and the
-number `Stop` names. A view that reads slowly is kept one change behind and never holds the notebook up. Given a grace,
-the holder closes a notebook by itself once no view has shown it for that long, nothing runs in it, and nothing in it
-differs from the file it was last saved to — what a block shows never counts; a notebook with changes not yet saved
-stays open until it is saved, or until `notebooks.CloseAsync(notebook)` closes it at once. No close waits for a run: the
-run under way is stopped as `Stop` stops it, a change under way finishes, and closing the holder stops every notebook's
-run before any of them closes:
+every part that has one for it, and a changed field goes to that part; a look — a button asked whether it can be
+pressed, a panel asked to draw its section — is refused every verb, so what is only looked at does nothing to the
+notebook. Saving is Verso's own, with what a block shows left out; saved under another name — through the holder of the
+notebooks, which knows which files are open — the notebook is that file from then on. Every view of the notebook is told
+what changed: the notebook as it stands when the view begins, then each change after it, numbered — the cells that came
+or changed as they now stand, and every id in order when cells came, went or moved. A clear and a form's change are told
+like any other, though the engine itself says nothing of them. What a C# cell displays while it runs reaches a view
+before the run ends, and every version says which run is under way, from its start — the cell that runs or waits, none
+between a button's cells, since when, and the number `Stop` names. A view that reads slowly is kept one change behind
+and never holds the notebook up. Given a grace, the holder closes a notebook by itself once no view has shown it for
+that long, nothing runs in it, and nothing in it differs from the file it was last saved to — what a block shows never
+counts; a notebook with changes not yet saved stays open until it is saved, or until `notebooks.CloseAsync(notebook)`
+closes it at once. No close waits for a run: the run under way is stopped as `Stop` stops it, a change under way
+finishes, and closing the holder stops every notebook's run before any of them closes:
 
   ```csharp
   await using var notebooks = new OpenNotebooks(grace: TimeSpan.FromMinutes(1));
