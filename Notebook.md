@@ -253,7 +253,8 @@ block tells the notebook at once, so what was worked out from the block as it wa
 moment it is asked, numbered, and `Stop(run)` names the run it means, so a stop sent again after that run ended stops no
 other. `Stop` ends a run that never would, with a fresh kernel — the one that runs what runs now: a cell's language,
 else the notebook's default kernel, or the language of code a button runs in no cell — which clears the notebook's
-variables; a stop while nothing runs, between two of a button's cells, starts none; the notebook is told first, so what
+variables; a stop while nothing runs, between two of a button's cells, starts none, and a run left behind that ends
+while its cell runs again leaves the stop of the run under way whole; the notebook is told first, so what
 the run left behind writes nothing more, and the notebook takes its next change at once. The run itself goes on in the
 background, and should it end later, Verso's C# kernel puts the process's console back as it found it, which can take
 from another C# run what it prints at that moment. C# runs take their turn across the process, and a C# run waiting for
