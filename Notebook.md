@@ -251,11 +251,13 @@ offers what may come next and says what a word means, as Verso's editors ask it.
 that reads a CSV file, written whole before it appears and never over a file that is there already. Typing into a
 block tells the notebook at once, so what was worked out from the block as it was is taken back. A run exists from the
 moment it is asked, numbered, and `Stop(run)` names the run it means, so a stop sent again after that run ended stops no
-other. `Stop` ends a run that never would, with a fresh kernel — the one that runs what runs now: a cell's language,
-else the notebook's default kernel, or the language of code a button runs in no cell — which clears the notebook's
-variables; a stop while nothing runs, between two of a button's cells, starts none, and a run left behind that ends
-while its cell runs again leaves the stop of the run under way whole; the notebook is told first, so what
-the run left behind writes nothing more, and the notebook takes its next change at once. The run itself goes on in the
+other. `Stop` ends a run that never would, with a fresh kernel — the one that runs what runs now, found as the engine
+finds it: the kernel of the cell's type, else of its language, else the notebook's default, and none for a cell that
+only draws, which takes no C# turn either; for code a button runs in no cell, its language, else the default — which
+clears the notebook's variables; a stop while nothing runs, between two of a button's cells, starts none, and a run left
+behind that ends while its cell runs again leaves the stop of the run under way whole; the notebook is told first, so
+what the run left behind writes nothing more, and the notebook takes its next change at once. The run itself goes on in
+the
 background, and should it end later, Verso's C# kernel puts the process's console back as it found it, which can take
 from another C# run what it prints at that moment. C# runs take their turn across the process, and a C# run waiting for
 its turn is told on every version as waiting; `Stop` ends the wait, so it never runs. The toolbar is every button the
