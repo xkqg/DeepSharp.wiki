@@ -249,31 +249,32 @@ keeping its text. Each is refused where the notebook's layout does not allow it,
 every version says which layout the notebook is shown in and what it allows. As a cell's text is typed, its kernel
 offers what may come next and says what a word means, as Verso's editors ask it. A new notebook is made as one block
 that reads a CSV file, written whole before it appears and never over a file that is there already. Typing into a
-block tells the notebook at once, so what was worked out from the block as it was is taken back. A run exists from
-the moment it is asked, numbered, and `Stop(run)` names the run it means, so a stop sent again after that run ended
-stops no other. `Stop` ends a run that never would, with a fresh kernel — the one that runs the cell: its language,
-else the notebook's default kernel — which clears the notebook's variables; the notebook is told first, so what the run
-left behind writes nothing more, and the notebook takes its next change at once. The run itself goes on in the
+block tells the notebook at once, so what was worked out from the block as it was is taken back. A run exists from the
+moment it is asked, numbered, and `Stop(run)` names the run it means, so a stop sent again after that run ended stops no
+other. `Stop` ends a run that never would, with a fresh kernel — the one that runs what runs now: a cell's language,
+else the notebook's default kernel, or the language of code a button runs in no cell — which clears the notebook's
+variables; a stop while nothing runs, between two of a button's cells, starts none; the notebook is told first, so what
+the run left behind writes nothing more, and the notebook takes its next change at once. The run itself goes on in the
 background, and should it end later, Verso's C# kernel puts the process's console back as it found it, which can take
-from another C# run what it prints at that moment. C# runs take their turn across the
-process, and a C# run waiting for its turn is told on every version as waiting; `Stop` ends the wait, so it never runs.
-The toolbar is every button the engine has, each saying whether it can be pressed — a button on a cell's toolbar for
-each cell, as Verso's editors ask it; a press is one run, and stopped, the cell under way is left behind and no cell the
-button would still run begins, as Verso's own browser editor stops a Run All; a file a button hands over, such as the
-exported pipeline, comes back to whoever pressed it, and nothing is written beside the notebook. A cell's properties
-panel comes back as a section from every part that has one for it, and a changed field goes to that part. Saving is
-Verso's own, with what a block shows left out; saved under another name — through the holder of the notebooks, which
-knows which files are open — the notebook is that file from then on. Every view of the notebook is told what changed:
-the notebook as it stands when the view begins, then each change after it, numbered — the cells that came or changed as
-they now stand, and every id in order when cells came, went or moved. A clear and a form's change are told like any
-other, though the engine itself says nothing of them. What a C# cell displays while it runs reaches a view before the
-run ends, and every version says which run is under way — the cell that runs or waits, since when, and the number `Stop`
-names. A view that reads slowly is kept one change behind and never holds the notebook up. Given a grace, the holder
-closes a notebook by itself once no view has shown it for that long, nothing runs in it, and nothing in it differs from
-the file it was last saved to — what a block shows never counts; a notebook with changes not yet saved stays open until
-it is saved, or until `notebooks.CloseAsync(notebook)` closes it at once. No close waits for a run: the run under way is
-stopped as `Stop` stops it, a change under way finishes, and closing the holder stops every notebook's run before any of
-them closes:
+from another C# run what it prints at that moment. C# runs take their turn across the process, and a C# run waiting for
+its turn is told on every version as waiting; `Stop` ends the wait, so it never runs. The toolbar is every button the
+engine has, each saying whether it can be pressed — a button on a cell's toolbar for each cell, as Verso's editors ask
+it; a press is one run, and stopped, the cell under way is left behind and no cell the button would still run begins, as
+Verso's own browser editor stops a Run All; a file a button hands over, such as the exported pipeline, comes back to
+whoever pressed it, and nothing is written beside the notebook. A cell's properties panel comes back as a section from
+every part that has one for it, and a changed field goes to that part. Saving is Verso's own, with what a block shows
+left out; saved under another name — through the holder of the notebooks, which knows which files are open — the
+notebook is that file from then on. Every view of the notebook is told what changed: the notebook as it stands when the
+view begins, then each change after it, numbered — the cells that came or changed as they now stand, and every id in
+order when cells came, went or moved. A clear and a form's change are told like any other, though the engine itself says
+nothing of them. What a C# cell displays while it runs reaches a view before the run ends, and every version says which
+run is under way, from its start — the cell that runs or waits, none between a button's cells, since when, and the
+number `Stop` names. A view that reads slowly is kept one change behind and never holds the notebook up. Given a grace,
+the holder closes a notebook by itself once no view has shown it for that long, nothing runs in it, and nothing in it
+differs from the file it was last saved to — what a block shows never counts; a notebook with changes not yet saved
+stays open until it is saved, or until `notebooks.CloseAsync(notebook)` closes it at once. No close waits for a run: the
+run under way is stopped as `Stop` stops it, a change under way finishes, and closing the holder stops every notebook's
+run before any of them closes:
 
   ```csharp
   await using var notebooks = new OpenNotebooks(grace: TimeSpan.FromMinutes(1));
