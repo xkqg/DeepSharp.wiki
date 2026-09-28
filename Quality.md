@@ -60,9 +60,10 @@ every test still passes: a file left out, or the build for one runtime finding a
 a package leaves a run of the workflows, `deepsharp-serve` is installed from the one just made, the way a person
 installs it, and started in a folder of its own — its newest build, its build for .NET 8 on .NET 8, and that build on
 the newest runtime, where it goes once .NET 8 is removed. Each is asked what a browser would ask: its page, refused
-without its token and for a file beside the notebook, the folder's notebooks, a stream of one, and a run of its step.
-A package missing one library from its build for .NET 8, which no suite can see because the suites run the build,
-failed here: its stream was refused on .NET 8.
+without its token and for a file beside the notebook, the folder's notebooks, and over a notebook's socket, as its page
+asks, the notebook, a run of its step, and a file beside it asked for as a notebook, which is refused. When the build
+for .NET 8 still carried two libraries of its own, a package missing one of them, which no suite can see because the
+suites run the build, failed here: it served no notebook on .NET 8.
 
 ```
 dotnet pack DeepSharp.slnx -c Release -o nupkgs

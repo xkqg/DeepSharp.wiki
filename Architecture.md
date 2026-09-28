@@ -29,6 +29,7 @@ Tst/DeepSharp/                       the tests of the libraries
 Tst/DeepSharp.Verso.Notebooks/       the notebook's tests, run in the host an application of your own uses
 Tst/DeepSharp.Verso.Api/             the host's tests, run on Verso's own engine the way an application runs it
 Tst/DeepSharp.Verso.Serve/           the server's tests, run against the server started for real
+Tst/DeepSharp.Verso.Serve.TestParts/ parts the server's tests carry beside it, found as another's parts are found
 ```
 
 Two packages follow the notebook: `DeepSharp.Verso.Api`, with which an application of your own hosts it, and
@@ -89,15 +90,22 @@ same code in each.
 one open notebook however many views show it. Whatever is done to it — typing, running, a click, a button — takes
 its turn, one at a time, because the engine serves one caller at a time. Every view is told what changed, version by
 version; the engine says nothing when a cell is cleared, inserted or taken away, so the host compares the notebook
-with its last version instead of passing on what the engine says. It registers the notebook's parts itself, so a
-program published as a single file, with nothing beside it for the engine to find, has them too. The drawing stays
-the application's: it is handed every cell, and what the cell shows, as plain values.
+with its last version instead of passing on what the engine says. Every version says what Verso's editors show beside
+the cells: the run under way and what the engine runs that no run owns, the toolbar, whether anything is unsaved, what
+became of the kernels, the layout and the theme and what the layout draws of its own, and what the notebook says of
+itself. A notebook opens and saves as Verso's browser editor opens and saves one, with nothing written into it that the
+engine only falls back on. It registers the notebook's parts itself, so a program published as a single file, with
+nothing beside it for the engine to find, has them too. The drawing stays the application's: it is handed every cell,
+and what the cell shows, as plain values.
 
 `DeepSharp.Verso.Serve` is DeepSharp's own server built on it, the tool `deepsharp-serve`. The notebook it serves runs
 code as the person who started it, so the server is shut to everyone else — this computer alone, the token it
 printed, a name of this computer, and nothing served from its folder; [[Security]] has the detail. Its page is one
-file the tool carries, with no framework, and it sends what a person does the way Verso's own router means to: a
-button on its click, a box or a select on its change, and nothing on a key. Before a package leaves a run of the
+file the tool carries, with no framework and nothing fetched from anywhere — the libraries Verso's editor fetches for
+diagrams and formulas are carried inside it — and it takes over what Verso's browser editor does with that editor as
+the reference, duty by duty: one socket for each tab, the panels, the layouts and the themes, the keys, what a cell
+shows and what the page says. It sends what a person does the way Verso's own router means to: a button on its click,
+a box or a select on its change, and nothing on a key. Before a package leaves a run of the
 workflows, the one just made is installed and started as a person starts it, on each runtime it can run on, because
 a package can lack what the build had while every test, which runs the build, still passes.
 

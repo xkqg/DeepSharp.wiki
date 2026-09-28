@@ -208,21 +208,45 @@ deepsharp-serve titanic.verso
 Run it beside a notebook, or in a folder of them to have them listed. It prints the address it serves and opens
 it; `--port` names the port, and `--no-browser` opens nothing, for a computer you reach from another. The notebook
 runs code as you, so the server listens on this computer alone and answers only the address it printed, token and
-all — [[Security]] says what shuts it. Its page draws each block's card, the grid and the list as Verso's own editor
-does, sends a box or a select once, on its change, and hands the toolbar's export over as a download. As you type a
-cell's text, Ctrl+Space — or a dot, or a quote — lists what its kernel offers there, a block's verbs, keys and columns
-among them, and a line under the text says what the word at the cursor means until you leave the text. A cell is
-added under the last one or after the selected one, of any kind the notebook has; its bar turns it into another kind,
-moves it up or down, and deletes it once you say yes — each only where the notebook's layout allows it — and the
-engine's own buttons on it, such as clearing what the cell shows, are there only where they can be pressed, as the
-export menu holds only what can be exported now. A cell runs from its bar or with Shift+Enter only while nothing
-runs, as in Verso's editor, and a run that waits for a C# run in another notebook says so — on its cell, or on the
-page's own line for a toolbar button — until it runs or you stop it. Close goes at once, even while a run is under way,
-and asks first, saying the run is stopped. The parameters form draws itself, and adds, sets and takes away parameters,
-as it does in Verso's editor. Run in a folder, the list of its notebooks, shown even when there is one, makes a new
-notebook. A notebook no page has shown for a minute, with nothing running in it and nothing unsaved, closes by itself.
-Ctrl+C in its terminal ends it at once, whatever a notebook runs: a run under way is stopped as its Stop does. It
-carries a build for .NET 8 and one for .NET 10, and keeps starting on the newer runtime once .NET 8 is gone.
+all — [[Security]] says what shuts it.
+
+Its page does what Verso's editor does. Each tab holds one connection to its notebook, as Verso's editor holds one,
+and everything the page draws with comes with it — Mermaid and KaTeX among it — so it fetches nothing from anywhere.
+It draws each block's card, the grid and the list as Verso's editor does, and sends a box or a select once, on its
+change. What a cell shows is drawn as that editor draws it: a failure with its name and where it happened, standard
+error labelled, JSON as a tree, CSV as a table, progress as a bar, Mermaid diagrams and the formulas in Markdown, and a
+widget in a sandboxed frame of its own, as the state it saved. Outputs set hidden say how many are hidden, and outputs
+cut short keep to the cell's lines. The dashboard and the presentation are drawn as the engine arranges them, the
+dashboard's tiles moved by their bar, resized by their corner and run by their button.
+
+A cell is chosen by a click or by writing in it, and a Markdown, Mermaid or HTML cell shows its text while it is chosen
+and its rendering once it is left. A cell is added under the last one or after the chosen one, of any kind the
+notebook has; its bar turns it into another kind, moves it up or down, folds a code cell's text to its first lines, and
+deletes it once you say yes — each only where the notebook's layout allows it — and the engine's own buttons on it,
+such as clearing what the cell shows, are there only where they can be pressed, as the export menu holds only what can
+be exported now. What you type is sent as you type it, and what you type while the connection is down waits, marked on
+its cell, until it is back. Ctrl+Space — or a dot, or a quote — lists what the cell's kernel offers there, a block's
+verbs, keys and columns among them, and a line under the text says what the word at the cursor means until you leave
+the text. The keys are Verso's: Shift+Enter runs the cell and goes to the next, Ctrl+Enter runs it and stays,
+Alt+Enter runs it and inserts a code cell below, Ctrl+Alt+Enter runs them all, Tab and Shift+Tab indent and outdent,
+and Escape leaves the text. The parameters form draws itself, and adds, sets and takes away parameters, as it does in
+Verso's editor.
+
+The panels are Verso's: Metadata, where the notebook's title is changed; Properties, the chosen cell's fields, where the
+layout has them; and View, which switches the layout and the theme, the page drawn in the notebook's theme once it
+chose one. Beside the notebook's name stand its kernel and how many cells it has, and a status says what the kernels
+do; Save carries a dot while anything is unsaved, in every tab. A cell runs from its bar or with its keys only while
+nothing runs, as in Verso's editor, and the Stop then stands where Run All stood. A run that waits for a C# run in
+another notebook says so — on its cell, or on the page's own line for a toolbar button — until it runs or you stop it,
+and a cell that a click on a block runs, or one a stop left behind, shows running with nothing to stop. The page says
+things as Verso's editor does: a notice that goes after three seconds, such as "Saved to titanic.verso"; a line that
+stands while what it says holds; and an error in a banner you dismiss. A dropped connection comes back by itself,
+keeping what you were writing; while it is down, the page says so, and that what is unsaved is lost if the server has
+stopped. Close goes at once, even while a run is under way, and asks first only when something would be lost. Run in a
+folder, the list of its notebooks, shown even when there is one, makes a new notebook. A notebook no page has shown for
+a minute, with nothing running in it and nothing unsaved, closes by itself. Ctrl+C in its terminal ends it at once,
+whatever a notebook runs: a run under way is stopped as its Stop does. It carries a build for .NET 8 and one for
+.NET 10, and keeps starting on the newer runtime once .NET 8 is gone.
 
 **Verso's VS Code extension and the browser editor.** Both are Verso's own editor, so everything on this page
 works alike in them, and in both the package is installed from the Extensions panel. They do run on different
@@ -239,46 +263,67 @@ all, without a word.
 
 `DeepSharp.Verso.Api` opens a notebook for you instead: it registers the blocks' parts itself before the engine
 looks for any, reads the file through the serializer for its format, runs the guards that follow reading, and
-refuses an extension a notebook asks for rather than fetching it. One file is one notebook however many views show
-it, and its cells come back as plain values. What is done to it — typing a cell's text, running a cell, a click on a
-control a block drew, handed over as the control carries it — takes its turn one at a time, in the order it came; a
-click from a card whose block a change rewrote still reaches the part, which knows the block it became, and what a part answers a click with is what the cell shows
-next. A cell is added after another or at the end, of any kind the engine has — code, Markdown, a pipeline block and
-the rest — and starts empty; it is taken away, moved past the neighbour it passes, or turned into another kind,
+refuses an extension a notebook asks for rather than fetching it. It opens and saves a notebook as Verso's browser
+editor does: nothing the engine only falls back on — a kernel, a layout, a theme — is written into it, a layout the
+engine lacks is shown in the notebook's own and kept by its name, and what the layouts arranged and the parts keep as
+settings goes back into the file at every save. One file is one notebook however many views show it, and its cells
+come back as plain values. What is done to it — typing a cell's text, running a cell, a click on a control a block
+drew, handed over as the control carries it — takes its turn one at a time, in the order it came; a click from a card
+whose block a change rewrote still reaches the part, which knows the block it became, and what a part answers a click
+with is what the cell shows next. A cell is added after another or at the end, of any kind the engine has — code,
+Markdown, a pipeline block and the rest, each saying whether a person writes it and whether it is shown rendered once
+it has run — and starts empty; it is taken away, moved past the neighbour it passes, or turned into another kind,
 keeping its text. Each is refused where the notebook's layout does not allow it, as Verso's own editors refuse it, and
-every version says which layout the notebook is shown in and what it allows. As a cell's text is typed, its kernel
-offers what may come next and says what a word means, as Verso's editors ask it. A new notebook is made as one block
-that reads a CSV file, written whole before it appears and never over a file that is there already. Typing into a
-block tells the notebook at once, so what was worked out from the block as it was is taken back. A run exists from the
-moment it is asked, numbered, and `Stop(run)` names the run it means, so a stop sent again after that run ended stops no
-other. `Stop` ends a run that never would, with a fresh kernel — the one that runs what runs now, found as the engine
-finds it: the kernel of the cell's type, else of its language, else the notebook's default, and none for a cell that
-only draws, which takes no C# turn either; for code a button runs in no cell, its language, else the default — which
-clears the notebook's variables; a stop while nothing runs, between two of a button's cells, starts none, and a run left
-behind that ends while its cell runs again leaves the stop of the run under way whole; the notebook is told first, so
-what the run left behind writes nothing more, and the notebook takes its next change at once. The run itself goes on in
-the
-background, and should it end later, Verso's C# kernel puts the process's console back as it found it, which can take
-from another C# run what it prints at that moment. C# runs take their turn across the process, and a C# run waiting for
-its turn is told on every version as waiting; `Stop` ends the wait, so it never runs. The toolbar is every button the
-engine has, each saying whether it can be pressed — a button on a cell's toolbar for each cell, as Verso's editors ask
-it; a press is one run, and stopped, the cell under way is left behind and no cell the button would still run begins, as
-Verso's own browser editor stops a Run All; a file a button hands over, such as the exported pipeline, comes back to
-whoever pressed it, and nothing is written beside the notebook. A cell's properties panel comes back as a section from
-every part that has one for it, and a changed field goes to that part; a look — a button asked whether it can be
-pressed, a panel asked to draw its section — is refused every verb, so what is only looked at does nothing to the
-notebook. A change — a click on a control a cell drew, a changed field — runs DeepSharp's blocks as its own; anything else it asks to run is a run of its own, told and stopped as any run is, and once that run is stopped nothing else the change asks is done. Saving is Verso's own, with what a block shows left out; saved under another name — through the holder of the
-notebooks, which knows which files are open — the notebook is that file from then on. Every view of the notebook is told
-what changed: the notebook as it stands when the view begins, then each change after it, numbered — the cells that came
-or changed as they now stand, and every id in order when cells came, went or moved. A clear and a form's change are told
-like any other, though the engine itself says nothing of them. What a C# cell displays while it runs reaches a view
-before the run ends, and every version says which run is under way, from its start — the cell that runs or waits, none
-between a button's cells, since when, and the number `Stop` names. A view that reads slowly is kept one change behind
-and never holds the notebook up. Given a grace, the holder closes a notebook by itself once no view has shown it for
-that long, nothing runs in it, and nothing in it differs from the file it was last saved to — what a block shows never
-counts; a notebook with changes not yet saved stays open until it is saved, or until `notebooks.CloseAsync(notebook)`
-closes it at once. No close waits for a run: the run under way is stopped as `Stop` stops it, a change under way
-finishes, and closing the holder stops every notebook's run before any of them closes:
+a cell's properties panel is refused where the layout has none, as in the dashboard and the presentation. As a cell's
+text is typed, its kernel offers what may come next and says what a word means, as Verso's editors ask it; these, and
+a cell's panel, are answered beside the notebook's turn, so they come back while a run is under way; one that a start
+afresh overlapped says nothing, even when the kernel failed as it was put away, since the kernel it asked is gone. The layouts and
+the themes the engine has are listed, and `SwitchLayoutAsync` and `SwitchThemeAsync` switch them as the notebook's
+choice; `InteractAsync` hands what a person did to what a layout drew — a tile moved, resized or run — to the layout's
+own part; `RetitleAsync` changes the title, which names what the notebook is exported as. A new notebook is made as one
+block that reads a CSV file, written whole before it appears and never over a file that is there already. Typing into a
+block tells the notebook at once, so what was worked out from the block as it was is taken back.
+
+A run exists from the moment it is asked, numbered, and `Stop(run)` names the run it means, so a stop sent again after
+that run ended stops no other. `Stop` ends a run that never would, with a fresh kernel — the one that ran at the stop,
+found as the engine finds it: the kernel of the cell's type, else of its language, else the notebook's default, and none
+for a cell that only draws, which takes no C# turn either; for code a button runs in no cell, its language, else the
+default — which clears the notebook's variables; a stop while nothing runs, between two of a button's cells, starts
+none, and a run left behind that ends while its cell runs again leaves the stop of the run under way whole. A stop is
+one step: unless the run already ended by itself, it takes the run's end, marks the run, tells the notebook — so what
+the run left behind writes nothing more, and the notebook takes its next change at once — and only then takes what runs
+as the kernel to start afresh, once everything let through before the stop has landed. Whether a kernel starts afresh
+never depends on when a thread happens to run. The run itself goes on in the background, and should it end later, Verso's C# kernel puts the process's console
+back as it found it, which can take from another C# run what it prints at that moment. C# runs take their turn across
+the process, and a C# run waiting for its turn is told on every version as waiting; `Stop` ends the wait, so it never
+runs. The toolbar comes with every version: every button the engine has, each saying whether it can be pressed then — a
+button on a cell's toolbar for each cell, as Verso's editors ask it — and one whose part cannot say is not pressable,
+and says why. A press is one run, and stopped, the cell under way is left behind and no cell the button would still run
+begins, as Verso's own browser editor stops a Run All; a file a button hands over, such as the exported pipeline, comes
+back to whoever pressed it, unless the press was stopped, and nothing is written beside the notebook. A cell's properties panel comes back as a
+section from every part that has one for it, and a changed field goes to that part; a look — a button asked whether it
+can be pressed, a panel asked to draw its section — is refused every verb, so what is only looked at does nothing to the
+notebook. A change — a click on a control a cell drew, a changed field — runs DeepSharp's blocks as its own; anything
+else it asks to run is a run of its own, told and stopped as any run is, and once that run is stopped nothing else the
+change asks is done, and what it would answer or hand over is dropped. Saving is Verso's own, with what a block shows left out and when it was saved stamped in; saved
+under another name — through the holder of the notebooks, which knows which files are open — the notebook is that file
+from then on.
+
+Every view of the notebook is told what changed: the notebook as it stands when the view begins, then each change after
+it, numbered — the cells that came or changed as they now stand, and every id in order when cells came, went or moved.
+A clear and a form's change are told like any other, though the engine itself says nothing of them. What a C# cell
+displays while it runs reaches a view before the run ends, and every version says which run is under way, from its
+start — the cell that runs or waits, none between a button's cells, since when, and the number `Stop` names. Every
+version says, too, what the engine runs that no run owns — a block a click runs, what a stop left behind — whether the
+notebook differs from its file, what became of its kernels, which layout and theme it is shown in and what the layout
+draws of its own, and what the notebook says of itself: its title, its default kernel, its dates and its format. What a
+cell shows carries a failure's name and where it happened, and whether a text came on standard error. A view that reads
+slowly is kept one change behind and never holds the notebook up. Given a grace, the holder closes a notebook by itself
+once no view has shown it for that long, nothing runs in it — nothing a stop left behind either — and nothing in it
+differs from the file it was last saved to — what a block shows never counts; a notebook with changes not yet saved
+stays open until it is saved, or until `notebooks.CloseAsync(notebook)` closes it at once. No close waits for a run: the
+run under way is stopped as `Stop` stops it, a change under way finishes, and closing the holder stops every notebook's
+run before any of them closes:
 
   ```csharp
   await using var notebooks = new OpenNotebooks(grace: TimeSpan.FromMinutes(1));
