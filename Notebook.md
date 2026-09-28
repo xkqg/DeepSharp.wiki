@@ -267,7 +267,7 @@ Verso's own browser editor stops a Run All; a file a button hands over, such as 
 whoever pressed it, and nothing is written beside the notebook. A cell's properties panel comes back as a section from
 every part that has one for it, and a changed field goes to that part; a look — a button asked whether it can be
 pressed, a panel asked to draw its section — is refused every verb, so what is only looked at does nothing to the
-notebook. Saving is Verso's own, with what a block shows left out; saved under another name — through the holder of the
+notebook. A change — a click on a control a cell drew, a changed field — runs DeepSharp's blocks as its own; anything else it asks to run is a run of its own, told and stopped as any run is, and once that run is stopped nothing else the change asks is done. Saving is Verso's own, with what a block shows left out; saved under another name — through the holder of the
 notebooks, which knows which files are open — the notebook is that file from then on. Every view of the notebook is told
 what changed: the notebook as it stands when the view begins, then each change after it, numbered — the cells that came
 or changed as they now stand, and every id in order when cells came, went or moved. A clear and a form's change are told
