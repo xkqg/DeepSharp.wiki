@@ -17,7 +17,7 @@ mistake it removes.
 ## The shape of it
 
 ```
-Src/DeepSharp/Tensors/               Shape, Tensor, ITensorBackend, CpuBackend
+Src/DeepSharp/Tensors/               Shape, Tensor, ITensorBackend, CpuBackend, RecordingBackend
 Src/DeepSharp.Pipelines/             the data half: the steps, the rules, the file, the one walk every run is
 Src/DeepSharp.Pipelines.DataFrame/   a reader of Microsoft's DataFrame, through MatPlotLibNet.DataFrame
 Src/DeepSharp.Pipelines.Indicators/  indicators over a series, as verbs
@@ -77,6 +77,18 @@ that, so what is offered and what is allowed cannot drift apart. What a pipeline
 be saved on its own and taken over by another pipeline, written again next month over new rows, and a take-over
 lists every decision it would change before anything is applied.
 
+## What a column holds is proposed, and said by a person
+
+A source's cells are read into a proposal of each column's kind — true or false, whole numbers, numbers, moments,
+a category, text — so nobody types what a file already shows, and nobody finds a kind decided for them: the schema is
+still what a person writes, and nothing takes the proposal in by itself. A pipeline that did would work its schema
+out again from whatever the file held on the day it ran. The proposal reads every cell of every row with the reading
+the schema binds by, because a kind is a declaration and comes before the split, and a verdict drawn from some rows is
+broken by a cell among the others. A moment written with its day and month in an order the cells cannot settle is
+offered with both formats, never proposed as one. A source that knows what its columns hold, as a database does, says
+so, and that outranks what the cells look like. What depends on how the values are spread — the categories there are,
+the extremes, what should not be there — is measured on the training rows, by the steps and the profile.
+
 ## A notebook is one more way of writing the declaration
 
 Each block of the [[Notebook]] is one step, and what a block shows is worked out from the steps above it each
@@ -116,6 +128,11 @@ Microsoft's machine-learning library — or something you wrote, all fed the sam
 reason two of them can honestly be compared. That seam is design, not yet built; a trainer from ML.NET is on the
 [[Roadmap]].
 
+A learner says what it needs of its features where they are handed to it. A network takes every feature between
+minus one and one, and the handover refuses, all at once, every feature the steps do not declare to land there —
+read from the declaration rather than the rows, so a feature that happens to lie in range on these rows is not taken
+for one that always will, and a pipeline loaded from its file is held to the same answer.
+
 ## A tensor knows nothing about arithmetic
 
 `Tensor` is a shape and the values that fill it. Everything done to one is done by an `ITensorBackend`.
@@ -128,6 +145,19 @@ can reach and replace, and then two halves of one program can disagree about whe
 So the backend is handed to what needs it, and the model stays independent of it. The seam exists from the
 first line rather than being retrofitted, because retrofitting means touching every operation written
 without it.
+
+## A gradient is worked out by a backend that records one pass
+
+The recording is a backend like any other: `RecordingBackend` wraps the one the arithmetic runs on, is handed to the
+pass that wants gradients, writes down each operation as it runs it, and is dropped once it has worked back from the
+loss. Nothing holds one or reaches for one, so there is no mode switched on somewhere and no recording that outlives
+its pass. What it keeps is a record of one pass's arithmetic, not a second description of the model, so a model
+written as plain code is differentiated as it was written.
+
+Every operation on the seam carries its rule for sending a gradient back, written in the seam's own operations, so an
+operation added without one does not compile, and the way back runs wherever the arithmetic does. The numbers asked
+about are known by which tensor they are, never by what they hold. Each rule is checked by nudging every input a
+little either way and watching the loss, on the wrapped backend alone, so the recording never checks itself.
 
 ## A tensor never changes
 
@@ -150,6 +180,9 @@ memory corruption thousands of operations later, nowhere near the shape that cau
 `System.Numerics.Tensors` gives vectorised element-wise arithmetic with nothing native behind it. That is
 the promise: a model that travels inside an ordinary application. For comparison, the smallest native Torch
 runtime is 76 MB per platform, before any GPU build.
+
+Those primitives hold no matrix product, so the light engine writes its own, and every total it adds up is kept in
+double precision: added up in single precision, ten million tenths came to a mean of 0.1087937.
 
 A native engine can be added behind the same seam for work that outgrows a CPU. It never becomes required.
 

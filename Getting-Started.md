@@ -107,6 +107,10 @@ var train = passengers.Batch(Part.Train);   // the numbers, their names, and the
 Everything below the split is fitted on the training rows alone and replayed unchanged on the rest — [[PDD]]
 says why, and [[Pipeline]] has every verb.
 
+Not sure what a column holds? `Pdd.Create().ReadCsv("titanic.csv").ProposedKinds()` reads every cell and proposes a
+kind for each column — `alive` true or false, `embarked` a category, `age` a number — to write the schema from. It
+is a proposal and nothing more: the schema is still yours to write.
+
 ## Running the tests
 
 A test project is a program you run, not a suite you point a tool at — so `dotnet test` is not how it works

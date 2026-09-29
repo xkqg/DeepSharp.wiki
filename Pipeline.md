@@ -1,8 +1,8 @@
 # The pipeline
 
 This page is the vocabulary: every verb, in the order you write it. **All of it runs today** — reading a
-file, declaring its columns, putting the rows in order, working out features and indicators, dividing the
-rows three ways, filling gaps, encoding categories, six scales, the evidence a run produces, what a model is
+file, proposing what each column holds, declaring its columns, putting the rows in order, working out features and
+indicators, dividing the rows three ways, filling gaps, encoding categories, seven scales, the evidence a run produces, what a model is
 asked to predict — one column, the shares of a whole, labels, or an answer read from later rows — and the handover
 to whatever learns — each learning step fitted on the training rows alone and replayed unchanged everywhere
 after, with what it learned written into the file beside the declaration. What is still design is the part
@@ -609,7 +609,8 @@ that, so what the rules refuse and what is offered cannot disagree. Leaving out 
 in the schema; leaving out any other drops it below the last step that reads it and the step that makes it.
 `Including` also takes several columns in at once, with one kind: one that breaks a rule stops the rest, and the
 steps it made are handed back for the rules to judge. `WithKind` changes a kind, and a category remembers the kind
-it came from. `ChoicesFor` says how each column stands — taking part, excluded, dropped, made by a step and which
+it came from; `WithFormat` says how a timestamp's moments are written, and `WithMissing` which value stands for a gap.
+`ChoicesFor` says how each column stands — taking part, excluded, dropped, made by a step and which
 one, kept with the rest, or not declared, and whether the source may lack it — what can be done to it without
 breaking a rule, and what it is to the output. An output is made under its verb by
 `catalog.Make(verb, stated, carrying)` and placed by `WithOutput`, in the place of the one standing and a return
@@ -620,7 +621,8 @@ the output, and the source's columns as they were last shown — no fit and no r
 header)` takes it, `ToJson()` writes it, and `PipelinePreset.FromJson(text, catalog)` reads it back through the
 same door as a pipeline file. `preset.TakeOver(pipeline, header)` makes the steps those decisions make of another
 pipeline and lists, before anything is applied, every column whose decision changes — its kind, the kind a category
-was, whether the source may lack it — the output before and after, the schema's order and what it does with the
+was, whether the source may lack it, how its moments are written, which value stands for a gap — the output before
+and after, the schema's order and what it does with the
 columns it does not name when those change, the source's columns the preset never showed, and every saved drop it
 cannot make because its column no longer reaches the end, with how that column stands; steps that would break a
 rule are refused with every fault. `CsvRowSource.HeaderOf(path)` reads a file's first line alone.

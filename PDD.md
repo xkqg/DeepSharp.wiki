@@ -84,8 +84,8 @@ Declaring it has two effects that choosing afterwards does not. Every run produc
 runs are comparable without anybody remembering what was shown last time. And the report cannot quietly
 shrink to whatever happened to look good — the measures were named before the numbers existed.
 
-The evidence about the data itself runs today: a profile of the columns, which names for every problem it
-finds the step that answers it, and the rows a correlation between columns is drawn from — both measured on the
+The evidence about the data itself runs today: a profile of the columns, which names what should not be there
+and how each is answered, and the rows a correlation between columns is drawn from — both measured on the
 training rows, so the rows a model will be measured on do not shape what it is shown. The measures of a trained
 model join them when there is a model.
 
@@ -102,10 +102,11 @@ the same way every time. Keep the recipe, not the leftovers.
 ## Where this is
 
 The pipeline came before gradients and layers, because everything after it is written in its terms — and
-because the leak it prevents is invisible once it has happened. Version 0.3.0 has the data half end to end,
-from reading a file to handing prepared numbers and the answers a model is asked for over, the same rules for
-every way of writing it, and a [[Notebook]] to see the data at any step and decide its columns; what learns from
-them is the work in progress, and the [[Roadmap]] says in which order.
+because the leak it prevents is invisible once it has happened. Version 0.4.0 has the data half end to end,
+from reading a file — each column's kind proposed from its cells — to handing prepared numbers and the answers a
+model is asked for over, the same rules for every way of writing it, and a [[Notebook]] to see the data at any step
+and decide its columns. It also works out the gradients a network learns by; the network that learns from them is
+the work in progress, and the [[Roadmap]] says in which order.
 
 [[Pipeline]] is the other half of this page: the verbs themselves, in the order you write them, from reading
 a file to declaring what the run has to prove.

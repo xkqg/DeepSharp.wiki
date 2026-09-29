@@ -17,24 +17,27 @@ describe a network in C#, feed it real data, watch it learn and save the result.
 And a table that a tree learns better than a network does not have to become a network: the same prepared data
 is meant for ML.NET's trainers too — see how this sits next to ML.NET, below.
 
-## Version 0.3.0 — where this is
+## Version 0.4.0 — where this is
 
-The first release was the tensors, the second the data half; this one makes the data half strict, lets a model
-be asked for more than one answer, and gives it a notebook to look at the data in and choose its columns — in Verso,
-in an application of your own, or in your browser from DeepSharp's own server. What is here works and is tested; the rest is on the [[Roadmap]], and the
-[changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) records what each release actually
+The first release was the tensors, the second the data half, and the third made the data half strict, let a model be
+asked for more than one answer and gave it a notebook to look at the data in and choose its columns — in Verso, in an
+application of your own, or in your browser from DeepSharp's own server. This one works out gradients automatically,
+has the data propose what each column holds as it is read and a profile name what should not be there, and hands a
+network its features between minus one and one. What is here works and is tested; the rest is on the [[Roadmap]],
+and the [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) records what each release actually
 added.
 
 | | What it does |
 |---|---|
 | `Shape` | Says how big a tensor is — `2x3` is two rows of three. Refuses a size that cannot exist. |
 | `Tensor` | The numbers themselves. Never changes once made, so it is safe to reuse. |
-| `ITensorBackend` | Which engine does the arithmetic. Your model is written against this, not against an engine. |
+| `ITensorBackend` | Which engine does the arithmetic, with the operations a network and its way back need. Your model is written against this, not against an engine. |
 | `CpuBackend` | The engine that needs no installing: the processor's vector instructions, through .NET's own maths. |
-| `DeepSharp.Pipelines` | The data half: say where the rows come from, what the columns are, which features are worked out, where the split falls, how gaps are filled, how the numbers are scaled and what a model is asked to predict — then save all of it as a file and read it back unchanged. The decisions about the columns can be saved on their own and taken over by another pipeline. |
-| `DeepSharp.Pipelines.DataFrame` | One reader for the long tail: anything that can fill a `DataFrame` — a CSV, a database query, rows already in hand — comes in through it. The frame is Microsoft's own, `Microsoft.Data.Analysis`, reached through MatPlotLibNet.DataFrame, the same door the indicators use. |
+| `RecordingBackend` | Works out gradients: it wraps any backend for one pass, writes down each operation as it runs it, and works back from a loss to how much each number moved it. |
+| `DeepSharp.Pipelines` | The data half: say where the rows come from, see what each column's cells propose it holds, say what the columns are, which features are worked out, where the split falls, how gaps are filled, how the numbers are scaled — between minus one and one for a network — and what a model is asked to predict, then save all of it as a file and read it back unchanged. A profile names what should not be there. The decisions about the columns can be saved on their own and taken over by another pipeline. |
+| `DeepSharp.Pipelines.DataFrame` | One reader for the long tail: anything that can fill a `DataFrame` — a CSV, a database query, rows already in hand — comes in through it. The frame is Microsoft's own, `Microsoft.Data.Analysis`, reached through MatPlotLibNet.DataFrame, the same door the indicators use. A CSV comes through as the text the file writes, and a query with the kinds the database gives its columns. |
 | `DeepSharp.Pipelines.Indicators` | Indicators over a series, borrowed from the published MatPlotLibNet packages rather than written again. |
-| `DeepSharp.Verso.Notebooks` | The same pipeline written as a Verso notebook, one block per step, with the data, a profile and a heatmap at any block, and its columns chosen from the grid or a list and saved beside it. It runs in Verso's VS Code extension, in `verso serve`, in DeepSharp's own server and in an application of your own. |
+| `DeepSharp.Verso.Notebooks` | The same pipeline written as a Verso notebook, one block per step, with the data, a profile and a heatmap at any block, and its columns chosen from the grid or a list — which shows what each column's cells propose — and saved beside it; a box beside a profile's alert gives its answer. It runs in Verso's VS Code extension, in `verso serve`, in DeepSharp's own server and in an application of your own. |
 | `DeepSharp.Verso.Api` | An application of your own hosting the notebook: one open notebook for each file, however many views show it, with the notebook's parts registered by the package itself — so a program published as a single file has them too. Typing, running, a click on a block's controls and the toolbar's buttons take their turn one at a time, a run that never ends can be stopped, a file a button hands over goes to whoever pressed it, the properties panel comes back field by field, the layout, the theme and the title are changed as Verso's editors change them, the notebook opens and saves as Verso's browser editor does, every view is told what changed, version by version — what runs, whether anything is unsaved, what the kernels did, what the dashboard draws — a notebook no view shows closes by itself when nothing in it is unsaved, and the cells, and what they show, come back as plain values. |
 | `DeepSharp.Verso.Serve` | DeepSharp's own server: `deepsharp-serve`, a .NET tool, shows a notebook or a folder of them in your browser, on Verso's engine and built on `DeepSharp.Verso.Api`, with nothing else to install. It listens on this computer alone and answers only the address it prints; its page does what Verso's browser editor does — the blocks, the panels, the layouts and the themes, diagrams and formulas, the keys — over one connection for each tab and with nothing fetched from anywhere, and a file a button hands over arrives as a download. |
 
@@ -44,14 +47,14 @@ added.
 
 | | |
 |---|---|
-| [[Getting Started]] | Install it, add two tensors, and see the two ideas the rest is built on. |
+| [[Getting Started]] | Install it, add two tensors, work out a gradient, and see the two ideas the rest is built on. |
 | [[PDD]] | Pipeline-driven design — the idea this library is built around, and the mistake it removes. |
 | [[Pipeline]] | The verbs in the order you write them: readers, the order, features, the split, gaps, scales, evidence, what a model is asked to predict, the handover, the file, and the column decisions saved and taken over. |
 | [[Notebook]] | A pipeline written block by block in Verso, with the data, a profile and a heatmap at any block, and its columns chosen from the grid or a list. |
 | [[Architecture]] | The design decisions, and what was deliberately left out. |
 | [[Quality]] | What has to be true before anything is allowed in. |
 | [[Security]] | What counts as a vulnerability here, and how to report one. |
-| [[Roadmap]] | Gradients, layers, optimizers, the training loop, the charts — and later a trainer from ML.NET. |
+| [[Roadmap]] | The layers, losses and optimizers, the training loop, the charts — and later a trainer from ML.NET. |
 
 ## How this sits next to TorchSharp, TensorFlow.NET and ML.NET
 
