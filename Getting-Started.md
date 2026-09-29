@@ -46,6 +46,28 @@ var product = maths.Multiply(a, b);
 Console.WriteLine(sum);               // Tensor 2x2
 ```
 
+## Working out a gradient
+
+A network learns by knowing which way to move each of its numbers. Hand the pass a `RecordingBackend` instead of the
+plain one, work out a loss of one value, and ask which way each number moved it:
+
+```csharp
+var pass = new RecordingBackend(maths);
+
+var rows = Tensor.From(new Shape(2, 2), [0.80f, -0.57f, 0.79f, -0.67f]);
+var weights = Tensor.From(new Shape(2, 1), [0.1f, -0.2f]);
+var bias = Tensor.From(new Shape(1), [0f]);
+var wanted = Tensor.From(new Shape(2, 1), [0f, 0.01f]);
+
+var misses = pass.Subtract(pass.AddRow(pass.MatMul(rows, weights), bias), wanted);
+var loss = pass.Mean(pass.Multiply(misses, misses));
+
+var gradients = pass.GradientsOf(loss, [weights, bias]);
+Console.WriteLine(gradients[weights]); // Tensor 2x1: how much each weight moves the loss
+```
+
+The recording is made for one pass and dropped after it; nothing else holds it.
+
 ## Two ideas the rest is built on
 
 **A wrong size is caught where you write it.** `new Shape(2, 3)` means two rows of three. Add a `2x3` to a
