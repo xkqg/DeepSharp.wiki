@@ -419,9 +419,16 @@ report cannot shrink to whatever happened to look good. Both kinds are measured 
 on shape what it is shown.
 
 A **profile** gives, per column, the rows, the gaps, the values that are not numbers and the distinct values,
-and for numbers the smallest, the largest, the mean and the median. For each thing it finds it names the step
-that answers it: a gap with `fill.missing`, a value that is not a number with `fill.nan`, a column that never
-changes with `drop.columns`, words with an encoder. It also counts the rows that are there more than once.
+and for numbers the smallest, the largest, the mean and the median. For each thing it finds it says the columns
+it is about and how it is answered: a gap among numbers with `fill.missing`, among words with the encoder, which
+makes a gap no category and marks it, and among true and false or moments with `drop.gaps`; a value that is not a
+number with `fill.nan`; words with an encoder. It names what should not be there, too, each answered by leaving the
+column out: a column that never changes; one that goes with the answer value for value, handing a model the answer
+— `alive` beside `survived`, with every value and how many training rows hold it; one that says again what a column
+before it says — `class` beside `pclass`; and one whose values are each a row's own, words no two rows share or a
+running number. A number far from every other, held by more than one row and written as files write that nothing is
+known — the twelve training fares of 0 — is answered by saying so in the schema, with `missing`. An extreme raises
+nothing: clipping or refusing one is a step you declare. It also counts the rows that are there more than once.
 
 A **correlation** says which training rows it may be drawn from — those with a number in every column named —
 how many that is, and the rule that left the others out, because a correlation over the rows that happened to

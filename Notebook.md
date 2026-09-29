@@ -148,9 +148,10 @@ Two blocks are about the data itself, and both are measured on the rows the spli
 
 - an **`evidence.profile`** block gives, per column, the rows, the gaps, the values that are not numbers, the
   distinct values and, for numbers, the smallest, the largest, the mean and the middle. For each thing it finds
-  it names the step that answers it — a gap with `fill.missing`, a value that is not a number with `fill.nan`,
-  a column that never changes with `drop.columns`, words with an encoder — and it counts the rows that are
-  there more than once;
+  it says how it is answered — a gap with a step the column's kind takes, a value that is not a number with
+  `fill.nan`, words with an encoder, a column that never changes, hands a model the answer, says again what
+  another says or only names its row by leaving it out, and a value that is how the file writes that nothing is
+  known by saying so in the schema — and it counts the rows that are there more than once;
 - an **`evidence.correlation`** block draws a heatmap of the columns it names against each other, over the
   training rows that hold a number in every one of them, and says how many rows that is. With the answer in it,
   a column that gives the answer away — the Titanic set carries `alive`, which is `survived` in words — lights up
