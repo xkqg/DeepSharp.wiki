@@ -118,6 +118,11 @@ refused. A column with a format still reads the round-trip form a database or a 
 in. Nothing is guessed: a reading that tried every form it knew read `7.25` as the twenty-fifth of July of the
 year it ran in, and `02/03/2015` as the third of February whoever wrote the file.
 
+Any column can say which of its values stands for a gap: `missing`, `0` for a fare nobody wrote down —
+`.Column("fare", ColumnKind.Number, missing: "0")`, or `"missing": "0"` on the column in the file. Every cell that holds
+it is read as a gap, so `fill.missing` counts and marks it. It is compared as the column's kind reads it, so `0` and
+`0.0` are one value, or as it is written when it is not of that kind, so a column of numbers can say that `?` is a gap.
+
 A schema does not have to be typed from nothing. `ProposedKinds()`, on the chain before `.Declare(...)`, reads every
 cell of every row and proposes what each column holds, with how many cells hold a value, how many are gaps and how
 many different values there are:
