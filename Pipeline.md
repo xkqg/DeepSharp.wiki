@@ -374,15 +374,19 @@ Each kind learns something different, which is why the kind is declared and what
 | `Scale.Robust` | median and the middle half of the data | median and quartiles |
 | `Scale.Quantile` | rank, then spread evenly | the shape of the distribution |
 | `Scale.Power` | reshape towards a bell curve | one parameter per column |
+| `Scale.MidRange` | into -1..1, the middle of the training range at nothing | the smallest and largest value |
 
 **Standard and min-max are both pulled around by a single extreme value**, so one spike can squeeze everything
 else into a sliver of the range. On prices and volumes that is the normal case, which is what `Robust` and
-`Quantile` are for.
+`Quantile` are for. `MidRange` lands the training rows between minus one and one, which is where a network takes
+its features — scikit-learn's `MinMaxScaler` with a feature range of minus one to one.
 
 Two choices are made here rather than discovered later:
 
 - **Outside the learned range**, while the model is running: `OutOfRange.Pass` lets the value through,
-  `OutOfRange.Clip` holds it at the edge, `OutOfRange.Refuse` says the data has moved.
+  `OutOfRange.Clip` holds it at the edge, `OutOfRange.Refuse` says the data has moved. A pair the scale cannot
+  honour is refused where it is written: `Standard`, `Robust` and `Power` land in no range and only pass, and
+  `Quantile` holds at the edge or refuses, but cannot let a value through.
 - **The answer.** Normalise what you predict and the way back is part of the saved pipeline:
   `prepared.BackToOriginal(prediction)` puts a prediction back in the units it was read in, walking every step
   that touched the answer backwards — and on through the column an answer was made from. The run checks that the
