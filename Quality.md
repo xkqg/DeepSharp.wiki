@@ -70,6 +70,13 @@ dotnet pack DeepSharp.slnx -c Release -o nupkgs
 bash tools/serve/check.sh nupkgs
 ```
 
+## A tag is the whole release
+
+Pushing a tag makes the release on GitHub, with the changelog's section for that version as its notes, and starts the
+publish: every suite on both runtimes, on the tagged commit, the server started from its package, and every package
+pushed to NuGet — or none. A tag that names another version than the one the build declares is refused before anything
+is packed, because a package on NuGet cannot be taken back.
+
 ## Scanning for problems nobody typed
 
 CodeQL reads the code on every change and once a week — the C#, and the script of the page `deepsharp-serve` draws — looking for both security holes and sloppiness — a
