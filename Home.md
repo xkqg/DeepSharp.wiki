@@ -7,8 +7,8 @@ Build and train neural networks in C#. Stack the layers and let the library trai
 pass yourself — either way you get the same model, trained by the same loop and saved to the same file.
 
 DeepSharp is the C# layer over the engines that already exist. The arithmetic runs on whichever one suits
-the job — .NET's own vector maths out of the box, libtorch through TorchSharp when the work gets bigger —
-and swapping between them does not change a line of your model.
+the job — .NET's own vector maths out of the box, and libtorch through TorchSharp when the work gets bigger, the next
+row of the [[Roadmap]] — and swapping between them does not change a line of your model.
 
 What DeepSharp adds is everything around the engine: getting your data in, the layers, the training loop,
 the checkpoints, and the pictures. An engine gives you fast arithmetic; it does not give you a way to
@@ -21,11 +21,12 @@ is meant for ML.NET's trainers too — see how this sits next to ML.NET, below.
 
 The first release was the tensors, the second the data half, and the third made the data half strict, let a model be
 asked for more than one answer and gave it a notebook to look at the data in and choose its columns — in Verso, in an
-application of your own, or in your browser from DeepSharp's own server. This one works out gradients automatically,
-has the data propose what each column holds as it is read and a profile name what should not be there, and hands a
-network its features between minus one and one. What is here works and is tested; the rest is on the [[Roadmap]],
-and the [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) records what each release actually
-added.
+application of your own, or in your browser from DeepSharp's own server. This one learns: layers, losses, optimizers
+and a training loop; a network described in Keras's words or written as code, trained on the rows a pipeline prepares,
+measured by the pipeline's report, drawn, and kept with the pipeline as one file. Beneath it, gradients worked out
+automatically, and data that proposes what each column holds as it is read, with a profile that names what should not
+be there. What is here works and is tested; the rest is on the [[Roadmap]], and the
+[changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) records what each release actually added.
 
 | | What it does |
 |---|---|
@@ -34,6 +35,9 @@ added.
 | `ITensorBackend` | Which engine does the arithmetic, with the operations a network and its way back need. Your model is written against this, not against an engine. |
 | `CpuBackend` | The engine that needs no installing: the processor's vector instructions, through .NET's own maths. |
 | `RecordingBackend` | Works out gradients: it wraps any backend for one pass, writes down each operation as it runs it, and works back from a loss to how much each number moved it. |
+| Layers and networks | Dense, the activations, dropout, the normalisations and convolution; a network written as code, or described in Keras's words and lowered onto the same thing; losses, optimizers and learning-rate schedules; the training loop, with early stopping and checkpoints; and a network written down as the kinds it is made of and the numbers it learned. |
+| `DeepSharp.Learners.Networks` | Where a network meets a pipeline: trained on its training rows, judged by its validation rows, measured by its report, and kept with it as one file that refuses any other fit of it. What it predicts for rows served later comes back in the answer's own units. |
+| `DeepSharp.Charts` | The charts, as SVG, drawn with MatPlotLibNet from what the loop and the measures already keep: the loss curve, the learning rate, confusion matrices, predicted against actual, the residuals, the measures as bars, and a correlation. |
 | `DeepSharp.Pipelines` | The data half: say where the rows come from, see what each column's cells propose it holds, say what the columns are, which features are worked out, where the split falls, how gaps are filled, how the numbers are scaled — between minus one and one for a network — and what a model is asked to predict, then save all of it as a file and read it back unchanged. A profile names what should not be there. The decisions about the columns can be saved on their own and taken over by another pipeline. |
 | `DeepSharp.Pipelines.DataFrame` | One reader for the long tail: anything that can fill a `DataFrame` — a CSV, a database query, rows already in hand — comes in through it. The frame is Microsoft's own, `Microsoft.Data.Analysis`, reached through MatPlotLibNet.DataFrame, the same door the indicators use. A CSV comes through as the text the file writes, and a query with the kinds the database gives its columns. |
 | `DeepSharp.Pipelines.Indicators` | Indicators over a series, borrowed from the published MatPlotLibNet packages rather than written again. |
@@ -47,14 +51,15 @@ added.
 
 | | |
 |---|---|
-| [[Getting Started]] | Install it, add two tensors, work out a gradient, and see the two ideas the rest is built on. |
+| [[Getting Started]] | Install it, add two tensors, work out a gradient, prepare a real file and train a network on it. |
 | [[PDD]] | Pipeline-driven design — the idea this library is built around, and the mistake it removes. |
-| [[Pipeline]] | The verbs in the order you write them: readers, the order, features, the split, gaps, scales, evidence, what a model is asked to predict, the handover, the file, and the column decisions saved and taken over. |
+| [[Pipeline]] | The verbs in the order you write them: readers, the order, features, the split, gaps, scales, evidence, what a model is asked to predict, the report, the handover, the file, and the column decisions saved and taken over. |
+| [[Networks]] | The layers, losses, optimizers and the loop; a network in Keras's words or as code; trained behind a pipeline, measured, drawn and kept as one file. |
 | [[Notebook]] | A pipeline written block by block in Verso, with the data, a profile and a heatmap at any block, and its columns chosen from the grid or a list. |
 | [[Architecture]] | The design decisions, and what was deliberately left out. |
 | [[Quality]] | What has to be true before anything is allowed in. |
 | [[Security]] | What counts as a vulnerability here, and how to report one. |
-| [[Roadmap]] | The layers, losses and optimizers, the training loop, the charts — and later a trainer from ML.NET. |
+| [[Roadmap]] | A backend on libtorch, reading weights trained elsewhere — and later a trainer from ML.NET. |
 
 ## How this sits next to TorchSharp, TensorFlow.NET and ML.NET
 
@@ -69,8 +74,8 @@ ML.NET is something else: Microsoft's own machine-learning library for .NET, wit
 data — trees, linear models and more — and a data pipeline of its own, which is fitted on whatever rows it is
 handed, so keeping the rows a model is measured on out of that fit is left to you. DeepSharp does not replace
 it. Its pipeline makes that mistake impossible and hands the prepared rows over in one form for every learner,
-and a trainer from ML.NET is one of the learners that handover is made for; plugging a learner in is design, not
-yet built — [[Pipeline]] says how it is meant to work, and ML.NET's trainers are on the [[Roadmap]]. The data
+and a trainer from ML.NET is one of the learners that handover is made for. The first learner behind it is a network
+— [[Networks]] — and ML.NET's trainers are on the [[Roadmap]]. The data
 frame DeepSharp reads through is Microsoft's too: `Microsoft.Data.Analysis`, from the same family.
 
 The small print on that choice: the default backend needs nothing installed and travels inside your

@@ -53,6 +53,15 @@ while it runs.
 If a branch is hard to reach with a test, that is usually the code telling you it should not be there.
 Delete it rather than write a test that pretends to cover it.
 
+## Numbers are checked against the libraries people trust
+
+A network that trains is no evidence that it trains right, so the arithmetic is held to the libraries whose numbers
+people already believe. Every layer's forward pass and its gradients, every loss and every optimizer step are matched
+against PyTorch on the same rows; early stopping against Keras's own rule; every measure a report takes against
+scikit-learn, to a millionth of a millionth; and the random draws against NumPy's Philox. Every gradient rule is also
+checked by nudging its inputs a little either way and watching the loss. A run resumed from a checkpoint is held to the
+run that never stopped, bit for bit, and a network through Keras's words to the same network written as code.
+
 ## The server is started from its package
 
 What a person runs is the package, not the build every suite ran, and a package can lack what the build had while
@@ -97,6 +106,8 @@ a decision a test holds, not an update to take.
   on the type it works with; a shared idea belongs in an interface.
 - Returning several values means a small named type, not a tuple. A tuple loses its names everywhere it
   matters: in autocomplete, in error messages, in the documentation.
+- A method or a constructor takes four parameters at most. A fifth says some of them belong together, in a small named
+  type of their own.
 - Nothing helps itself to a shared object. What something needs is handed to it.
 
 ## The version, and the writing

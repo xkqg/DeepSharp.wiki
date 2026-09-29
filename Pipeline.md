@@ -5,9 +5,9 @@ file, proposing what each column holds, declaring its columns, putting the rows 
 indicators, dividing the rows three ways, filling gaps, encoding categories, seven scales, the evidence a run produces, what a model is
 asked to predict — one column, the shares of a whole, labels, or an answer read from later rows — and the handover
 to whatever learns — each learning step fitted on the training rows alone and replayed unchanged everywhere
-after, with what it learned written into the file beside the declaration. What is still design is the part
-after the handover: the measures of a trained model, and the learners themselves. Those sections say so where
-they begin.
+after, with what it learned written into the file beside the declaration — and the report of what a trained model is
+measured by. The first learner, a network, is built too, and [[Networks]] has it; a trainer from ML.NET is still
+design, and its section says so where it begins.
 
 Why it is built this way at all is [[PDD]]. The same pipeline written block by block, with the data under any
 block, is the [[Notebook]]. And the reference of every verb exactly as a file holds it —
@@ -437,8 +437,8 @@ nothing: clipping or refusing one is a step you declare. It also counts the rows
 
 A **correlation** says which training rows it may be drawn from — those with a number in every column named —
 how many that is, and the rule that left the others out, because a correlation over the rows that happened to
-be complete is a different number from one over all of them. Whatever draws it works the correlation out: the
-[[Notebook]] draws a heatmap.
+be complete is a different number from one over all of them. Whatever draws it works the correlation out:
+`DeepSharp.Charts` draws it as a heatmap, `correlation.Heatmap()`, and the [[Notebook]] with it.
 
 What they produce is in `PreparedData.Evidence`, by the step's place, and never in the pipeline's file: evidence
 is output, not the pipeline. A replay produces none.
@@ -507,6 +507,9 @@ warm-up rows too. `Served(rows)` hands the result over the way `Batch` does, wit
 the question — and with which of the handed-in rows each served row is, and its key, so a prediction finds its
 way back.
 
+A batch also says which part it was handed over from, `Part`, and which row each is, by its key, `Keys`, so what a
+model predicts for it is measured against the rows it was made for.
+
 **The way back, in your own units.** `BackToOriginal(predictions, part)` puts the predictions for a part back,
 and `BackToOriginal(predictions, served, rows)` the predictions for served rows: each row is found again by where
 it was handed in and checked by its key, so rows handed in again in another order are refused rather than
@@ -558,6 +561,10 @@ declarations alone, and run a trained model in a service that never knew the bui
 entry carries a key made from its own step and every step above it, so a fit is never used under steps that
 changed after it was learned. The split writes an entry of its own: how many rows went to each part, and a
 digest of the rows it divided.
+
+A pipeline can also stand inside a larger file, as the value of one of its keys — a trained network and the pipeline
+it was trained behind are one file — and `PreparedData.FromJson(text, StepCatalog.BuiltIn(), "pipeline")` reads it
+there, exactly as its own file is read, every fault at its line in the larger file.
 
 **A file is read with a catalog** — the list of verbs the reader knows. `StepCatalog.BuiltIn()` knows this
 package's own; add `.WithIndicators()` for a file that holds indicators. A step nobody registered is refused
@@ -644,23 +651,54 @@ var prepared = Pdd.Create()
     .Run();
 ```
 
-## What the run must prove about a model — design, not yet built
+## What the run must prove about a model
 
+```csharp
+using DeepSharp.Pipelines;
+
+var prices = Pdd.Create()
+    .ReadCsv("apple.csv")
+    .Declare(schema => schema.Timestamp("Date").Number("AAPL.Close", "AAPL.Volume"))
+    .OrderBy("Date")
+    .SplitByTime("Date", train: 0.70, validation: 0.15, gap: 5)
+    .Ahead("AAPL.Close", 5, AheadAs.Return)
+    .Drop("Date")
+    .Report(report => report
+        .Measure(Metric.Rmse, Metric.Mae, Metric.R2)
+        .On(Part.Train, Part.Validation, Part.Test)
+        .As(Shown.Numbers, Shown.Drawn))
+    .Build()
+    .Run();
 ```
-.Report(r => r.Measure(Metric.Rmse, Metric.Mae, Metric.R2)
-              .On(Part.Train, Part.Validation, Part.Test)
-              .As(Show.Grid | Show.Chart))
-```
 
-The profile and the correlation are the evidence about the data, and they run today. The measures of a trained
-model join them when there is a model: named before the numbers exist, on the three parts side by side — a low
-error on training beside a high one on test is overfitting, seen rather than deduced.
+The profile and the correlation are evidence about the data; the report is evidence about a model, named before the
+numbers exist, on the three parts side by side — a low error on training beside a high one on test is overfitting, seen
+rather than deduced. In a file it is `evidence.report`, new in its third version, with `metrics`, `parts` and `shown`.
+There is one at most, below the output whose answers it measures, and a pipeline that names no answer or never divides
+its rows has nothing to measure. It measures the training, validation and test rows, and no others. A measure that
+counts classes — accuracy, precision, recall, the confusion matrix — is refused where it is written against shares of a
+whole or a return, which are amounts; against a column of answers it is checked when it is measured, and a row that is
+neither nought nor one is refused, named as it was read.
 
-## Choosing what learns — design, not yet built
+The run acts on nothing for it: the measures are taken once a model has predicted. `prices.Measure(predictions)` takes
+what a model predicted for each part it names — for the rows `Batch(part)` handed over, in their order — and gives the
+measures, each in the answer's own units, since the predictions and the answers both come back through the way back:
+in normalised units every error is small and every model looks excellent. Here a predicted return is measured as the
+price it comes back as. Beside each measure stands what predicting, for every row, the average of the training rows'
+answers would score, so no number stands alone; and each is scikit-learn's. Predictions for other rows, or for the
+right rows in another order, are refused: each would be measured against another row's answer, and nothing in the
+numbers would say so. A network trained behind the pipeline is measured by its report without being asked — see
+[[Networks]] — and what is measured is output, never written into the pipeline's file. `DeepSharp.Charts` draws it:
+the measures as bars beside the average, each confusion matrix as a heatmap of counts, what was predicted against what
+was there, and what was left over.
+
+## Choosing what learns
 
 Everything up to here is the same whatever is going to learn from the result, so this is where the pipeline
 stops. What learns is your choice — a network built here, a trainer from an established .NET machine-learning
-library such as ML.NET, Microsoft's own, or one you wrote — and they all plug in at the same handover.
+library such as ML.NET, Microsoft's own, or one you wrote — and they all plug in at the same handover. The network is
+built: it takes `Batch(part, Needs.OneScale)`, every feature between minus one and one, and [[Networks]] has it. A
+trainer from ML.NET is design, not yet built.
 
 That is what makes a comparison mean anything. Two learners measured on the same prepared data with the same
 declared measures can be put beside each other; two learners each fed by their own preparation cannot. The same

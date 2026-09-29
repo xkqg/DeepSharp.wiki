@@ -160,7 +160,12 @@ Two blocks are about the data itself, and both are measured on the rows the spli
 - an **`evidence.correlation`** block draws a heatmap of the columns it names against each other, over the
   training rows that hold a number in every one of them, and says how many rows that is. With the answer in it,
   a column that gives the answer away — the Titanic set carries `alive`, which is `survived` in words — lights up
-  at once. It is drawn by [MatPlotLibNet](https://github.com/xkqg/MatPlotLibNet).
+  at once. It is drawn by `DeepSharp.Charts`, with [MatPlotLibNet](https://github.com/xkqg/MatPlotLibNet), which
+  draws every chart DeepSharp has.
+
+An **`evidence.report`** block names what a trained model will be held to — which measures, on which parts, shown
+how — below the output. It measures nothing in the notebook, which trains nothing: a network trained behind the
+pipeline the notebook exports is measured by it. [[Networks]] shows how.
 
 ## C# cells
 

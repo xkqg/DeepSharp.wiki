@@ -37,7 +37,9 @@ notebook carries that runs as the page, is a vulnerability.
 **A file that takes over the process when it is read.** Loading a model, a checkpoint or a dataset must
 never be able to run code. A deserializer that instantiates arbitrary types, a reader that trusts a length
 field, a path inside an archive that escapes the directory it is unpacked into — each of those turns "open
-this model someone sent me" into "run this program someone sent me".
+this model someone sent me" into "run this program someone sent me". A network's file names the kinds it is made of,
+and only a kind registered with the catalog that reads it is ever made — never a type looked up by its name — so a
+file that names anything else is refused, not obeyed.
 
 **An operation that reads or writes outside its own buffer.** Shapes are checked where they are handed over
 for exactly this reason: a wrong shape is a refusal at the point it is written, never a stray read of

@@ -5,9 +5,11 @@
 ```
 dotnet add package DeepSharp
 dotnet add package DeepSharp.Pipelines
+dotnet add package DeepSharp.Learners.Networks
 ```
 
-The data half lives in `DeepSharp.Pipelines`, with `DeepSharp.Pipelines.DataFrame` for reading through
+A network trained behind a pipeline lives in `DeepSharp.Learners.Networks`, and its charts in `DeepSharp.Charts`. The
+data half lives in `DeepSharp.Pipelines`, with `DeepSharp.Pipelines.DataFrame` for reading through
 Microsoft's DataFrame and `DeepSharp.Pipelines.Indicators` for indicators over a series — add the ones you use.
 To write a pipeline as a notebook, install `DeepSharp.Verso.Notebooks` from Verso's Extensions panel; it runs in
 Verso's VS Code extension, in `verso serve` and in an application of your own, through `DeepSharp.Verso.Api`: see
@@ -110,6 +112,50 @@ says why, and [[Pipeline]] has every verb.
 Not sure what a column holds? `Pdd.Create().ReadCsv("titanic.csv").ProposedKinds()` reads every cell and proposes a
 kind for each column — `alive` true or false, `embarked` a category, `age` a number — to write the schema from. It
 is a proposal and nothing more: the schema is still yours to write.
+
+## Training a network on it
+
+A network takes every feature between minus one and one, so the scales say so, and the pipeline declares what the
+network will be held to before anything learns:
+
+```csharp
+using DeepSharp.Charts;
+using DeepSharp.Learners.Networks;
+using DeepSharp.Networks;
+using DeepSharp.Pipelines;
+
+var prepared = Pdd.Create()
+    .ReadCsv("titanic.csv")
+    .Declare(schema => schema.Integer("survived", "sibsp", "parch").Category("pclass", "sex").Optional("age", ColumnKind.Number).Number("fare"))
+    .SplitStratified("survived", train: 0.70, validation: 0.15)
+    .FillMissing("age", With.Median)
+    .EncodeCategories()
+    .Normalise("age", Scale.MidRange)
+    .Normalise("fare", Scale.MidRange)
+    .Normalise("sibsp", Scale.MidRange)
+    .Normalise("parch", Scale.MidRange)
+    .Target("survived")
+    .Report(report => report.Measure(Metric.Accuracy, Metric.ConfusionMatrix).On(Part.Validation, Part.Test).As(Shown.Numbers))
+    .Build()
+    .Run();
+
+var trained = new Sequential().Dense(16).Relu().Dense(1)       // the widths come from the rows
+    .Compile(new Adam(0.01), new BinaryCrossEntropy())
+    .Fit(prepared, new FitOptions(seed: 20260929) { Epochs = 100, EarlyStopping = new EarlyStopping { Patience = 10, RestoreBest = true } });
+
+var chance = trained.Predict(new InMemoryRowSource(
+    ["pclass", "sex", "age", "sibsp", "parch", "fare"], [["3", "male", "22", "1", "0", "7.25"]]));
+
+File.WriteAllText("titanic.network.json", trained.ToJson());    // the network and its pipeline, one file
+File.WriteAllText("titanic-loss.svg", trained.History!.LossCurve());
+```
+
+It learns from the training rows, is judged by the validation rows, and stops once they no longer improve; the test
+rows reach it only when the report measures it, each measure beside what predicting the training rows' average would
+score. `Predict` answers a passenger nobody trained on with the chance they survived, and the file reads back with
+`TrainedNetwork.FromJson(text, NetworkCatalog.BuiltIn(), StepCatalog.BuiltIn())` — beside the very pipeline fit it was
+trained behind, and no other. The same network written as code, a `LayerStack` of two dense layers and a rectifier,
+starts and trains the same, bit for bit. [[Networks]] has all of it.
 
 ## Running the tests
 

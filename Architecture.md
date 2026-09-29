@@ -17,8 +17,11 @@ mistake it removes.
 ## The shape of it
 
 ```
-Src/DeepSharp/Tensors/               Shape, Tensor, ITensorBackend, CpuBackend, RecordingBackend
-Src/DeepSharp.Pipelines/             the data half: the steps, the rules, the file, the one walk every run is
+Src/DeepSharp/Tensors/               Shape, Tensor, Window, ITensorBackend, CpuBackend, RecordingBackend
+Src/DeepSharp/Networks/              the layers, networks, losses, optimizers, the loop, a network's file
+Src/DeepSharp.Pipelines/             the data half: the steps, the rules, the file, the one walk every run is, the report
+Src/DeepSharp.Learners.Networks/     where a network meets a pipeline: trained behind it, serving, the one file
+Src/DeepSharp.Charts/                every chart, as SVG, drawn with MatPlotLibNet
 Src/DeepSharp.Pipelines.DataFrame/   a reader of Microsoft's DataFrame, through MatPlotLibNet.DataFrame
 Src/DeepSharp.Pipelines.Indicators/  indicators over a series, as verbs
 Src/DeepSharp.Verso.Notebooks/       a pipeline written as a notebook in Verso
@@ -127,8 +130,9 @@ a package can lack what the build had while every test, which runs the build, st
 
 The pipeline ends at the handover, and what learns plugs in there: a network built here, a trainer from ML.NET —
 Microsoft's machine-learning library — or something you wrote, all fed the same prepared rows, which is the only
-reason two of them can honestly be compared. That seam is design, not yet built; a trainer from ML.NET is on the
-[[Roadmap]].
+reason two of them can honestly be compared. The first learner is the network, in `DeepSharp.Learners.Networks`: the
+one package that references both the tensors and the pipeline, which reference neither it nor each other. A trainer
+from ML.NET is on the [[Roadmap]].
 
 A learner says what it needs of its features where they are handed to it. A network takes every feature between
 minus one and one, and the handover refuses, all at once, every feature the steps do not declare to land there —
@@ -167,6 +171,12 @@ Handing the same tensor to two layers is safe, and `Tensor.From` copies what it 
 a scratch buffer cannot rewrite a tensor they have already passed on. An in-place variant arrives when a
 measurement shows the copying costs something that matters — not before.
 
+Measured on one machine, a training step on one thread — thirty-two Titanic rows through a dense layer of 16 — took
+40 µs and allocated 53 KB; one of thirty-two 28-by-28 images through eight 3-by-3 filters took about 19 ms and
+allocated 13.7 MB, on .NET 10 and .NET 8 alike. The collector paused them for under half a per cent and between one and
+one and a half per cent of that time, so nothing is changed in place yet. [ARCHITECTURE.md](https://github.com/xkqg/DeepSharp/blob/main/ARCHITECTURE.md)
+has the full measurement.
+
 ## A shape has no meaningless default
 
 A struct can always be brought into existence without running a constructor: `default(Shape)`, an array of
@@ -188,11 +198,40 @@ double precision: added up in single precision, ten million tenths came to a mea
 
 A native engine can be added behind the same seam for work that outgrows a CPU. It never becomes required.
 
+## Every draw is counted, and none is kept
+
+What a layer starts at, the order an epoch takes its rows in and which values a dropout leaves out are all drawn from
+one source that keeps nothing but its seed: each draw is counted from the seed, what it is for, the epoch and the step —
+Philox, the generator NumPy ships. So a run resumed at an epoch draws what it would have drawn, and a layer added to a
+network moves no other layer's start.
+
+## A layer is code, and a network is layers
+
+A network is a layer that holds layers, written as code or as a stack, and every number it holds is a slot with a
+dotted path. A slot either learns, and an optimizer moves it, or is measured, and only a training pass moves it — so the
+validation rows never shape what a network keeps. A pass says whether it trains or evaluates, so no layer carries a
+mode. The layers, the losses and the optimizers start and work as PyTorch's do, and each was matched against PyTorch on
+the same rows; the loop and its early stopping are Keras's.
+
+## One model, two vocabularies
+
+Stack the layers in Keras's words, or write the forward pass as code: the words are read once and lowered onto the
+same stack of layers code would build, every width worked out from the rows, every start drawn by the layer's place —
+so both give the same network bit for bit, and the same file. A network described in words is built at its first fit,
+from the rows it learns from and the run's seed, so one recorded number reproduces the whole run.
+
+## A network and its pipeline are one file
+
+A network trained behind a pipeline is kept with it: the network's part names what it was trained on, down to the
+SHA-256 of the pipeline's own file as it was fitted, and the pipeline's file stands beside it. The same names are not
+the same fit, so a network is read only beside the very fit it was trained behind. Every fault in the file is named at
+once, at its line and column, and only kinds registered with the reader are made.
+
 ## Charts come from the loop, not from the caller
 
-When the training loop exists, the charts are drawn from the metrics it already keeps — the caller never
-assembles arrays to plot. The drawing is done by **MatPlotLibNet**, in a separate optional package, so a
-trainer on a headless machine carries no renderer.
+The charts are drawn from what the loop and the measures already keep — the caller never assembles arrays to plot.
+`DeepSharp.Charts` draws them as SVG with **MatPlotLibNet**, in a package of its own, so a trainer on a headless machine
+carries no renderer.
 
 ## Deliberately absent
 
@@ -205,3 +244,6 @@ trainer on a headless machine carries no renderer.
   does. Two representations of one network means two engines to keep in step, and they diverge on the first
   unusual model.
 - **A native dependency in the core package.** Optional, behind the seam, permanently.
+- **A random source the process shares.** Every draw is counted from a seed that is handed in.
+- **A class label from a prediction.** A network answers a chance or a share; where the line between classes lies is
+  for the use to say.

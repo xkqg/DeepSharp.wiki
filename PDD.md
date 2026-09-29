@@ -84,14 +84,16 @@ Declaring it has two effects that choosing afterwards does not. Every run produc
 runs are comparable without anybody remembering what was shown last time. And the report cannot quietly
 shrink to whatever happened to look good — the measures were named before the numbers existed.
 
-The evidence about the data itself runs today: a profile of the columns, which names what should not be there
-and how each is answered, and the rows a correlation between columns is drawn from — both measured on the
-training rows, so the rows a model will be measured on do not shape what it is shown. The measures of a trained
-model join them when there is a model.
+The evidence about the data itself runs: a profile of the columns, which names what should not be there and how each
+is answered, and the rows a correlation between columns is drawn from — both measured on the training rows, so the
+rows a model will be measured on do not shape what it is shown. So does the report of a trained model: its measures
+named in the declaration, taken once the model has predicted, each in the answer's own units and beside what predicting
+the training rows' average would score.
 
-The drawing itself is done by **MatPlotLibNet**, in a separate optional package, so a trainer on a machine
-with no screen carries no renderer — today the [[Notebook]] draws the correlation as a heatmap. What the
-pipeline holds is the declaration: these measures, on these splits, in this form.
+The drawing itself is done by **MatPlotLibNet**, in a package of its own, `DeepSharp.Charts`, so a trainer on a machine
+with no screen carries no renderer — the loss curve, predicted against actual, the residuals, a confusion matrix, the
+measures as bars — and the [[Notebook]] draws with it. What the pipeline holds is the declaration: these measures, on
+these splits, in this form.
 
 ## What it deliberately does not hold
 
@@ -105,8 +107,9 @@ The pipeline came before gradients and layers, because everything after it is wr
 because the leak it prevents is invisible once it has happened. Version 0.4.0 has the data half end to end,
 from reading a file — each column's kind proposed from its cells — to handing prepared numbers and the answers a
 model is asked for over, the same rules for every way of writing it, and a [[Notebook]] to see the data at any step
-and decide its columns. It also works out the gradients a network learns by; the network that learns from them is
-the work in progress, and the [[Roadmap]] says in which order.
+and decide its columns. And it has the network that learns from them: trained on the training rows alone, judged by the
+validation rows, measured by the report, and kept with its pipeline as one file, since a model without its pipeline
+cannot be used — see [[Networks]]. The [[Roadmap]] says what comes next.
 
 [[Pipeline]] is the other half of this page: the verbs themselves, in the order you write them, from reading
 a file to declaring what the run has to prove.
