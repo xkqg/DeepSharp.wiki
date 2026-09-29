@@ -28,8 +28,11 @@ beside themselves — a notebook saved over its own file, the columns a pipeline
 notebook a page asks for, under the bare name of a `.verso` file and never over a file that is there. The page loads
 nothing from anywhere else — the libraries it draws diagrams and formulas with are carried inside it — and a widget a
 notebook shows runs in a sandboxed frame of its own, which reaches nothing of the page: it can say how tall it is and
-hand the page a file to save, and no more. A request that gets past any of these, or a widget that reaches the page,
-its cookie or its socket, is a vulnerability.
+hand the page a file to save, and take its look from the page that made it, and no more. Opening a notebook is not
+running it: every piece of HTML the page places — what a cell shows, which a notebook file carries from the last time it
+ran; what a layout draws; a button's icon — passes DOMPurify, carried in the page as well, and what in it would run is
+taken out. A request that gets past any of these, a widget that reaches the page, its cookie or its socket, or HTML a
+notebook carries that runs as the page, is a vulnerability.
 
 **A file that takes over the process when it is read.** Loading a model, a checkpoint or a dataset must
 never be able to run code. A deserializer that instantiates arbitrary types, a reader that trusts a length

@@ -221,6 +221,8 @@ all — [[Security]] says what shuts it.
 
 Its page does what Verso's editor does. Each tab holds one connection to its notebook, as Verso's editor holds one,
 and everything the page draws with comes with it — Mermaid and KaTeX among it — so it fetches nothing from anywhere.
+Opening a notebook runs nothing of it: HTML a cell shows, which the notebook's file keeps from the last time it ran, is
+drawn with whatever in it would run taken out.
 It draws each block's card, the grid and the list as Verso's editor does, and sends a box or a select once, on its
 change. What a cell shows is drawn as that editor draws it: a failure with its name and where it happened, standard
 error labelled, JSON as a tree, CSV as a table, progress as a bar, Mermaid diagrams and the formulas in Markdown, and a

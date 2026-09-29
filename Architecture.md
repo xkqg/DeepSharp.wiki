@@ -114,7 +114,9 @@ and what the cell shows, as plain values.
 code as the person who started it, so the server is shut to everyone else — this computer alone, the token it
 printed, a name of this computer, and nothing served from its folder; [[Security]] has the detail. Its page is one
 file the tool carries, with no framework and nothing fetched from anywhere — the libraries Verso's editor fetches for
-diagrams and formulas are carried inside it — and it takes over what Verso's browser editor does with that editor as
+diagrams and formulas are carried inside it, and so is DOMPurify, which every piece of HTML the page places passes
+first, so what a notebook file carries is drawn and runs nothing, where Verso's editor places it as written — and it
+takes over what Verso's browser editor does with that editor as
 the reference, duty by duty: one socket for each tab, the panels, the layouts and the themes, the keys, what a cell
 shows and what the page says. It sends what a person does the way Verso's own router means to: a button on its click,
 a box or a select on its change, and nothing on a key. Before a package leaves a run of the
