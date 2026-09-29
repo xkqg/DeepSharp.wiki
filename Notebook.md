@@ -77,9 +77,10 @@ box saying whether it is a category. Ticking and unticking change the declaratio
 - **unticking** a column no step reads leaves it out in the schema, which keeps its kind; unticking one a step
   reads, or one a step makes, writes a `drop.columns` block below the last step that reads it and the step that
   makes it, or adds the column to one that stands there already;
-- **ticking** brings a column back as it was, and takes in a column the schema does not name as text, where the
-  source has it — which only the source's own header says, so a column ticked before anything read the source
-  shows the source first and takes nothing in;
+- **ticking** brings a column back as it was, and takes in a column the schema does not name as the list would —
+  as the saved file declares it, else as its cells propose, else as text — where the source has it, which only the
+  source's own header says, so a column ticked before anything read the source shows the source first and takes
+  nothing in;
 - **category** makes a column a category and remembers the kind it was; unticking it gives that kind back.
 
 A box whose change would break a rule is drawn but cannot be clicked: the answer cannot be left out, nor the last
@@ -99,7 +100,10 @@ to the output. Nothing runs to draw it: the rows are the source's as it reads th
 never showed is marked new.
 
 - **In.** The row's box is the grid's box: ticking takes the column in — with the kind the schema keeps for it, else
-  the kind the saved file gave it, else as text — and unticking leaves it out.
+  as the saved file declares it, else as its cells propose, else as text — and unticking leaves it out. Where the
+  cells decide, the row says so beside its kind: `category, proposed, 3 values` for `embarked`, a category offered
+  beside whole numbers such as `sibsp`, and the format moments written another way than ISO 8601 are read by, which
+  a tick takes in with them.
 - **Kind.** A select offers every kind the rules let the column take. Walking it with the keyboard sends every kind
   it passes; the list commits the one it ends on, as if that kind had been picked once from where the walk started,
   so a category walked away from and back to still remembers the kind it was.
@@ -151,7 +155,8 @@ Two blocks are about the data itself, and both are measured on the rows the spli
   it says how it is answered — a gap with a step the column's kind takes, a value that is not a number with
   `fill.nan`, words with an encoder, a column that never changes, hands a model the answer, says again what
   another says or only names its row by leaving it out, and a value that is how the file writes that nothing is
-  known by saying so in the schema — and it counts the rows that are there more than once;
+  known by saying so in the schema — and it counts the rows that are there more than once. An alert whose answer
+  changes the columns has a box beside it, **leave it out** or **say so**, which gives the answer when ticked;
 - an **`evidence.correlation`** block draws a heatmap of the columns it names against each other, over the
   training rows that hold a number in every one of them, and says how many rows that is. With the answer in it,
   a column that gives the answer away — the Titanic set carries `alive`, which is `survived` in words — lights up
