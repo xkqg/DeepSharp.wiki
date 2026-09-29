@@ -394,7 +394,8 @@ Two choices are made here rather than discovered later:
 
 `.ClipOutliers(column, Bounds.Iqr)` holds the extremes to bounds learned from the training rows — by quantile,
 by spread or by the middle half — and what happens beyond them is your choice: `Outlier.Clip`,
-`Outlier.Blank` or `Outlier.Refuse`.
+`Outlier.Blank` or `Outlier.Refuse`. A quantile bound at `0` is the smallest and largest value the training rows
+hold, so with `Outlier.Refuse` a later row beyond anything the fit saw stops the run and says how far out it was.
 
 `.NormaliseRow(Norm.L2, columns)` is a different animal: it works across a row rather than down a column and
 learns nothing, which is what you want when the direction of a row matters and its size does not. A column is
@@ -493,6 +494,12 @@ answers handed over separately — `Answers`, as many numbers a row as the outpu
 trainer from ML.NET or another .NET library, and something you wrote all take the same handover, which is the
 only reason two of them can honestly be compared. A column still holding words, a gap, a value that is not a finite number,
 and a row whose answers its kind of output refuses are refused there rather than passed on.
+
+A network takes every feature on one scale, and says so: `Batch(part, Needs.OneScale)`, or `Served(rows,
+Needs.OneScale)`, refuses every feature that is not declared to land between minus one and one — scaled with
+`MidRange`, `MinMax` or `MaxAbs`, a moment on a circle in any form, a category encoded one-hot, true or false, a row
+divided by its size, a mark where a gap was. It reads where each feature lands from the declaration rather than the
+rows, so a pipeline loaded from its file is held to the same answer as the one you fitted.
 
 `Replay(rows)` runs the same declaration over rows nobody had seen, with the numbers the training rows produced
 and nothing fitted again. It walks the steps exactly as the run did — it puts the rows in order and drops the
