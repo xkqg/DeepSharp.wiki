@@ -80,8 +80,8 @@ One verb per source, each an extension method living in the package that brings 
 | `.ReadCsv(path)` | `DeepSharp.Pipelines` | A comma-separated file. |
 | `.Read(rows, description)` | `DeepSharp.Pipelines` | Rows handed in: anything that can be turned into an `IRowSource`. The file records what they were, rather than pretending it can open them again. |
 | `.ReadDataFrame(frame)` | `DeepSharp.Pipelines.DataFrame` | A data frame you already hold: Microsoft's `DataFrame`, from `Microsoft.Data.Analysis`. |
-| `.ReadCsvFrame(path)` | `DeepSharp.Pipelines.DataFrame` | A CSV read through the frame's own reader. |
-| `.ReadDbAsync(reader)` | `DeepSharp.Pipelines.DataFrame` | The rows of a database query, through any ADO.NET provider. |
+| `.ReadCsvFrame(path)` | `DeepSharp.Pipelines.DataFrame` | A CSV read through the frame's own reader, every column as text, as the file writes it: the same rows `ReadCsv` reads. |
+| `.ReadDbAsync(reader)` | `DeepSharp.Pipelines.DataFrame` | The rows of a database query, through any ADO.NET provider, with what the database says each column holds. |
 
 Reading is a solved problem with a long tail — pandas exposes nineteen readers — and reproducing that tail is a
 library in itself. Anything else is one small `IRowSource` away.
@@ -117,6 +117,24 @@ in the file. Without one, its moments are read as ISO 8601 writes them — `2015
 refused. A column with a format still reads the round-trip form a database or a data frame hands its moments over
 in. Nothing is guessed: a reading that tried every form it knew read `7.25` as the twenty-fifth of July of the
 year it ran in, and `02/03/2015` as the third of February whoever wrote the file.
+
+A schema does not have to be typed from nothing. `ProposedKinds()`, on the chain before `.Declare(...)`, reads every
+cell of every row and proposes what each column holds, with how many cells hold a value, how many are gaps and how
+many different values there are:
+
+```csharp
+var proposal = Pdd.Create().ReadCsv("titanic.csv").ProposedKinds();
+
+proposal["embarked"].Kind;      // Category: three different words, each standing for many rows
+proposal["pclass"].Kind;        // Integer, with Category offered beside it: a class and a count look alike
+proposal["alive"].Kind;         // Boolean: yes and no
+```
+
+It is a value to write the schema from and nothing takes it in, so a pipeline never works its schema out again from
+whatever the file holds on the day it runs. Moments are proposed as ISO 8601 writes them, or with the one usual format
+that reads every cell; cells that read day first and month first alike are offered with both formats, for you to say
+which. A query read with `ReadDbAsync` says what its columns hold as the database types them, and that outranks what
+the cells look like: a code the database holds as words stays words.
 
 Everything below is checked against it. The columns are followed from the schema down, each step saying what
 it leaves behind, so a step that reads a column the schema left out, or one a step above took away, is refused
