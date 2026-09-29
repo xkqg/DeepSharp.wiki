@@ -108,17 +108,27 @@ A declared column can be left out without being forgotten: `"excluded": true` ke
 kind, while nothing reads it and the source is not asked for it, and a step that reads it is refused at that step
 as one "which the schema excludes". A category can say which kind it `was` before it became one, so it can go
 back. Both are written only where they say something, so a schema that uses neither is written as before. A file
-that uses either is for this version on: 0.2 would read an excluded column as one that takes part.
+that uses either is for 0.3 on: 0.2 would read an excluded column as one that takes part.
+
+A timestamp column can say the `format` its moments are written in, as .NET writes a date format:
+`.Column("when", ColumnKind.Timestamp, format: "dd/MM/yyyy")` in the chain, `"format": "dd/MM/yyyy"` on the column
+in the file. Without one, its moments are read as ISO 8601 writes them — `2015-02-18`, `2015-02-18 09:30`,
+`2015-02-18T09:30:15`, with a fraction of a second, a zone or an offset or without — and any other writing is
+refused. A column with a format still reads the round-trip form a database or a data frame hands its moments over
+in. Nothing is guessed: a reading that tried every form it knew read `7.25` as the twenty-fifth of July of the
+year it ran in, and `02/03/2015` as the third of February whoever wrote the file.
 
 Everything below is checked against it. The columns are followed from the schema down, each step saying what
 it leaves behind, so a step that reads a column the schema left out, or one a step above took away, is refused
 where it stands — not a whole run later, as a column nobody could find. When the file is opened, the declared
 columns are checked against the ones really there before the first step runs.
 
-Values are read the same way on every machine: numbers and dates under the invariant culture, true and false in
-the spellings files actually use — `True` and `False` included. A cell that cannot be read as its column's kind
-is refused with its row, its column and its value, and a number too large to hold, such as `1e999`, is refused
-rather than read as infinity.
+Values are read the same way on every machine: numbers under the invariant culture, moments as ISO 8601 or their
+column's format writes them, true and false in the spellings files actually use — `True` and `False` included. A
+cell that cannot be read as its column's kind is refused with its row, its column and its value, and a number too
+large to hold, such as `1e999`, is refused rather than read as infinity. Every column with such cells is named at
+once, at the schema's step: a column with a few is named cell by cell, one with more has its first three named and
+the rest counted.
 
 ## Putting the rows in order
 
@@ -485,7 +495,7 @@ A built pipeline is saved as one file with two halves, because they have two dif
 
 ```json
 {
-  "version": 2,
+  "version": 3,
   "declaration": [
     { "step": "read.csv", "path": "titanic.csv" },
     { "step": "declare", "remainder": "drop", "columns": [

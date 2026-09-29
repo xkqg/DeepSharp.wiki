@@ -25,7 +25,8 @@ A block is edited in either of two ways, and both write the same text:
   does not underline a fault as you type; the block names every fault, each at its line, when it runs.
 - **Field by field**, in Verso's properties panel. A column is picked from the columns that are really there at
   that block; a list of columns is a switch per column; a schema is a pick per column of the source — its kind,
-  or not taken — with a switch, for a column taken, for whether it may be absent. A column not taken stays in the
+  or not taken — with a switch, for a column taken, for whether it may be absent, and a field, for a timestamp taken,
+  for the format its moments are written in, left empty for ISO 8601. A column not taken stays in the
   schema with its kind, so taking it again brings it back as it was, and a step below that reads it says so at its
   own block. A number is typed with a full stop, whatever language the machine speaks, because a decimal comma
   would be read as something else in the file. The test share of a split is shown and never typed: it is whatever
@@ -130,7 +131,7 @@ the block. A notebook never saved has nowhere beside it, and saves none.
 **Take over the saved columns**, on the toolbar, brings such a file's decisions back into the blocks — into a
 notebook written again over next month's rows, say. It lists first and changes nothing: at the schema's block it
 shows every column whose decision would change, from how it stands to how it would stand — its kind, what a
-category was, whether the source may lack it — the output, the schema's order and what the schema does with the
+category was, how a timestamp's moments are written, whether the source may lack it — the output, the schema's order and what the schema does with the
 columns it does not name when they would change, every saved drop the blocks cannot make and why, and the
 source's columns the file never showed. A drop the blocks cannot make is never made: the saved file forgets it the
 next time it is written, and when the blocks already hold everything else, the list says so, names those drops, and
