@@ -78,7 +78,10 @@ file in the repository rather than a switch in a settings page, so you can see w
 turned off quietly.
 
 Dependabot watches the packages this repository depends on, weekly, and the build steps monthly. Something
-that was safe when it was pinned does not stay safe, and nobody spots that by reading build output.
+that was safe when it was pinned does not stay safe, and nobody spots that by reading build output. One package it
+leaves alone: the Verso abstractions the notebook package is compiled against. Verso refuses an extension compiled
+against a newer minor version than the one it runs, so that version decides the oldest Verso the notebook loads in —
+a decision a test holds, not an update to take.
 
 ## How things are named
 
