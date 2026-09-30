@@ -6,6 +6,7 @@
 dotnet add package DeepSharp
 dotnet add package DeepSharp.Pipelines
 dotnet add package DeepSharp.Learners.Networks
+dotnet add package DeepSharp.Charts
 ```
 
 A network trained behind a pipeline lives in `DeepSharp.Learners.Networks`, and its charts in `DeepSharp.Charts`. The
@@ -156,6 +157,21 @@ score. `Predict` answers a passenger nobody trained on with the chance they surv
 `TrainedNetwork.FromJson(text, NetworkCatalog.BuiltIn(), StepCatalog.BuiltIn())` — beside the very pipeline fit it was
 trained behind, and no other. The same network written as code, a `LayerStack` of two dense layers and a rectifier,
 starts and trains the same, bit for bit. [[Networks]] has all of it.
+
+## Running the samples
+
+Two programs in the repository run all of this on the published files in `Samples/data`:
+
+```
+dotnet run --project Samples/DeepSharp.Sample.Pipelines -c Release -f net10.0
+dotnet run --project Samples/DeepSharp.Sample.Networks -c Release -f net10.0
+```
+
+The first asks the passenger list what each of its columns holds before anything is declared, has a profile say what
+should not be there and how each is answered, and prepares the passengers and a price series, reaching its pipelines
+the way an application reaches a service. The second trains a network on each of three datasets, has each pipeline's
+report measure it, saves it as its one file, reads it back and serves a row, and writes its charts beside itself. A
+test runs each as it stands.
 
 ## Running the tests
 

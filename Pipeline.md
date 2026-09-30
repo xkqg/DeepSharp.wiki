@@ -433,7 +433,9 @@ column out: a column that never changes; one that goes with the answer value for
 before it says — `class` beside `pclass`; and one whose values are each a row's own, words no two rows share or a
 running number. A number far from every other, held by more than one row and written as files write that nothing is
 known — the twelve training fares of 0 — is answered by saying so in the schema, with `missing`. An extreme raises
-nothing: clipping or refusing one is a step you declare. It also counts the rows that are there more than once.
+nothing: clipping or refusing one is a step you declare. It also counts the rows that are there more than once. The
+pipelines sample in the repository shows it on the passenger list: what each column's cells propose, then a profile of
+every column the file holds, each finding with its answer.
 
 A **correlation** says which training rows it may be drawn from — those with a number in every column named —
 how many that is, and the rule that left the others out, because a correlation over the rows that happened to
