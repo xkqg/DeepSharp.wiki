@@ -244,13 +244,22 @@ are known, and written down rather than trusted:
 - **`verso convert`** writes Jupyter without asking any extension, next to the `.verso` file unless told otherwise.
 - **`verso serve`**, Verso's browser editor, asks no extension when it opens a file or saves one, so neither refusal
   holds there: a Jupyter file `verso convert` made opens in it with every block a raw cell, and saving it there writes
-  a `.verso` file of the same name — over the notebook it came from, whose blocks are then gone. Keep a converted copy
-  away from its notebook, or open it where the refusal is asked for.
+  a `.verso` file of the same name — over the notebook it came from, with its blocks as text. Press **Make blocks of
+  the steps** first, or after; see below.
 - **An install from the Extensions panel** is loaded only after a file of another format has been opened, so the
   refusal on the way in holds only for an install at the top of Verso's extensions folder.
 
 Tests pin the order Verso opens things in and read `verso serve`'s own code for what it asks when it opens and saves a
 file, so a Verso that changes either is noticed.
+
+**Make blocks of the steps**, on the toolbar, is the way back, in every editor the notebook runs in. It is on wherever
+a cell holds a step a format kept the text of — a raw cell or a code cell whose whole text is a step, or a fence of
+the block's language in a cell of text — and pressing it puts a block in each such step's place. The text around the
+fences stays text, in its place, and every other cell stays as it was; the blocks are written as any change to them
+is, and nothing runs. A Jupyter copy opened in `verso serve`, made blocks again and saved there, leaves a `.verso`
+file that holds every block of the notebook it came from, and runs. Verso has been asked to run the guard in its
+browser editor too ([#113](https://github.com/DataficationSDK/Verso/issues/113)) and to say so before a save writes
+over a file of the same name ([#114](https://github.com/DataficationSDK/Verso/issues/114)).
 
 ## Where it runs
 
@@ -314,7 +323,8 @@ whatever a notebook runs: a run under way is stopped as its Stop does. It carrie
 
 **Verso's VS Code extension and the browser editor.** Both are Verso's own editor, so everything on this page
 works alike in them but the guard on saving and opening, which the browser editor never asks — see
-[saving](#saving) — and in both the package is installed from the Extensions panel, loaded for a notebook that names it.
+[saving](#saving), and the button that makes blocks of the steps again there — and in both the package is installed
+from the Extensions panel, loaded for a notebook that names it.
 They do run on different versions of .NET: the VS Code extension on the newest one installed, the browser editor that
 `verso serve` opens on .NET 8 for as long as .NET 8 is there. The package carries a build for .NET 8 and one for
 .NET 10, and each editor loads the one for the runtime it is on, so there is nothing to set. The Extensions panel keeps
@@ -438,9 +448,9 @@ application that hosts Verso's engine without Api does for a block what the edit
 - **Draw again.** The scaffold's `OnCellOutputUpdated` names a block whose output changed, and a gesture that
   changed the blocks themselves — a box ticked in the grid or the list, a select that commits, or a take-over
   applied — comes back with `StateChanged` set.
-- **Offer the toolbar.** Run, Export and Take over the saved columns are toolbar actions, found with
-  `GetToolbarActions()`. They ask the application for the notebook's blocks, its variables, where it is saved,
-  and a way to hand over a file.
+- **Offer the toolbar.** Run, Export, Take over the saved columns and Make blocks of the steps are toolbar actions,
+  found with `GetToolbarActions()`. They ask the application for the notebook's blocks, its variables, where it is
+  saved, and a way to hand over a file.
 - **Save it.** Save through the serializer the engine holds for `.verso`, from `extensionHost.GetSerializers()`,
   or through `new VersoSerializer(extensionHost.GetCellTypes())`. Either knows that a block keeps what it shows out
   of the file; a `VersoSerializer` made without the cell types cannot tell a block from any other cell, and saves a
