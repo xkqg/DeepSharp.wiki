@@ -2,9 +2,12 @@
 
 A pipeline written as a notebook: `DeepSharp.Verso.Notebooks`, an extension for
 [Verso](https://www.versonotebooks.com/), the open-source notebook that runs in VS Code and in the browser.
-Install it from Verso's Extensions panel. It runs in Verso's VS Code extension, in the browser editor
-`verso serve` opens, in DeepSharp's own server, and inside an application of your own — see
-[where it runs](#where-it-runs).
+Install it from Verso's Extensions panel with the notebook open. Verso loads a package installed there for a notebook
+that names it among the extensions it needs, and installing it into the open notebook writes that notebook's name for
+it, so it is loaded there from then on; install it the same way into each notebook that does not name it yet, the
+sample `Samples/titanic.verso` among them. It runs in Verso's VS Code
+extension, in the browser editor `verso serve` opens, in DeepSharp's own server, and inside an application of your own
+— see [where it runs](#where-it-runs).
 
 A notebook is usually a script with a memory: change the second cell, run only the fifth, and the fifth now
 works on something the page no longer says — which is exactly the leak [[PDD]] exists to remove. This one is
@@ -17,6 +20,10 @@ Every block holds one step, written as the step's own JSON — exactly what a pi
 the blocks, in the order they stand, are the pipeline. A block added to a notebook starts empty, as Verso's editors
 add every cell; a new notebook made by DeepSharp's own server, or by an application through `DeepSharp.Verso.Api`,
 starts with one block, the step that reads a CSV file.
+
+The first block may read a comma-separated file, a Parquet file, a sheet of an Excel workbook or a JSON file:
+`read.csv`, `read.parquet`, `read.excel` or `read.json`, as a pipeline file names them. The notebook brings those readers
+with it, as it brings the indicators and the charts, in every place it runs; no host can add another.
 
 A block is edited in either of two ways, and both write the same text:
 
@@ -74,9 +81,10 @@ left them.
 Every column in the grid's header has a box saying whether it is in, and every column the schema takes a second
 box saying whether it is a category. Ticking and unticking change the declaration, never the data:
 
-- **unticking** a column no step reads leaves it out in the schema, which keeps its kind; unticking one a step
-  reads, or one a step makes, writes a `drop.columns` block below the last step that reads it and the step that
-  makes it, or adds the column to one that stands there already;
+- **unticking** a declared column no step names leaves it out in the schema, which keeps its kind — a category the
+  `encode.categories` block turns into columns of its own among them, `pclass` and `sex` in the sample, though only the
+  columns made of it reach the end; unticking one a step reads, or one a step makes, writes a `drop.columns` block
+  below the last step that reads it and the step that makes it, or adds the column to one that stands there already;
 - **ticking** brings a column back as it was, and takes in a column the schema does not name as the list would —
   as the saved file declares it, else as its cells propose, else as text — where the source has it, which only the
   source's own header says, so a column ticked before anything read the source shows the source first and takes
@@ -84,9 +92,10 @@ box saying whether it is a category. Ticking and unticking change the declaratio
 - **category** makes a column a category and remembers the kind it was; unticking it gives that kind back.
 
 A box whose change would break a rule is drawn but cannot be clicked: the answer cannot be left out, nor the last
-column a schema takes; a column a later step scales as a number cannot become a category; and a category that does
-not say what it was cannot be unticked. The notebook writes the block, runs it, and shows the grid again. A box sends
-the state it is in, so the same click twice does the same thing once. A change a rule refuses — sent from a grid
+column a schema takes, nor the last category `encode.categories` has to encode; a column a later step scales as a
+number cannot become a category; and a category that does not say what it was cannot be unticked. The notebook writes
+the block, runs it, and shows the grid again. A box sends the state it is in, so the same click twice does the same
+thing once. A change a rule refuses — sent from a grid
 drawn before the blocks changed, say — is not made: the block says which rule, above the data as it was. A grid
 that a change made stale is cleared rather than left showing what is no longer so. In a layout that cannot add or
 remove a block, such as a dashboard, the change is refused, and the block says to show the notebook in its
@@ -164,22 +173,31 @@ Two blocks are about the data itself, and both are measured on the rows the spli
   draws every chart DeepSharp has.
 
 An **`evidence.report`** block names what a trained model will be held to — which measures, on which parts, shown
-how — below the output. It measures nothing in the notebook, which trains nothing: a network trained behind the
-pipeline the notebook exports is measured by it. [[Networks]] shows how.
+how — below the output. The notebook trains nothing, so the block's measures come from the C# cell that trains a model
+and hands its predictions back, below; "Show the data here" at the block then measures them on the notebook's own run of
+its blocks and draws them under the grid, as the block says they are shown — the numbers, the charts or both. With
+nothing handed back, the block names its measures and says where they come from. Shown again or paged, it measures
+nothing again while the blocks, the file and the predictions stay as they were. [[Networks]] has the report itself.
 
 ## C# cells
 
 A C# cell in the same notebook reads what the blocks declare, as text, under `deepsharp.pipeline`, and the
-notebook's folder under `deepsharp.folder` — the folder a relative path in the pipeline is read from:
+notebook's folder under `deepsharp.folder` — the folder a relative path in the pipeline is read from. The cell reads it
+through a catalog that knows every verb a block can hold, so it brings the packages the notebook brings:
 
+<!-- a C# cell of a notebook -->
 ```csharp
 #r "nuget: DeepSharp.Pipelines.Indicators"
+#r "nuget: DeepSharp.Pipelines.Parquet"
+#r "nuget: DeepSharp.Pipelines.Excel"
+#r "nuget: DeepSharp.Pipelines.Json"
 using DeepSharp.Pipelines;
 
 if (Variables.TryGet<string>("deepsharp.pipeline", out var text))
 {
     var folder = Variables.TryGet<string>("deepsharp.folder", out var saved) ? SourceFolder.Of(saved) : SourceFolder.WorkingDirectory;
-    var declaration = PipelineDeclaration.FromJson(text, StepCatalog.BuiltIn().WithIndicators());
+    var catalog = StepCatalog.BuiltIn().WithIndicators().WithParquet().WithExcel().WithJson();
+    var declaration = PipelineDeclaration.FromJson(text, catalog);
     var prepared = new Pipeline(declaration, rows: null, folder).Run();
 }
 ```
@@ -193,17 +211,46 @@ another kind, or text typed into a block reaches the notebook at the next gestur
 nothing of those: a grid the blocks no longer make is cleared then, and the pipeline is taken back unless they still
 make it. An application that changes cells itself tells the notebook at once, and so does DeepSharp's own server.
 
+**The way back is text too.** The cell that trains a model hands back what the pipeline's report measured, under
+`deepsharp.predictions`, as `trained.Measures!.PredictionsToJson()` writes it — the fit the predictions were made behind,
+and for each part the report names the key of each row, what was predicted for it and what the model said it learned
+nothing about — with `Variables.Set("deepsharp.predictions", trained.Measures!.PredictionsToJson())`. Only what the model
+gave crosses: what it is measured against, and the way back to the answers' own units, are the notebook's own run's.
+Predictions are measured only beside the very fit they were made behind, so a hand-back from before a block was edited —
+a feature or the answer scaled another way, say — is refused at the report block, saying to run the cell that trains
+again; so are predictions for other rows, or of another output. Predictions from a learner that ran on a pipeline with
+steps left out for it are measured on a run of every step. A cell that ends with `trained.Measures!.Report()` shows the
+same report itself, and one that ends with `trained.History!.LossCurve()` the loss curve, as Verso shows the text of any
+picture.
+
+The sample notebook, `Samples/titanic.verso`, does all of it: its blocks declare the Titanic pipeline, its C# cell
+trains a network on what they hand over and hands the predictions back, and its report block then draws the measures.
+
 ## Saving
 
-A notebook of blocks is saved as a `.verso` file, the one format of Verso's that keeps a block a block. Saving
-one in any other is refused: Jupyter and Markdown keep a cell's text and lose what kind of cell it is — Jupyter
-brings a block back as code, Markdown as text — and `.dib` is one Verso reads and never writes. Opening a file of
-another format whose code cells read as steps is refused too.
+A notebook of blocks is saved as a `.verso` file, the one format of Verso's that keeps a block a block, and saving
+it there works in every place the package runs — Verso's VS Code extension among them, where 0.3.0 and 0.4.0 refused
+every such save, since Verso names its own format there by a second name the guard did not know. Saving one in any
+other format is refused, because Jupyter and Markdown keep a cell's text and lose what kind of cell it is — Verso's
+Jupyter writer brings a block back as a raw cell, and its Markdown writer as text in a Markdown cell with the block's
+text fenced in — and `.dib` is one Verso reads and never writes. The refusal works the other way too: a file of another
+format whose cells turn out to be steps, in either of those forms or as code cells, as a Jupyter file another program
+wrote holds them, is refused when it is opened, rather than opened with every block turned into text that runs nothing.
 
-Two ways around that are known, and written down rather than trusted: `verso convert` writes Jupyter without
-asking any extension, and an extension installed from Verso's Extensions panel is loaded only after a file of
-another format has been opened, so the refusal on the way in holds only for an extension at the top of Verso's
-extensions folder. A test pins the order Verso opens things in, so a Verso that changes it is noticed.
+Both refusals are the host's to ask for. Verso's VS Code extension asks every extension before it writes a file and
+after it reads one, and so do DeepSharp's own server and an application on `DeepSharp.Verso.Api`. Three ways around them
+are known, and written down rather than trusted:
+
+- **`verso convert`** writes Jupyter without asking any extension, next to the `.verso` file unless told otherwise.
+- **`verso serve`**, Verso's browser editor, asks no extension when it opens a file or saves one, so neither refusal
+  holds there: a Jupyter file `verso convert` made opens in it with every block a raw cell, and saving it there writes
+  a `.verso` file of the same name — over the notebook it came from, whose blocks are then gone. Keep a converted copy
+  away from its notebook, or open it where the refusal is asked for.
+- **An install from the Extensions panel** is loaded only after a file of another format has been opened, so the
+  refusal on the way in holds only for an install at the top of Verso's extensions folder.
+
+Tests pin the order Verso opens things in and read `verso serve`'s own code for what it asks when it opens and saves a
+file, so a Verso that changes either is noticed.
 
 ## Where it runs
 
@@ -216,10 +263,11 @@ Verso, not VS Code:
 
 ```
 dotnet tool install --global DeepSharp.Verso.Serve
-deepsharp-serve titanic.verso
+deepsharp-serve Samples/titanic.verso
 ```
 
-Run it beside a notebook, or in a folder of them to have them listed. It prints the address it serves and opens
+That opens the sample, run from the repository's folder. Run it beside a notebook, or in a folder of them to have them
+listed. It prints the address it serves and opens
 it; `--port` names the port, and `--no-browser` opens nothing, for a computer you reach from another. The notebook
 runs code as you, so the server listens on this computer alone and answers only the address it printed, token and
 all — [[Security]] says what shuts it.
@@ -265,10 +313,12 @@ whatever a notebook runs: a run under way is stopped as its Stop does. It carrie
 .NET 10, and keeps starting on the newer runtime once .NET 8 is gone.
 
 **Verso's VS Code extension and the browser editor.** Both are Verso's own editor, so everything on this page
-works alike in them, and in both the package is installed from the Extensions panel. They do run on different
-versions of .NET: the VS Code extension on the newest one installed, the browser editor that `verso serve` opens
-on .NET 8 for as long as .NET 8 is there. The package carries a build for .NET 8 and one for .NET 10, and each
-editor loads the one for the runtime it is on, so there is nothing to set.
+works alike in them but the guard on saving and opening, which the browser editor never asks — see
+[saving](#saving) — and in both the package is installed from the Extensions panel, loaded for a notebook that names it.
+They do run on different versions of .NET: the VS Code extension on the newest one installed, the browser editor that
+`verso serve` opens on .NET 8 for as long as .NET 8 is there. The package carries a build for .NET 8 and one for
+.NET 10, and each editor loads the one for the runtime it is on, so there is nothing to set. The Extensions panel keeps
+one install for each runtime, so the two find their own on one machine.
 
 **An application of your own.** Verso's engine is on NuGet as `Verso`, and
 [Verso's guide to embedding it](https://github.com/DataficationSDK/Verso/blob/main/docs/guides/embedding-the-engine.md)

@@ -35,10 +35,11 @@ and nobody notices until the day it is edited.
 ./tools/coverage/run.ps1 -Check
 ```
 
-It runs every suite it finds — there are four, because the notebook's tests, the host's and the server's run on
-Verso's own engine, which needs another version of the C# compiler than the rest — and judges each class on
-everything that reached it, pooling the suites' reports itself: the coverage tool's own merge of the same reports
-came out differently from one run to the next.
+It runs every suite it finds — there are five: the library's; the libtorch engine's, which carries libtorch, as the
+library's never does; and the notebook's, the host's and the server's, which run on Verso's own engine, which needs
+another version of the C# compiler than the rest — and judges each class on everything that reached it, pooling the
+suites' reports itself: the coverage tool's own merge of the same reports came out differently from one run to the
+next.
 Every suite runs on .NET 8 and on .NET 10, because the packages ship for both: the coverage is measured on
 .NET 10, and a test that fails on .NET 8 fails the check just the same. The page `deepsharp-serve` draws is tested in
 a real browser against the real server, a test for each promise it makes; its script is not counted in the coverage,
@@ -57,34 +58,68 @@ Delete it rather than write a test that pretends to cover it.
 
 A network that trains is no evidence that it trains right, so the arithmetic is held to the libraries whose numbers
 people already believe. Every layer's forward pass and its gradients, every loss and every optimizer step are matched
-against PyTorch on the same rows; early stopping against Keras's own rule; every measure a report takes against
-scikit-learn, to a millionth of a millionth; and the random draws against NumPy's Philox. Every gradient rule is also
-checked by nudging its inputs a little either way and watching the loss. A run resumed from a checkpoint is held to the
-run that never stopped, bit for bit, and a network through Keras's words to the same network written as code.
+against PyTorch on the same rows; early stopping against Keras's own rule; a window padded as 'same' and the
+normalisations in Keras's words against TensorFlow and Keras; every measure a report takes against scikit-learn, to a
+millionth of a millionth; and the random draws against NumPy's Philox. Every gradient rule is also checked by nudging
+its inputs a little either way and watching the loss. A run resumed from a checkpoint is held to the run that never
+stopped, bit for bit on the engine it was taken on, and a network through Keras's words to the same network written as
+code.
 
-## The server is started from its package
+Every engine is held to one contract, written once against what the library publishes and run on each: the light
+engine, an engine of the tests' own on memory allocated outside .NET, and libtorch on the processor and on a card —
+each total within three roundings of the size of its terms, per operation and per training step. A model read from
+another framework's file is held to what that framework answered for it: the Titanic network PyTorch trained, and the
+one Keras trained, answer the 135 test passengers within five roundings of the chances their own framework gave, from
+every file and graph they were saved as. The files and the scripts that made them are kept with the tests.
+
+## What a person installs is started from its package
 
 What a person runs is the package, not the build every suite ran, and a package can lack what the build had while
 every test still passes: a file left out, or the build for one runtime finding a library only on the other. So before
-a package leaves a run of the workflows, `deepsharp-serve` is installed from the one just made, the way a person
-installs it, and started in a folder of its own — its newest build, its build for .NET 8 on .NET 8, and that build on
-the newest runtime, where it goes once .NET 8 is removed. Each is asked what a browser would ask: its page, refused
-without its token and for a file beside the notebook, the folder's notebooks, and over a notebook's socket, as its page
-asks, the notebook, a run of its step, and a file beside it asked for as a notebook, which is refused. When the build
-for .NET 8 still carried two libraries of its own, a package missing one of them, which no suite can see because the
-suites run the build, failed here: it served no notebook on .NET 8.
+a package leaves a run of the workflows, three things are started from the packages just made, each in a folder of its
+own and with a package cache of its own:
+
+- **`deepsharp-serve`**, installed the way a person installs it — its newest build, its build for .NET 8 on .NET 8, and
+  that build on the newest runtime, where it goes once .NET 8 is removed. Each is asked what a browser would ask: its
+  page, refused without its token and for a file beside the notebook, the folder's notebooks, and over a notebook's
+  socket, as its page asks, the notebook, a run of its step, and a file beside it asked for as a notebook, which is
+  refused. When the build for .NET 8 still carried two libraries of its own, a package missing one of them, which no
+  suite can see because the suites run the build, failed here: it served no notebook on .NET 8.
+- **The notebook package, installed by Verso's own installer** and loaded by Verso's own loader, in a host that holds
+  nothing of DeepSharp, on .NET 8 as `verso serve` runs and on the newest runtime as Verso's VS Code extension runs.
+  The files Verso lays out must be the list the notebook's tests hold to what the build resolves; the sample notebook's
+  report block shows the data, its C# cell trains a network on DeepSharp's packages named by their NuGet ids and draws
+  the loss, the report block draws the measures handed back, everything the notebook refers to is found in the folder
+  Verso installed it to, and every method of DeepSharp's compiles against what is there.
+- **An application of the libtorch engine**, referencing its package and nothing of DeepSharp's source: brought no
+  libtorch, it is refused, naming every package that brings one; brought the processor's, it fits a step of the networks
+  sample's Titanic pipeline.
 
 ```
 dotnet pack DeepSharp.slnx -c Release -o nupkgs
 bash tools/serve/check.sh nupkgs
+bash tools/verso/check.sh nupkgs
+bash tools/torch/check.sh nupkgs
 ```
+
+And the pack itself checks each package's public surface against the one nuget.org already carries, so a change
+nobody meant to make to a published member fails the build instead of somebody's upgrade.
+
+## The code on these pages is compiled
+
+The README's example and the code on this wiki are what a person copies first, so tests hold them to the packages as
+built. The README's example is compiled and run over a file of the shape it names. Every C# block of the wiki is
+compiled, with the usings a console program has, and fails on a warning as the build does — an obsolete form included;
+and a block marked as a notebook's cell is run in Verso's own engine, after the blocks above it have handed their
+pipeline over. The wiki is cloned beside the repository, as `DeepSharp.wiki`, where those tests and the build machine
+read it.
 
 ## A tag is the whole release
 
 Pushing a tag makes the release on GitHub, with the changelog's section for that version as its notes, and starts the
-publish: every suite on both runtimes, on the tagged commit, the server started from its package, and every package
-pushed to NuGet — or none. A tag that names another version than the one the build declares is refused before anything
-is packed, because a package on NuGet cannot be taken back.
+publish: every suite on both runtimes, on the tagged commit, what a person installs started from its package, and every
+package pushed to NuGet — or none. A tag that names another version than the one the build declares is refused before
+anything is packed, because a package on NuGet cannot be taken back.
 
 ## Scanning for problems nobody typed
 

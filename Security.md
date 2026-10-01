@@ -11,8 +11,10 @@ You get an answer within a week, and credit in the release notes unless you woul
 
 DeepSharp runs inside your process, on data you supply, with no network of its own and no service behind it.
 The libraries and the notebook open no sockets, start no processes and read no files unless you name them — save
-one: a saved notebook keeps the columns it decided in a file beside itself, named after it, and reads that file
-back. That narrows what can go wrong to three things, and all three are worth reporting. The one exception is
+two: a saved notebook keeps the columns it decided in a file beside itself, named after it, and reads that file
+back; and an ONNX graph PyTorch's exporter wrote with its larger numbers in a file beside it has that file read from
+beside the graph's own, under the name the graph gives it — a name that leads outside the graph's folder is refused.
+That narrows what can go wrong to three things, and all three are worth reporting. The one exception is
 `deepsharp-serve`, DeepSharp's own server, which is a fourth.
 
 **A way past the server's boundary.** `deepsharp-serve` listens on a port and opens a browser, and the notebook it
@@ -40,6 +42,39 @@ field, a path inside an archive that escapes the directory it is unpacked into �
 this model someone sent me" into "run this program someone sent me". A network's file names the kinds it is made of,
 and only a kind registered with the catalog that reads it is ever made — never a type looked up by its name — so a
 file that names anything else is refused, not obeyed.
+
+The `.pt` file PyTorch's `torch.save` writes is the sharpest case, because the pickle inside it is a program: its
+instructions name functions and call them. So no pickle library reads it. `DeepSharp.Import.PyTorch` carries an
+interpreter of its own that carries out only the instructions PyTorch's own weights-only reader,
+`torch.load(weights_only=True)`, carries out, and that constructs nothing it does not name itself: an `OrderedDict`, a
+tensor rebuilt by `torch._utils._rebuild_tensor_v2` or `_rebuild_parameter`, and the storages of a kind of number. Every
+other name — `os.system`, `builtins.eval`, `subprocess.Popen`, a type of .NET's — is refused at the byte that names it,
+before anything is looked up, built or run, and nothing in the package finds a type or a member by a name; a test reads
+the package's own metadata to hold it to that. Of 49 files written wrongly or with hostile intent on purpose, each
+handed to PyTorch's own reader first, every one PyTorch refuses is refused here too.
+
+What a file can make a reader do is bounded by the file and by the network it is read into, never by what the file
+says of itself:
+
+- the records an archive holds together hold no more bytes than the file, each read to the length it says and checked
+  against the check the archive keeps of it — an archive of one megabyte inflating to a gigabyte is refused with 2 MB
+  taken, before a byte of it is inflated;
+- a tensor's numbers are gathered only for a slot that takes them, and a view that repeats its storage's numbers is
+  refused — a hundred views of a megabyte's storage for no slot cost 4.6 MB to refuse, where gathering them took
+  109 MB;
+- a dictionary is keyed by nothing deeper than a tuple of plain values, and its keys are hashed as no file can aim at —
+  eighty thousand keys chosen to share the runtime's own hash take a tenth of a second, where they took a minute and a
+  half;
+- a file is an archive only when it begins as one does, as PyTorch tells one, and a name the archive holds twice, in
+  either case of its letters, is refused rather than read as either;
+- a file longer than one array holds, 2,147,483,591 bytes, is refused by name, before a byte of it is read when its
+  stream can say its length.
+
+Every name any reader shows in a refusal — a tensor's, a layer's, a node's, a key's, a step's — is shown as words and
+nothing else: a line break, a control or format character, or one that turns text round is written as its escape, and a
+name past 200 characters is cut short with its length, so a file cannot write a line of its own into a log. A
+safetensors file is read by a port of safetensors' own reader, a Keras file by .NET's own zip and JSON readers and
+PureHDF, an ONNX graph by the messages ONNX's own format defines; [[Importing a model]] has what each refuses.
 
 **An operation that reads or writes outside its own buffer.** Shapes are checked where they are handed over
 for exactly this reason: a wrong shape is a refusal at the point it is written, never a stray read of

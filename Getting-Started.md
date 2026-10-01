@@ -10,16 +10,19 @@ dotnet add package DeepSharp.Charts
 ```
 
 A network trained behind a pipeline lives in `DeepSharp.Learners.Networks`, and its charts in `DeepSharp.Charts`. The
-data half lives in `DeepSharp.Pipelines`, with `DeepSharp.Pipelines.DataFrame` for reading through
-Microsoft's DataFrame and `DeepSharp.Pipelines.Indicators` for indicators over a series — add the ones you use.
+data half lives in `DeepSharp.Pipelines`, with `DeepSharp.Pipelines.Parquet`, `.Excel` and `.Json` for reading those
+files, `DeepSharp.Pipelines.DataFrame` for reading through Microsoft's DataFrame and `DeepSharp.Pipelines.Indicators`
+for indicators over a series — add the ones you use. `DeepSharp.Backends.TorchSharp` runs the arithmetic on libtorch —
+[[TorchSharp backend]] — and `DeepSharp.Import.PyTorch`, `.Keras` and `.Onnx` read a model trained elsewhere —
+[[Importing a model]].
 To write a pipeline as a notebook, install `DeepSharp.Verso.Notebooks` from Verso's Extensions panel; it runs in
 Verso's VS Code extension, in `verso serve` and in an application of your own, through `DeepSharp.Verso.Api`: see
 [[Notebook]]. Or let DeepSharp's own server show it in your browser, with nothing else to install — run it
-beside a notebook, or in a folder of them:
+beside a notebook, or in a folder of them; from the repository's folder, this opens the sample notebook:
 
 ```
 dotnet tool install --global DeepSharp.Verso.Serve
-deepsharp-serve titanic.verso
+deepsharp-serve Samples/titanic.verso
 ```
 
 Or build it all from source:
@@ -30,11 +33,12 @@ cd DeepSharp
 dotnet build DeepSharp.slnx -c Release
 ```
 
-It runs on .NET 8 and .NET 10, on Windows, Linux and macOS. The default engine needs nothing installed; a heavier one
-comes later as its own package, and choosing it is one line.
+It runs on .NET 8 and .NET 10, on Windows, Linux and macOS. The default engine needs nothing installed; libtorch, the
+heavier one, is a package of its own, and choosing it is one line.
 
 ## Adding two tensors
 
+<!-- example: tensors -->
 ```csharp
 using DeepSharp.Tensors;
 
@@ -54,6 +58,7 @@ Console.WriteLine(sum);               // Tensor 2x2
 A network learns by knowing which way to move each of its numbers. Hand the pass a `RecordingBackend` instead of the
 plain one, work out a loss of one value, and ask which way each number moved it:
 
+<!-- continues: tensors -->
 ```csharp
 var pass = new RecordingBackend(maths);
 
@@ -81,7 +86,8 @@ no sizes at all is a single number — that is what a loss is, and it behaves li
 never will be. You create a backend and pass it to what needs it. A shared one that anything could reach and
 replace is how two halves of a program end up disagreeing about where their work runs. It is also the whole
 point of the design: your model talks to a backend, so pointing it at libtorch instead of at the built-in
-engine is one line, and the model itself does not change.
+engine is one line — `new FitOptions(seed: 42) { Backend = TorchBackend.OnCpu() }` to train on it,
+`trained.Predict(rows, engine)` to serve on it — and the model itself does not change.
 
 ## A tensor never changes
 
@@ -116,8 +122,8 @@ is a proposal and nothing more: the schema is still yours to write.
 
 ## Training a network on it
 
-A network takes every feature between minus one and one, so the scales say so, and the pipeline declares what the
-network will be held to before anything learns:
+A network takes every feature declared to land between minus one and one, so the scales say so, and the pipeline
+declares what the network will be held to before anything learns:
 
 ```csharp
 using DeepSharp.Charts;
@@ -156,11 +162,13 @@ rows reach it only when the report measures it, each measure beside what predict
 score. `Predict` answers a passenger nobody trained on with the chance they survived, and the file reads back with
 `TrainedNetwork.FromJson(text, NetworkCatalog.BuiltIn(), StepCatalog.BuiltIn())` — beside the very pipeline fit it was
 trained behind, and no other. The same network written as code, a `LayerStack` of two dense layers and a rectifier,
-starts and trains the same, bit for bit. [[Networks]] has all of it.
+starts and trains the same, bit for bit. Handed `new FitOptions(seed: 20260929) { Backend = engine }`, the same run
+trains on that engine and takes the report's measures there, and `trained.Predict(rows, engine)` serves on it.
+[[Networks]] has all of it.
 
 ## Running the samples
 
-Two programs in the repository run all of this on the published files in `Samples/data`:
+Two programs and a notebook in the repository run all of this on the published files in `Samples/data`:
 
 ```
 dotnet run --project Samples/DeepSharp.Sample.Pipelines -c Release -f net10.0
@@ -170,23 +178,30 @@ dotnet run --project Samples/DeepSharp.Sample.Networks -c Release -f net10.0
 The first asks the passenger list what each of its columns holds before anything is declared, has a profile say what
 should not be there and how each is answered, and prepares the passengers and a price series, reaching its pipelines
 the way an application reaches a service. The second trains a network on each of three datasets, has each pipeline's
-report measure it, saves it as its one file, reads it back and serves a row, and writes its charts beside itself. A
+report measure it, saves it as its one file, reads it back and serves a row, and writes its charts beside itself. The
+notebook, `Samples/titanic.verso`, writes the Titanic pipeline block by block; its C# cell trains a network on what the
+blocks hand over, and its report block draws the measures — open it in Verso, or with `deepsharp-serve` as above. A
 test runs each as it stands.
 
 ## Running the tests
 
 A test project is a program you run, not a suite you point a tool at — so `dotnet test` is not how it works
-here. There are four, because the notebook's tests, the host's and the server's run on Verso's own engine, beside
-the library's.
+here. There are five: the library's; the libtorch engine's, which carries libtorch, as the library's never does; and
+the notebook's, the host's and the server's, which run on Verso's own engine.
 Each is built for .NET 8 and for .NET 10, so `-f` says which to run on; `-f net8.0` runs the same tests on .NET 8:
 
 ```
 dotnet run --project Tst/DeepSharp/DeepSharp.Tests.csproj -c Release -f net10.0
+dotnet run --project Tst/DeepSharp.Backends.TorchSharp/DeepSharp.Backends.TorchSharp.Tests.csproj -c Release -f net10.0
 dotnet run --project Tst/DeepSharp.Verso.Notebooks/DeepSharp.Verso.Notebooks.Tests.csproj -c Release -f net10.0
 dotnet run --project Tst/DeepSharp.Verso.Api/DeepSharp.Verso.Api.Tests.csproj -c Release -f net10.0
 dotnet run --project Tst/DeepSharp.Verso.Serve/DeepSharp.Verso.Serve.Tests.csproj -c Release -f net10.0
 dotnet run --project Tst/DeepSharp/DeepSharp.Tests.csproj -c Release -f net10.0 -- -class DeepSharp.Tests.Tensors.ShapeTests
 ```
+
+The library's suite compiles every C# block of this wiki against the packages as built, and the notebook's runs every
+block marked as a notebook's cell in Verso's own engine, so both need the wiki cloned beside the repository, as
+`DeepSharp.wiki`.
 
 To see how much of the library the tests actually reach — which is a check that fails, not a number to
 admire — see [[Quality]].

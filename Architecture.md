@@ -17,23 +17,46 @@ mistake it removes.
 ## The shape of it
 
 ```
-Src/DeepSharp/Tensors/               Shape, Tensor, Window, ITensorBackend, CpuBackend, RecordingBackend
-Src/DeepSharp/Networks/              the layers, networks, losses, optimizers, the loop, a network's file
-Src/DeepSharp.Pipelines/             the data half: the steps, the rules, the file, the one walk every run is, the report
-Src/DeepSharp.Learners.Networks/     where a network meets a pipeline: trained behind it, serving, the one file
-Src/DeepSharp.Charts/                every chart, as SVG, drawn with MatPlotLibNet
+Src/DeepSharp/Tensors/               Shape, Tensor and its TensorStorage, Window, ITensorBackend and what it refuses,
+                                     CpuBackend, RecordingBackend
+Src/DeepSharp/Networks/              the layers, networks, losses, optimizers, the loop, a network's file, and the load
+                                     every number trained elsewhere goes in through (IImporter, SlotEntry)
+Src/DeepSharp.Pipelines/             the data half: the steps, the rules, the file, the one walk every run is, a run for
+                                     each learner, the report
+Src/DeepSharp.Pipelines.Parquet/     a reader of Apache Parquet files, through Parquet.Net
+Src/DeepSharp.Pipelines.Excel/       a reader of Excel workbooks, through ExcelDataReader
+Src/DeepSharp.Pipelines.Json/        a reader of JSON files holding an array of records
 Src/DeepSharp.Pipelines.DataFrame/   a reader of Microsoft's DataFrame, through MatPlotLibNet.DataFrame
 Src/DeepSharp.Pipelines.Indicators/  indicators over a series, as verbs
+Src/DeepSharp.Learners.Networks/     where a network meets a pipeline: trained behind it, serving, the one file
+Src/DeepSharp.Backends.TorchSharp/   an engine on libtorch, through TorchSharp, on the processor or a graphics card
+Src/DeepSharp.Import.PyTorch/        a reader of a safetensors file and of what torch.save writes
+Src/DeepSharp.Import.Keras/          a reader of the .keras and .h5 files Keras saves, through PureHDF
+Src/DeepSharp.Import.Onnx/           a reader of ONNX graphs, through OnnxSharp
+Src/DeepSharp.Charts/                every chart, as SVG, drawn with MatPlotLibNet; the report, as HTML
 Src/DeepSharp.Verso.Notebooks/       a pipeline written as a notebook in Verso
 Src/DeepSharp.Verso.Api/             an application of your own that hosts the notebook
 Src/DeepSharp.Verso.Serve/           DeepSharp's own server, the notebook in a browser
-Samples/                             runnable programs and the published data they read
+Samples/                             runnable programs, a sample notebook, and the published data they read
+tools/                               the coverage check, and the checks that start what a person installs
 Tst/DeepSharp/                       the tests of the libraries
+Tst/DeepSharp.Import.TestParts/      importers those tests read files with, written as another reader's would be
+Tst/DeepSharp.Backends.TestParts/    engines those tests hand a network, written outside the library's internals
+Tst/DeepSharp.Backends.Contract/     what every engine is held to, written once against what the library publishes
+Tst/DeepSharp.Backends.TorchSharp/   the libtorch engine's tests: every engine contract, on the processor and a card
 Tst/DeepSharp.Verso.Notebooks/       the notebook's tests, run in the host an application of your own uses
 Tst/DeepSharp.Verso.Api/             the host's tests, run on Verso's own engine the way an application runs it
 Tst/DeepSharp.Verso.Serve/           the server's tests, run against the server started for real
 Tst/DeepSharp.Verso.Serve.TestParts/ parts the server's tests carry beside it, found as another's parts are found
 ```
+
+Every satellite package implements one seam, and the four are not interchangeable: `ITensorBackend`, where the
+arithmetic runs — the light engine and libtorch; `IRowSource`, where the rows come from — a file format, a database
+reader; a learner, what learns from prepared data — a network here, a trainer from ML.NET later; and `IImporter`, what
+a model trained elsewhere looks like here — a reader of one framework's files. A seam is only real when two
+implementations of it differ in kind, and each is held to that: a pure-managed engine beside a native one, rows from a
+file and from a database, an importer that reads numbers alone into a network it is handed beside one that builds the
+network its file describes.
 
 Two packages follow the notebook: `DeepSharp.Verso.Api`, with which an application of your own hosts it, and
 `DeepSharp.Verso.Serve`, DeepSharp's own server that shows it in a browser, built on Api. A folder is created the day
@@ -139,6 +162,15 @@ minus one and one, and the handover refuses, all at once, every feature the step
 read from the declaration rather than the rows, so a feature that happens to lie in range on these rows is not taken
 for one that always will, and a pipeline loaded from its file is held to the same answer.
 
+The same prepared data is not the same representation for every learner — a tree is indifferent to scale and harmed by
+a wide one-hot expansion — so a pipeline runs for the learner that learns from it. `RunFor(needs)` leaves out a step that
+only scales a feature for a learner indifferent to scale, and hands each category over as its place in the list the
+training rows held to one that takes categories itself. A step says which learners need it, and what stands in its
+place for the others, by `IMeetsANeed`, and only a step that learns can; a step stays whenever leaving it out would change
+more than what the learner does without. What is left out is decided from the declaration and the need alone, and
+written into the run's file as skipped, never dropped in silence, so the artefact still says what each learner was fed —
+the only reason two learners measured by one report can be compared.
+
 ## A tensor knows nothing about arithmetic
 
 `Tensor` is a shape and the values that fill it. Everything done to one is done by an `ITensorBackend`.
@@ -151,6 +183,38 @@ can reach and replace, and then two halves of one program can disagree about whe
 So the backend is handed to what needs it, and the model stays independent of it. The seam exists from the
 first line rather than being retrofitted, because retrofitting means touching every operation written
 without it.
+
+## A tensor's values live where its engine keeps them
+
+`Tensor` stays one sealed type, and where its values live is its `TensorStorage`: this machine's memory for a tensor made
+here, or the storage of the engine that made it — memory outside .NET, a graphics card. An engine hands back what it
+makes as `Tensor.On(shape, storage)` and knows its own when it comes back. An engine's own tensor type in the signatures,
+or a tensor generic over its storage, would each have changed every member that takes a tensor — every network written
+as code among them — and a model would have had to name its engine. What the seam refuses is said once, in
+`TensorOperandExtensions`, and every engine asks it first, so each refuses what the light one refuses, in the same words.
+
+## Every engine is held to one contract, per operation and per step
+
+The tests of the seam, the layers, the losses, the optimizers, the loop and the network's file are written once, against
+what the library publishes, and run on every engine: the light one, an engine of the tests' own on memory allocated
+outside .NET whose totals are single precision, and libtorch on the processor and a card. A total lies within three
+roundings of the size of the terms it adds up, since two engines add the same terms in their own order; a value worked
+out value by value within PyTorch's own float tolerance. The promise is per step, not per run: two engines that round in
+another order drift apart over many steps, as any two float engines do — the networks sample's Titanic run ended with
+weights 0.08 apart on libtorch's processor build — which is why a checkpoint names the engine its run was on, and a run
+goes on from it on that engine alone.
+
+## The engine is a choice
+
+An engine gives you fast arithmetic; it does not give you a way to describe a network in C#, pour real data into it,
+drive a training loop, keep checkpoints or show what happened. So `CpuBackend` and `TorchBackend` stand side by side
+behind the seam, and the line that picks one is written where the arithmetic is asked for — `FitOptions.Backend` for a
+run, `trained.Predict(rows, engine)` for serving — and nothing keeps it: the network holds no engine and its file names
+none. libtorch is a dependency like any other, borrowed rather than written, and its package brings TorchSharp alone;
+the application brings libtorch, for the processor on its platform or for a card, since a package that brought it would
+bring every platform's to every application. Gradients are worked out by the same recording on every engine, libtorch
+included, rather than by libtorch's own history, which marks the tensors a network and its checkpoints share and
+switches a mode on for a thread. [[TorchSharp backend]] has what it is held to and when it is the faster.
 
 ## A gradient is worked out by a backend that records one pass
 
@@ -172,10 +236,10 @@ a scratch buffer cannot rewrite a tensor they have already passed on. An in-plac
 measurement shows the copying costs something that matters — not before.
 
 Measured on one machine, a training step on one thread — thirty-two Titanic rows through a dense layer of 16 — took
-40 µs and allocated 53 KB; one of thirty-two 28-by-28 images through eight 3-by-3 filters took about 19 ms and
-allocated 13.7 MB, on .NET 10 and .NET 8 alike. The collector paused them for under half a per cent and between one and
-one and a half per cent of that time, so nothing is changed in place yet. [ARCHITECTURE.md](https://github.com/xkqg/DeepSharp/blob/main/ARCHITECTURE.md)
-has the full measurement.
+19.5 µs and allocated 51 KB; one of thirty-two 28-by-28 images through eight 3-by-3 filters took 11.9 ms on .NET 10 and
+11.8 ms on .NET 8, and allocated 12.6 MB. The collector paused the first for less than half a per cent of its time and
+the second for between 0.7 and 1.4 per cent, so nothing is changed in place yet.
+[ARCHITECTURE.md](https://github.com/xkqg/DeepSharp/blob/main/ARCHITECTURE.md) has the full measurement.
 
 ## A shape has no meaningless default
 
@@ -190,13 +254,16 @@ memory corruption thousands of operations later, nowhere near the shape that cau
 ## The CPU backend uses .NET's own primitives
 
 `System.Numerics.Tensors` gives vectorised element-wise arithmetic with nothing native behind it. That is
-the promise: a model that travels inside an ordinary application. For comparison, the smallest native Torch
-runtime is 76 MB per platform, before any GPU build.
+the promise: a model that travels inside an ordinary application. For comparison, libtorch for the processor is
+56.9 MB to 128.2 MB to download for each platform, and 245 MB to 498 MB installed, before any build for a card.
 
 Those primitives hold no matrix product, so the light engine writes its own, and every total it adds up is kept in
 double precision: added up in single precision, ten million tenths came to a mean of 0.1087937.
 
-A native engine can be added behind the same seam for work that outgrows a CPU. It never becomes required.
+At a small network's size it is the faster engine: a Titanic training step took 38.8 µs on it and 336 µs on libtorch,
+which spends longer handing each small operation over than the operation takes. Work that outgrows it — a convolution's
+step took 12.1 ms on it and 3.5 on libtorch on one thread — goes to libtorch behind the same seam, which never becomes
+required.
 
 ## Every draw is counted, and none is kept
 
@@ -225,7 +292,39 @@ from the rows it learns from and the run's seed, so one recorded number reproduc
 A network trained behind a pipeline is kept with it: the network's part names what it was trained on, down to the
 SHA-256 of the pipeline's own file as it was fitted, and the pipeline's file stands beside it. The same names are not
 the same fit, so a network is read only beside the very fit it was trained behind. Every fault in the file is named at
-once, at its line and column, and only kinds registered with the reader are made.
+once, at its line and column, and only kinds registered with the reader are made. A checkpoint adds what the run needs
+to go on, and what the run went under — the seed, the batch size, the early stopping and the engine — since each decides
+what the run does next, and a run handed others is refused, naming each difference.
+
+## Numbers trained elsewhere go in by path, under the same rule
+
+A model trained somewhere else reaches a network here through an importer, `IImporter`, which hands back what reading a
+network's own file does: the network, its slots holding the file's numbers, and its loss. An importer of numbers alone is
+handed the network they belong to; one of a file that describes the network builds it, in the same words a network
+described here is built in, so a graph beside the model is never kept. Either ends in `network.Load`, which holds the
+numbers to the network as PyTorch's `load_state_dict` does with `strict=True` — every slot once, each of its shape, every
+value finite, all of them or none — and a network's own file goes through the same load, so both refuse in the same
+words. Layouts are what each layer or node declares, never what the numbers look like: a square matrix turned round is
+as square as one that is not. [[Importing a model]] has each reader.
+
+## A pickle is a program, so it is read as PyTorch reads weights
+
+The file `torch.save` writes holds a pickle, and a pickle is a program whose instructions name functions and call them.
+The protection PyTorch itself settled on is not a library but an interpreter of its own, `torch.load(weights_only=True)`,
+and the one part of reading this format that cannot be borrowed is the refusal, so DeepSharp does the same: an
+interpreter that carries out only PyTorch's own instructions and builds only what a state dictionary is made of,
+refusing every other name at the byte that names it. The pickle reader for .NET was measured first and set aside: it is
+taught names only in a dictionary every reader in the process shares, and it builds something for every name a file
+holds before anything could refuse it. What a file can make the reader do is bounded by the file and by the network —
+[[Security]] has the bounds.
+
+## What a file says is shown as words
+
+A refusal names what a file holds — a tensor's name, a record, a key — and whoever wrote the file chose those words. So
+every message that shows them shows them through one rule, `Quoted()`: a character that would break the message's line,
+hide what follows it or turn it round is written as its escape, and a long name is cut short with its length. The
+pipeline's package carries none of the deep-learning core, so it keeps the same rule as a copy of its own, and a test
+hands both copies every kind of text the rule treats apart and holds them to the same answer.
 
 ## Charts come from the loop, not from the caller
 

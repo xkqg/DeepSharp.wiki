@@ -4,10 +4,10 @@ This page is the vocabulary: every verb, in the order you write it. **All of it 
 file, proposing what each column holds, declaring its columns, putting the rows in order, working out features and
 indicators, dividing the rows three ways, filling gaps, encoding categories, seven scales, the evidence a run produces, what a model is
 asked to predict — one column, the shares of a whole, labels, or an answer read from later rows — and the handover
-to whatever learns — each learning step fitted on the training rows alone and replayed unchanged everywhere
-after, with what it learned written into the file beside the declaration — and the report of what a trained model is
-measured by. The first learner, a network, is built too, and [[Networks]] has it; a trainer from ML.NET is still
-design, and its section says so where it begins.
+to whatever learns, run for what that learner needs — each learning step fitted on the training rows alone and replayed
+unchanged everywhere after, with what it learned written into the file beside the declaration — and the report of what
+a trained model is measured by. The first learner, a network, is built too, and [[Networks]] has it; a trainer from
+ML.NET is still design, and its section says so where it begins.
 
 Why it is built this way at all is [[PDD]]. The same pipeline written block by block, with the data under any
 block, is the [[Notebook]]. And the reference of every verb exactly as a file holds it —
@@ -15,8 +15,8 @@ block, is the [[Notebook]]. And the reference of every verb exactly as a file ho
 cannot drift from them.
 
 The verbs live in `DeepSharp.Pipelines`, which is its own package: it knows nothing about tensors, and a
-service that only prepares data never carries an engine it does not call. The indicators and the data-frame
-reader are packages of their own too.
+service that only prepares data never carries an engine it does not call. The indicators, the readers of a Parquet
+file, an Excel workbook and a JSON file, and the data-frame reader are packages of their own too.
 
 ## The whole thing in one look
 
@@ -78,6 +78,9 @@ One verb per source, each an extension method living in the package that brings 
 | | | |
 |---|---|---|
 | `.ReadCsv(path)` | `DeepSharp.Pipelines` | A comma-separated file. |
+| `.ReadParquet(path)` | `DeepSharp.Pipelines.Parquet` | An Apache Parquet file, which says what each of its columns holds. |
+| `.ReadExcel(path)`, `.ReadExcel(path, sheet)` | `DeepSharp.Pipelines.Excel` | A sheet of an `.xlsx`, `.xls` or `.xlsb` workbook: the first, unless one is named. |
+| `.ReadJson(path)` | `DeepSharp.Pipelines.Json` | A JSON file holding an array of records, one object a row, as an API hands them back. |
 | `.Read(rows, description)` | `DeepSharp.Pipelines` | Rows handed in: anything that can be turned into an `IRowSource`. The file records what they were, rather than pretending it can open them again. |
 | `.ReadDataFrame(frame)` | `DeepSharp.Pipelines.DataFrame` | A data frame you already hold: Microsoft's `DataFrame`, from `Microsoft.Data.Analysis`. |
 | `.ReadCsvFrame(path)` | `DeepSharp.Pipelines.DataFrame` | A CSV read through the frame's own reader, every column as text, as the file writes it: the same rows `ReadCsv` reads. |
@@ -85,6 +88,29 @@ One verb per source, each an extension method living in the package that brings 
 
 Reading is a solved problem with a long tail — pandas exposes nineteen readers — and reproducing that tail is a
 library in itself. Anything else is one small `IRowSource` away.
+
+A reader of a file is a verb of the pipeline's file as well — `read.parquet`, `read.excel` and `read.json` beside
+`read.csv` — opened when the pipeline runs and read again whenever it is, so a pipeline file written with any of them
+replays. A catalog reads them once its package teaches it: `StepCatalog.BuiltIn().WithParquet().WithExcel().WithJson()`,
+and a file that names one a catalog was never taught is refused with the name of the package it needs.
+
+Every value reaches the pipeline as text, and a row is known by that text, so each reader hands a cell over as its file
+holds it. JSON is text, and a number keeps its spelling there: `22.0` stays `22.0`. A Parquet file and a workbook hold
+values rather than text, and hand them over by one rule the database reader shares: a number in its shortest exact form,
+a moment or a day as ISO 8601 writes it, true and false as `True` and `False`. So the Titanic passenger list, written in
+each format with the cells its comma-separated file holds, gives the same keys, the same split and the same batches in
+all four. Each format has a few rules of its own:
+
+- **A workbook** is read from its first sheet unless the pipeline names another — one it does not have is refused with
+  the names of those it has — and the sheet's first row names its columns. A cell is read as the sheet types it, never as
+  the text a culture shows it as, a date as a moment; an empty cell is empty text, as the same sheet saved as
+  comma-separated text holds it, and a formula's error is spelled as Excel spells it there. The library it reads with
+  asks .NET for a Windows code page before it opens any workbook, so the package offers .NET's own code pages, once for
+  the whole program, and every encoding the program had stays as it was.
+- **A JSON file** is an array of records: its columns are the keys in the order they first appear, a key a record leaves
+  out and a null are both gaps, and a value that is itself an object or a list is refused by name, with its record.
+- **A Parquet file** is read row group by row group in the order it holds them, and a column of lists, of groups of
+  fields or of raw bytes is refused by name rather than flattened by a guess.
 
 A relative path is read from the folder the pipeline sits in: the folder of the file it was read from, or of the
 notebook it was written in, and the working directory for a pipeline written in code. So a pipeline file moved
@@ -111,7 +137,8 @@ back. Both are written only where they say something, so a schema that uses neit
 that uses either is for 0.3 on: 0.2 would read an excluded column as one that takes part.
 
 A timestamp column can say the `format` its moments are written in, as .NET writes a date format:
-`.Column("when", ColumnKind.Timestamp, format: "dd/MM/yyyy")` in the chain, `"format": "dd/MM/yyyy"` on the column
+`.Column(new ColumnDeclaration("when", ColumnKind.Timestamp, Optional: false) { Format = "dd/MM/yyyy" })` in the chain,
+`"format": "dd/MM/yyyy"` on the column
 in the file. Without one, its moments are read as ISO 8601 writes them — `2015-02-18`, `2015-02-18 09:30`,
 `2015-02-18T09:30:15`, with a fraction of a second, a zone or an offset or without — and any other writing is
 refused. A column with a format still reads the round-trip form a database or a data frame hands its moments over
@@ -119,7 +146,8 @@ in. Nothing is guessed: a reading that tried every form it knew read `7.25` as t
 year it ran in, and `02/03/2015` as the third of February whoever wrote the file.
 
 Any column can say which of its values stands for a gap: `missing`, `0` for a fare nobody wrote down —
-`.Column("fare", ColumnKind.Number, missing: "0")`, or `"missing": "0"` on the column in the file. Every cell that holds
+`.Column(new ColumnDeclaration("fare", ColumnKind.Number, Optional: false) { Missing = "0" })`, or `"missing": "0"` on the
+column in the file. Every cell that holds
 it is read as a gap, so `fill.missing` counts and marks it. It is compared as the column's kind reads it, so `0` and
 `0.0` are one value, or as it is written when it is not of that kind, so a column of numbers can say that `?` is a gap.
 
@@ -128,18 +156,20 @@ cell of every row and proposes what each column holds, with how many cells hold 
 many different values there are:
 
 ```csharp
+using DeepSharp.Pipelines;
+
 var proposal = Pdd.Create().ReadCsv("titanic.csv").ProposedKinds();
 
-proposal["embarked"].Kind;      // Category: three different words, each standing for many rows
-proposal["pclass"].Kind;        // Integer, with Category offered beside it: a class and a count look alike
-proposal["alive"].Kind;         // Boolean: yes and no
+var embarked = proposal["embarked"].Kind;   // Category: three different words, each standing for many rows
+var pclass = proposal["pclass"].Kind;       // Integer, with Category offered beside it: a class and a count look alike
+var alive = proposal["alive"].Kind;         // Boolean: yes and no
 ```
 
 It is a value to write the schema from and nothing takes it in, so a pipeline never works its schema out again from
 whatever the file holds on the day it runs. Moments are proposed as ISO 8601 writes them, or with the one usual format
 that reads every cell; cells that read day first and month first alike are offered with both formats, for you to say
-which. A query read with `ReadDbAsync` says what its columns hold as the database types them, and that outranks what
-the cells look like: a code the database holds as words stays words.
+which. A query read with `ReadDbAsync` says what its columns hold as the database types them, and so does a Parquet
+file, and what either says outranks what the cells look like: a code the database holds as words stays words.
 
 Everything below is checked against it. The columns are followed from the schema down, each step saying what
 it leaves behind, so a step that reads a column the schema left out, or one a step above took away, is refused
@@ -162,7 +192,7 @@ var prices = Pdd.Create()
     .ReadCsv("apple.csv")
     .Declare(schema => schema.Timestamp("Date").Number("AAPL.High", "AAPL.Low", "AAPL.Close"))
     .OrderBy("Date")                                          // oldest first
-    .AddIndicator("rsi", Indicator.Rsi, ["AAPL.Close"], 14)
+    .Add(new AddIndicatorStep("rsi", Indicator.Rsi, ["AAPL.Close"], 14))
     .DropWarmUp()
     .SplitByTime("Date", train: 0.70, validation: 0.15)
     .Build()
@@ -191,7 +221,7 @@ learns nothing from the data as a whole, so features stand above the split.
 | `.TimeParts(column, TimePart.Month, …)` | The pieces people reason with — `Minute`, `Hour`, `DayOfWeek`, `DayOfMonth`, `Month`, `Quarter`, `Season`, `Year` — as categories. |
 | `.TimePartsAsNumbers(column, …)` | The same pieces as numbers, for the one where the order really is the point. |
 | `.Reshape(column, Maths.Log)` | `Log`, `Log1P`, `Reciprocal`, `Sqrt`, `Square`, `ArcSin`, `Abs`, `Sign`. |
-| `.AddIndicator(name, Indicator.Rsi, columns, period)` | An indicator, from `DeepSharp.Pipelines.Indicators`. |
+| `.Add(new AddIndicatorStep(name, Indicator.Rsi, columns, period))` | An indicator, from `DeepSharp.Pipelines.Indicators`. |
 
 **Cyclical values.** An hour of day is not a number between 0 and 23: 23:00 and 00:00 are neighbours, and a
 model given the plain number is told they are as far apart as possible. The angle is written as a sine and a
@@ -362,6 +392,13 @@ Which columns are categories is said where the data is declared — `Category("s
 and `.EncodeCategories()` then takes them all by name, as one step. A category that never became numbers is
 refused at the handover rather than dropped in silence.
 
+One-hot with `Unseen.Reserve`, the place kept for an unfamiliar category is a column named after the encoded one and
+`other`, and the column that marks a gap one named after it and `was_missing` — `sex_other`, `sex_was_missing`. A
+category the training rows hold under either name would take that column and lose its rows' category without a word, so
+such a fit is refused, naming `unseen: refuse` and `as: ordinal`, which write no such column. A gap is no category: it
+sets no column one-hot, and takes no place — minus one — when the categories are handed to a learner that takes them as
+they are, below.
+
 ## Normalising
 
 Each kind learns something different, which is why the kind is declared and what it learned is stored apart:
@@ -379,7 +416,9 @@ Each kind learns something different, which is why the kind is declared and what
 **Standard and min-max are both pulled around by a single extreme value**, so one spike can squeeze everything
 else into a sliver of the range. On prices and volumes that is the normal case, which is what `Robust` and
 `Quantile` are for. `MidRange` lands the training rows between minus one and one, which is where a network takes
-its features — scikit-learn's `MinMaxScaler` with a feature range of minus one to one.
+its features — scikit-learn's `MinMaxScaler` with a feature range of minus one to one. The training rows' own extremes
+land exactly on its ends, rather than a rounding past them: the training maximum of a published price series otherwise
+came back as 1.0000000000000004, and a scale that refuses what lies outside refused the very fit it came from.
 
 Two choices are made here rather than discovered later:
 
@@ -501,13 +540,21 @@ A network takes every feature on one scale, and says so: `Batch(part, Needs.OneS
 Needs.OneScale)`, refuses every feature that is not declared to land between minus one and one — scaled with
 `MidRange`, `MinMax` or `MaxAbs`, a moment on a circle in any form, a category encoded one-hot, true or false, a row
 divided by its size, a mark where a gap was. It reads where each feature lands from the declaration rather than the
-rows, so a pipeline loaded from its file is held to the same answer as the one you fitted.
+rows, so a pipeline loaded from its file is held to the same answer as the one you fitted. Declared to land there is
+what it is: the training rows land between minus one and one, and a row that arrives later and lies beyond what they
+held passes outside, unless its scale is declared to clip it or refuse it — on the Apple prices, four closes and one
+volume of the 152 days after the training rows do.
+
+A pipeline read from its file holds no rows — its file keeps what the steps learned, not the rows — so it has no part
+to hand over and nothing for the report to measure, and asked for either it says so, naming the run over the rows that
+has them, `new Pipeline(declaration, rows, folder).Run()`. A row served through it is answered as through any fit.
 
 `Replay(rows)` runs the same declaration over rows nobody had seen, with the numbers the training rows produced
 and nothing fitted again. It walks the steps exactly as the run did — it puts the rows in order and drops the
 warm-up rows too. `Served(rows)` hands the result over the way `Batch` does, without an answer — a served row is
 the question — and with which of the handed-in rows each served row is, and its key, so a prediction finds its
-way back.
+way back. A served row is keyed by what it carries, its answer too when it is handed in with one, and served alike
+either way; one that lacks a column the pipeline reads is refused, with the columns the rows were handed in with.
 
 A batch also says which part it was handed over from, `Part`, and which row each is, by its key, `Keys`, so what a
 model predicts for it is measured against the rows it was made for.
@@ -541,7 +588,7 @@ A built pipeline is saved as one file with two halves, because they have two dif
 
 ```json
 {
-  "version": 3,
+  "version": 4,
   "declaration": [
     { "step": "read.csv", "path": "titanic.csv" },
     { "step": "declare", "remainder": "drop", "columns": [
@@ -562,15 +609,18 @@ Keeping the halves apart is what lets you re-fit the same declaration on fresh d
 declarations alone, and run a trained model in a service that never knew the builder existed. Every fitted
 entry carries a key made from its own step and every step above it, so a fit is never used under steps that
 changed after it was learned. The split writes an entry of its own: how many rows went to each part, and a
-digest of the rows it divided.
+digest of the rows it divided. A run made for a learner that does without some steps writes a third block, `skipped`:
+each step it left out, by its verb and its prefix, so a replay leaves out the same steps. A run that leaves nothing out
+writes no such block.
 
 A pipeline can also stand inside a larger file, as the value of one of its keys — a trained network and the pipeline
 it was trained behind are one file — and `PreparedData.FromJson(text, StepCatalog.BuiltIn(), "pipeline")` reads it
 there, exactly as its own file is read, every fault at its line in the larger file.
 
 **A file is read with a catalog** — the list of verbs the reader knows. `StepCatalog.BuiltIn()` knows this
-package's own; add `.WithIndicators()` for a file that holds indicators. A step nobody registered is refused
-rather than skipped, and so is a key a step does not take.
+package's own; add `.WithIndicators()` for a file that holds indicators, and `.WithParquet()`, `.WithExcel()` or
+`.WithJson()` for one whose rows those readers read. A step nobody registered is refused rather than skipped, and so is
+a key a step does not take.
 
 **Everything wrong with a file is said at once**, each fault at its line and column:
 
@@ -586,7 +636,9 @@ reading, so they are two different messages.
 **The file names its version**, and every verb the version from which it means what it says now. A file from
 0.2 names none and is read as the first version: its declaration loads, except for the verbs whose meaning has
 changed since — the three splits and `drop.warmup` — which are refused by name rather than run the new way. A
-fitted half from 0.2 is refused: fit again. A file newer than the library is refused whole.
+fitted half from 0.2 is refused: fit again. A file newer than the library is refused whole. The fourth version came
+with `skipped`: a run that leaves nothing out writes nothing else new, so its fit is the fit the third wrote, and a file
+of an earlier version that names `skipped` is refused at that key.
 
 **The schema and the template come from the same description the chain is built from.** The JSON Schema of the
 file — [pipeline.schema.json](https://github.com/xkqg/DeepSharp/blob/main/pipeline.schema.json) — the template a
@@ -641,6 +693,8 @@ and the drops and the output where it names its answer, once the steps that read
 Each says what it decides before anything runs:
 
 ```csharp
+using DeepSharp.Pipelines;
+
 var saved = PipelinePreset.FromJson(File.ReadAllText("titanic.columns.json"), StepCatalog.BuiltIn());
 
 var prepared = Pdd.Create()
@@ -689,22 +743,82 @@ in normalised units every error is small and every model looks excellent. Here a
 price it comes back as. Beside each measure stands what predicting, for every row, the average of the training rows'
 answers would score, so no number stands alone; and each is scikit-learn's. Predictions for other rows, or for the
 right rows in another order, are refused: each would be measured against another row's answer, and nothing in the
-numbers would say so. A network trained behind the pipeline is measured by its report without being asked — see
-[[Networks]] — and what is measured is output, never written into the pipeline's file. `DeepSharp.Charts` draws it:
-the measures as bars beside the average, each confusion matrix as a heatmap of counts, what was predicted against what
-was there, and what was left over.
+numbers would say so. The report reads only the keys and the answers of the rows it measures, never their features. A
+network trained behind the pipeline is measured by its report without being asked — see [[Networks]] — and what is
+measured is output, never written into the pipeline's file. `DeepSharp.Charts` draws it: the measures as bars beside
+the average, each confusion matrix as a heatmap of counts, what was predicted against what was there, and what was left
+over; and `measures.Report()` renders the whole report as HTML, as it says the measures are shown.
+
+What was predicted can cross as text. `measures.PredictionsToJson()` writes the fit the predictions were made behind, and
+for each part the key of each row, what was predicted for it and what the model said it learned nothing about; and
+`prepared.MeasureAgain(text)` measures that text again, by the report, on another run of the same pipeline. It is held
+to the fit as a network's file is held to its pipeline: predictions made behind other steps or other learned numbers —
+a feature or the answer scaled another way, another split — are refused, as are those of another output, named by its
+answers, and of other rows, known by their keys. A notebook's report block draws a model a C# cell trained this way —
+[[Notebook]].
 
 ## Choosing what learns
 
 Everything up to here is the same whatever is going to learn from the result, so this is where the pipeline
 stops. What learns is your choice — a network built here, a trainer from an established .NET machine-learning
 library such as ML.NET, Microsoft's own, or one you wrote — and they all plug in at the same handover. The network is
-built: it takes `Batch(part, Needs.OneScale)`, every feature between minus one and one, and [[Networks]] has it. A
-trainer from ML.NET is design, not yet built.
+built: it takes `Batch(part, Needs.OneScale)`, every feature declared to land between minus one and one, and
+[[Networks]] has it. A trainer from ML.NET is design, not yet built; the seam it will stand on is built, below.
 
 That is what makes a comparison mean anything. Two learners measured on the same prepared data with the same
 declared measures can be put beside each other; two learners each fed by their own preparation cannot. The same
 data is not the same *representation* for everyone, though: a network wants everything numeric, expanded and on
-one scale, while a tree does not care about scale and is hurt by a wide one-hot column. So a learner will say
-what it needs, and the steps it does not need are skipped **by declaration and written down as skipped** —
-never dropped quietly, because the artefact has to keep saying what each run actually saw.
+one scale, while a tree does not care about scale and is hurt by a wide one-hot column. So a learner says what it
+needs, and the steps it does not need are skipped **by declaration and written down as skipped** — never dropped
+quietly, because the artefact has to keep saying what each run actually saw.
+
+`Needs` names four needs, one value each:
+
+| | |
+|---|---|
+| `Needs.Numbers` | Numbers only, each on the scale its steps declare: every step as declared, as a linear model takes it. |
+| `Needs.OneScale` | Every feature declared to land between minus one and one, as a network takes them. |
+| `Needs.NoScale` | Numbers of any size, as a tree takes them: a step that only scales a feature is left out. |
+| `Needs.Categories` | Each category as its place in the list the training rows held, with numbers of any size, as a boosted tree that splits on categories takes them. |
+
+```csharp
+using DeepSharp.Pipelines;
+
+var pipeline = Pdd.Create()
+    .ReadCsv("titanic.csv")
+    .Declare(schema => schema.Integer("survived", "sibsp", "parch").Category("pclass", "sex").Optional("age", ColumnKind.Number).Number("fare"))
+    .SplitStratified("survived", train: 0.70, validation: 0.15)
+    .FillMissing("age", With.Median)
+    .EncodeCategories()
+    .Normalise("age", Scale.MidRange)
+    .Normalise("fare", Scale.MidRange)
+    .Normalise("sibsp", Scale.MidRange)
+    .Normalise("parch", Scale.MidRange)
+    .Target("survived")
+    .Build();
+
+var forATree = pipeline.RunFor(Needs.Categories);
+var left = forATree.Skipped;                              // the places of encode.categories and the four normalise steps
+var train = forATree.Batch(Part.Train, Needs.Categories); // nine numbers a passenger, with their categories as places
+```
+
+`pipeline.RunFor(needs)` runs the declaration for that learner, and `Run()` takes every step, as it always did. A step
+that only scales a feature is left out for a learner indifferent to scale, and the encoder hands each category over as
+itself to a learner that takes categories: the place of each in the list the training rows held, the place after the
+last for one they never held, and minus one for a gap — the same list it learns for every learner. `Batch.Categories`
+and `ServedBatch.Categories` name each feature handed over as a place, with the categories the training rows held. A
+step an answer's way back runs through, a step whose column a step below reads, and a scale that refuses what it was not
+fitted on are always taken, whatever the learner needs: leaving them out would change more than what that learner does
+without. What is left out is decided from the declaration and the need alone, never from the rows; `Skipped` lists it,
+the file writes it under `skipped`, and a replay leaves out the same.
+
+On the Titanic pipeline above, a passenger is handed over as nine numbers for `Categories` — age 29, fare 8.4583, class
+as place 2 of 3, sex as place 1 of 2 — and as fourteen for the network. Both runs share the split, the filled age and
+the categories learned, so the report measures both learners on the same 623, 133 and 135 rows, and predictions handed
+back as text from either are measured again on a run of every step. A learner is handed only a run it can take: `Batch`
+and `Served` refuse a run that left out a step the learner needs, naming each, and a network is refused a run made for
+`NoScale` or `Categories`.
+
+A step of your own that some learners do without says so by `IMeetsANeed` — `NeededBy(needs)`, whether a learner of that
+need takes it as declared, and `Instead`, what a run for the others takes in its place, or nothing. Only a step that
+learns can: a source, a split, a drop, an order or an added column decides what the data says for every learner alike.

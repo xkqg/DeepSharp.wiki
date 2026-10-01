@@ -5,6 +5,8 @@
 - [[PDD]]
 - [[Pipeline]]
 - [[Networks]]
+- [[TorchSharp backend]]
+- [[Importing a model]]
 - [[Notebook]]
 - [[Architecture]]
 - [[Quality]]
