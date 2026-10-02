@@ -179,6 +179,19 @@ its blocks and draws them under the grid, as the block says they are shown — t
 nothing handed back, the block names its measures and says where they come from. Shown again or paged, it measures
 nothing again while the blocks, the file and the predictions stay as they were. [[Networks]] has the report itself.
 
+## The network the blocks name
+
+A block may name the network the notebook's pipeline trains: a `learn.network` block holds the step a pipeline file
+holds for it — the layers, what moves them, what judges them, when the run stops and the engine it runs on, with the
+seed, the epochs and the batch size of the run — and stands below the output, as the step does in any pipeline. The
+notebook's catalog knows the verb, the block's form draws a part's name and the settings that name takes, and typing a
+part offers the names there are. [[Pipeline]] has the step and [[Networks]] the words.
+
+The block trains nothing, since the step changes no column and runs nothing: it names the network, and a C# cell
+trains it, as a C# cell hands the report block its predictions. The sample notebook, `Samples/titanic.verso`, holds
+such a block between its output block and its report block, naming the network the passenger list trains, and its C#
+cell trains exactly that network with `Train()` rather than writing one of its own.
+
 ## C# cells
 
 A C# cell in the same notebook reads what the blocks declare, as text, under `deepsharp.pipeline`, and the
@@ -191,12 +204,14 @@ through a catalog that knows every verb a block can hold, so it brings the packa
 #r "nuget: DeepSharp.Pipelines.Parquet"
 #r "nuget: DeepSharp.Pipelines.Excel"
 #r "nuget: DeepSharp.Pipelines.Json"
+#r "nuget: DeepSharp.Learners.Networks"
+using DeepSharp.Learners.Networks;
 using DeepSharp.Pipelines;
 
 if (Variables.TryGet<string>("deepsharp.pipeline", out var text))
 {
     var folder = Variables.TryGet<string>("deepsharp.folder", out var saved) ? SourceFolder.Of(saved) : SourceFolder.WorkingDirectory;
-    var catalog = StepCatalog.BuiltIn().WithIndicators().WithParquet().WithExcel().WithJson();
+    var catalog = StepCatalog.BuiltIn().WithIndicators().WithParquet().WithExcel().WithJson().WithNetworks();
     var declaration = PipelineDeclaration.FromJson(text, catalog);
     var prepared = new Pipeline(declaration, rows: null, folder).Run();
 }
@@ -223,8 +238,10 @@ steps left out for it are measured on a run of every step. A cell that ends with
 same report itself, and one that ends with `trained.History!.LossCurve()` the loss curve, as Verso shows the text of any
 picture.
 
-The sample notebook, `Samples/titanic.verso`, does all of it: its blocks declare the Titanic pipeline, its C# cell
-trains a network on what they hand over and hands the predictions back, and its report block then draws the measures.
+The sample notebook, `Samples/titanic.verso`, does all of it: its blocks declare the Titanic pipeline and the network
+it trains, its C# cell trains that network on what they hand over and hands the predictions back, and its report block
+then draws the measures. Where the cell above runs the declaration with `.Run()`, the sample's does it with
+`.Train()`, which trains the network the declaration names.
 
 ## Saving
 

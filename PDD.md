@@ -104,14 +104,17 @@ the same way every time. Keep the recipe, not the leftovers.
 ## Where this is
 
 The pipeline came before gradients and layers, because everything after it is written in its terms — and
-because the leak it prevents is invisible once it has happened. Version 0.5.0 has the data half end to end,
+because the leak it prevents is invisible once it has happened. Version 0.6.0 has the data half end to end,
 from reading a file — a comma-separated one, Parquet, Excel or JSON, each column's kind proposed from its cells — to
 handing prepared numbers and the answers a model is asked for over, run for what the learner needs and saying which
 steps it left out, the same rules for every way of writing it, and a [[Notebook]] to see the data at any step and decide
-its columns. And it has the network that learns from them: trained on the training rows alone, judged by the
-validation rows, measured by the report, and kept with its pipeline as one file, since a model without its pipeline
-cannot be used — see [[Networks]] — on whichever engine you hand it, and a model trained elsewhere stands behind a
-pipeline the same way once it is fitted there. The [[Roadmap]] says what comes next.
+its columns. And it closes the course, because the model is declared with the pipeline rather than written beside it:
+below the output, the declaration names the network these rows train — its layers, what moves them, what judges them,
+when the run stops and the engine it runs on — and running the pipeline trains exactly that network, on whichever
+engine you hand it. It learns from the training rows alone, is judged by the validation rows, is measured by the
+report, and is kept with its pipeline as one file, since a model without its pipeline cannot be used — see
+[[Networks]]. A network written as code still stands behind a pipeline the same way, and so does a model trained
+elsewhere once it is fitted there. The [[Roadmap]] says what comes next.
 
 [[Pipeline]] is the other half of this page: the verbs themselves, in the order you write them, from reading
 a file to declaring what the run has to prove.

@@ -6,8 +6,8 @@ indicators, dividing the rows three ways, filling gaps, encoding categories, sev
 asked to predict — one column, the shares of a whole, labels, or an answer read from later rows — and the handover
 to whatever learns, run for what that learner needs — each learning step fitted on the training rows alone and replayed
 unchanged everywhere after, with what it learned written into the file beside the declaration — and the report of what
-a trained model is measured by. The first learner, a network, is built too, and [[Networks]] has it; a trainer from
-ML.NET is still design, and its section says so where it begins.
+a trained model is measured by. The first learner, a network, is built too, and [[Networks]] has it, and a declaration
+can name the network its rows train; a trainer from ML.NET is still design, and its section says so where it begins.
 
 Why it is built this way at all is [[PDD]]. The same pipeline written block by block, with the data under any
 block, is the [[Notebook]]. And the reference of every verb exactly as a file holds it —
@@ -588,7 +588,7 @@ A built pipeline is saved as one file with two halves, because they have two dif
 
 ```json
 {
-  "version": 4,
+  "version": 5,
   "declaration": [
     { "step": "read.csv", "path": "titanic.csv" },
     { "step": "declare", "remainder": "drop", "columns": [
@@ -619,8 +619,8 @@ there, exactly as its own file is read, every fault at its line in the larger fi
 
 **A file is read with a catalog** — the list of verbs the reader knows. `StepCatalog.BuiltIn()` knows this
 package's own; add `.WithIndicators()` for a file that holds indicators, and `.WithParquet()`, `.WithExcel()` or
-`.WithJson()` for one whose rows those readers read. A step nobody registered is refused rather than skipped, and so is
-a key a step does not take.
+`.WithJson()` for one whose rows those readers read, and `.WithNetworks()` for one that names the network its rows
+train. A step nobody registered is refused rather than skipped, and so is a key a step does not take.
 
 **Everything wrong with a file is said at once**, each fault at its line and column:
 
@@ -638,7 +638,11 @@ reading, so they are two different messages.
 changed since — the three splits and `drop.warmup` — which are refused by name rather than run the new way. A
 fitted half from 0.2 is refused: fit again. A file newer than the library is refused whole. The fourth version came
 with `skipped`: a run that leaves nothing out writes nothing else new, so its fit is the fit the third wrote, and a file
-of an earlier version that names `skipped` is refused at that key.
+of an earlier version that names `skipped` is refused at that key. The fifth version came when a declaration began to
+name its learner: `learn.network` means what it says from it, and a file of an earlier version that names it is
+refused at that step. A file 0.5.0 wrote is read as it always was, and a network's file is held to the pipeline it
+carries by the digest of that pipeline's text, which leaves the version out, so a model trained behind a 0.4.0 or
+0.5.0 pipeline loads and serves unchanged.
 
 **The schema and the template come from the same description the chain is built from.** The JSON Schema of the
 file — [pipeline.schema.json](https://github.com/xkqg/DeepSharp/blob/main/pipeline.schema.json) — the template a
@@ -756,6 +760,81 @@ to the fit as a network's file is held to its pipeline: predictions made behind 
 a feature or the answer scaled another way, another split — are refused, as are those of another output, named by its
 answers, and of other rows, known by their keys. A notebook's report block draws a model a C# cell trained this way —
 [[Notebook]].
+
+## Declaring the network
+
+The pipeline stops at the handover, and what learns from the rows used to be written beside it: the steps were
+declared, a network was built and fitted by hand, and two runs of one declaration could train different models while
+the file said nothing about which. A declaration can name the learner its rows are prepared for instead, below the
+output it learns to answer, and the file then says what was trained behind its steps:
+
+```csharp
+using DeepSharp.Learners.Networks;
+using DeepSharp.Pipelines;
+
+var pipeline = Pdd.Create()
+    .ReadCsv("titanic.csv")
+    .Declare(schema => schema.Integer("survived", "sibsp", "parch").Category("pclass", "sex").Optional("age", ColumnKind.Number).Number("fare"))
+    .SplitStratified("survived", train: 0.70, validation: 0.15)
+    .FillMissing("age", With.Median)
+    .EncodeCategories()
+    .Normalise("age", Scale.MidRange)
+    .Normalise("fare", Scale.MidRange)
+    .Normalise("sibsp", Scale.MidRange)
+    .Normalise("parch", Scale.MidRange)
+    .Target("survived")
+    .Report(report => report.Measure(Metric.Accuracy).On(Part.Validation, Part.Test).As(Shown.Numbers))
+    .WithTensorflow(network => network                  // the network these rows train
+        .Dense(16).Relu().Dense(1)
+        .Adam(0.01)
+        .BinaryCrossEntropy()
+        .Run(seed: 20260929, epochs: 100)
+        .StoppingAfter(patience: 10))
+    .Build();
+
+var trained = pipeline.Train();                         // the steps, and then the network they name
+```
+
+The chain says it in the words TensorFlow and Keras use with `.WithTensorflow(…)`, or in the words PyTorch uses with
+`.WithTorch(…)`. Both write the same step and lower onto the same model, and where a caller leaves a number unsaid
+each writes the number its own library leaves there, so the file says which run was asked for rather than which
+library asked for it. [[Networks]] has the words, the numbers each leaves and what `Train()` hands back.
+
+In the file the step is `learn.network`, new in the fifth version. The layers, the optimizer, the loss and the
+stopping are each a name and the settings that name takes, and the engine, the seed, the epochs and the batch size of
+the run stand beside them:
+
+```json
+{ "step": "learn.network",
+  "layers": [ { "kind": "dense", "units": 16 }, { "kind": "relu" }, { "kind": "dense", "units": 1 } ],
+  "optimizer": { "kind": "adam", "rate": 0.01, "firstMoment": 0.9, "secondMoment": 0.999, "epsilon": 1e-07 },
+  "loss": { "kind": "binaryCrossEntropy" },
+  "stopping": { "kind": "patience", "patience": 10, "least": 0, "best": true },
+  "engine": "light", "seed": 20260929, "epochs": 100, "batch": 32 }
+```
+
+Every setting a name takes is written down, and a file that leaves one out is refused where it is read: a declaration
+is replayed from what it says, and a number nobody wrote would make two runs of one file differ as soon as a default
+moved. The layers are a list, from the one the rows reach first; the optimizer, the loss and the stopping are one part
+each, written as itself; and `engine` is only a name, `light` unless said, which engine it stands for being the
+application's to say.
+
+A declaration has one learner at most, and it stands below the output it learns to answer: a learner with no output,
+or above it, or a second one, is refused with the step it is at, as every rule on this page is. The step changes no
+column and runs nothing — what it names happens once the pipeline has run, in the package that brings the verb — so
+`DeepSharp.Pipelines` still references no learner, no engine and no network. It says one thing the pipeline itself
+uses, what the learner needs of the features it is handed, which for a network is `Needs.OneScale`, and
+`PipelineDeclaration.Learner` is where every part that needs it asks.
+
+`pipeline.Train()`, which `DeepSharp.Learners.Networks` brings, runs the pipeline for the learner it names — leaving
+out the steps that learner does without, as `RunFor` does — trains the network, measures it as the report declares and
+hands back the `TrainedNetwork` that [[Networks]] describes; `prepared.Train()` does it for a run already in hand.
+`Run()` answers what it always answered, the prepared rows, and a pipeline that names no learner says so when it is
+asked to train, rather than guessing one.
+
+The verb comes with that package, as `read.parquet` comes with its reader: a catalog reads a file that names it once
+it is taught, `StepCatalog.BuiltIn().WithNetworks()`, and one that never was says which package brings it rather than
+that the verb is misspelled. The notebook's own catalog knows it.
 
 ## Choosing what learns
 

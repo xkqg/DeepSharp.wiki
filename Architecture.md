@@ -171,6 +171,34 @@ more than what the learner does without. What is left out is decided from the de
 written into the run's file as skipped, never dropped in silence, so the artefact still says what each learner was fed —
 the only reason two learners measured by one report can be compared.
 
+## The learner is declared with the pipeline, and the pipeline still knows no learner
+
+The course from raw data to a validated model is declared in advance as one artefact, and its last stretch used to be
+outside it: a network was written beside the pipeline and fitted by hand, so two runs of one declaration could train
+different models and the file said nothing about which. A declaration now names the learner it is written for, and the
+file says what was trained behind its steps.
+
+The pipeline does that without knowing a learner. `INamesTheLearner` is a step that acts on nothing, as an output that
+only names the answer and a report that only names its measures do, and it says one thing the pipeline uses: what the
+learner needs of its features. Everything else is the step's own parameters, which only the package that brings the
+verb reads, so `DeepSharp.Pipelines` still references no learner, no engine and no network. There is at most one,
+below the output it learns to answer.
+
+The model is text in the words a saved network already writes — `dense` with its `units`, `adam` with its `rate` — and
+every setting a word takes is written down, because a declaration is replayed from what it says and a number nobody
+wrote would make two runs of one file differ as soon as a default moved. So the file names no vocabulary: TensorFlow's
+words and PyTorch's lower onto one model, and each door writes the number its own library leaves where a caller says
+none — Keras's Adam and PyTorch's differ in their epsilon, so the two write different files, rightly, being different
+runs. The engine is a name, `light` unless said, since an engine could not be a file and a package name would tie a
+model to a machine; the application says what it stands for through `Engines.Use`, and a name nothing was given is
+refused rather than answered by an engine that would quietly give other numbers.
+
+Training is the learner package's. `Run()` still answers the prepared rows; `pipeline.Train()`, in
+`DeepSharp.Learners.Networks`, runs the pipeline for the learner the declaration names and gives the same
+`TrainedNetwork` a network written as code does, number for number. The file gains a step and nothing else, so a model
+saved by an earlier release still loads: a network is held to its pipeline by the digest of the text that pipeline
+carries.
+
 ## A tensor knows nothing about arithmetic
 
 `Tensor` is a shape and the values that fill it. Everything done to one is done by an `ITensorBackend`.

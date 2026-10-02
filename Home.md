@@ -19,17 +19,21 @@ describe a network in C#, feed it real data, watch it learn and save the result.
 And a table that a tree learns better than a network does not have to become a network: the same prepared data
 is meant for ML.NET's trainers too — see how this sits next to ML.NET, below.
 
-## Version 0.5.0 — where this is
+## Version 0.6.0 — where this is
 
 The first release was the tensors, the second the data half, and the third made the data half strict, let a model be
 asked for more than one answer and gave it a notebook to look at the data in and choose its columns — in Verso, in an
 application of your own, or in your browser from DeepSharp's own server. The fourth learned: layers, losses, optimizers
 and a training loop; a network described in Keras's words or written as code, trained on the rows a pipeline prepares,
-measured by the pipeline's report, drawn, and kept with the pipeline as one file. This one learns on the engine you
-choose — the light one, or libtorch on the processor or a graphics card — and reads what others trained, from PyTorch,
+measured by the pipeline's report, drawn, and kept with the pipeline as one file. The fifth learned on the engine you
+choose — the light one, or libtorch on the processor or a graphics card — and read what others trained, from PyTorch,
 Keras and ONNX; its pipeline reads Parquet files, Excel workbooks and JSON files, and runs for the learner that learns
 from it, saying which steps that learner does without; and the notebook's report block draws what the cell that trains
-a model hands back. What is here works and is tested; the rest is on the [[Roadmap]], and the
+a model hands back. This one puts the model in the pipeline: a pipeline says which network its rows are prepared for —
+the layers, what moves them, what judges them, when the run stops and the engine it runs on — in the words TensorFlow
+and Keras use or the words PyTorch uses, and running it trains exactly that network. So the whole course from a file
+to a validated model is one declaration, saved as one file and replayed from it, and a block of the notebook can hold
+the network too. What is here works and is tested; the rest is on the [[Roadmap]], and the
 [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) records what each release actually added.
 
 | | What it does |
@@ -40,11 +44,11 @@ a model hands back. What is here works and is tested; the rest is on the [[Roadm
 | `CpuBackend` | The engine that needs no installing: the processor's vector instructions, through .NET's own maths. |
 | `RecordingBackend` | Works out gradients: it wraps any backend for one pass, writes down each operation as it runs it, and works back from a loss to how much each number moved it, towards the numbers asked about and no others. |
 | Layers and networks | Dense, the activations, dropout, the normalisations and convolution, its window padded as TensorFlow's 'same' if you say so; a network written as code, or described in Keras's words and lowered onto the same thing; losses, optimizers and learning-rate schedules; the training loop, with early stopping and checkpoints that name the batch size, the early stopping and the engine they were taken under; a network written down as the kinds it is made of and the numbers it learned; and `network.Load`, which puts numbers trained elsewhere into its slots by path, through `IImporter`. |
-| `DeepSharp.Learners.Networks` | Where a network meets a pipeline: trained on its training rows, judged by its validation rows, measured by its report, and kept with it as one file that refuses any other fit of it. What it predicts for rows served later comes back in the answer's own units, on whichever engine it is handed, naming what each row holds that the network learned nothing about. |
+| `DeepSharp.Learners.Networks` | Where a network meets a pipeline: declared in the chain that prepares its rows — `.WithTorch(…)` or `.WithTensorflow(…)`, and `pipeline.Train()` runs it — or written as code and fitted by hand; trained on its training rows, judged by its validation rows, measured by its report, and kept with it as one file that refuses any other fit of it. What it predicts for rows served later comes back in the answer's own units, on whichever engine it is handed, naming what each row holds that the network learned nothing about. |
 | `DeepSharp.Backends.TorchSharp` | The arithmetic on libtorch, through TorchSharp: `TorchBackend.OnCpu()` or `TorchBackend.OnGpu(0)`, held to the same contract as the light engine. Your application brings libtorch. See [[TorchSharp backend]]. |
 | `DeepSharp.Import.PyTorch`, `.Keras`, `.Onnx` | A model trained elsewhere, read into the same network: a safetensors file or what `torch.save` writes, a `.keras` or `.h5` file, an ONNX graph. See [[Importing a model]]. |
 | `DeepSharp.Charts` | The charts, as SVG, drawn with MatPlotLibNet from what the loop and the measures already keep: the loss curve, the learning rate, confusion matrices, predicted against actual, the residuals, the measures as bars, and a correlation; and the report, rendered once as HTML. |
-| `DeepSharp.Pipelines` | The data half: say where the rows come from, see what each column's cells propose it holds, say what the columns are, which features are worked out, where the split falls, how gaps are filled, how the numbers are scaled — declared to land between minus one and one for a network — and what a model is asked to predict, then save all of it as a file and read it back unchanged. A profile names what should not be there. It runs for the learner that learns from it, leaving out the steps that learner does without and saying which. The decisions about the columns can be saved on their own and taken over by another pipeline. |
+| `DeepSharp.Pipelines` | The data half: say where the rows come from, see what each column's cells propose it holds, say what the columns are, which features are worked out, where the split falls, how gaps are filled, how the numbers are scaled — declared to land between minus one and one for a network — and what a model is asked to predict, then save all of it as a file and read it back unchanged. A profile names what should not be there. It runs for the learner that learns from it, leaving out the steps that learner does without and saying which; and a declaration may name the learner it is written for, in a step that changes no column and runs nothing — the pipeline itself knows no learner, and the package that brings the verb trains once the run is done. The decisions about the columns can be saved on their own and taken over by another pipeline. |
 | `DeepSharp.Pipelines.Parquet`, `.Excel`, `.Json` | A Parquet file, a sheet of an Excel workbook, a JSON file of records: each read as a comma-separated file is, a verb of the pipeline's file too, and replayed. |
 | `DeepSharp.Pipelines.DataFrame` | One reader for the long tail: anything that can fill a `DataFrame` — a CSV, a database query, rows already in hand — comes in through it. The frame is Microsoft's own, `Microsoft.Data.Analysis`, reached through MatPlotLibNet.DataFrame, the same door the indicators use. A CSV comes through as the text the file writes, and a query with the kinds the database gives its columns. |
 | `DeepSharp.Pipelines.Indicators` | Indicators over a series, borrowed from the published MatPlotLibNet packages rather than written again. |

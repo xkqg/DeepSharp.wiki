@@ -1,12 +1,13 @@
 # Networks
 
 The learning half: the layers, the losses, the optimizers and the loop that trains them; a network described in
-Keras's words or written as code, which is the same network either way; and a network trained behind a pipeline,
-measured by its report, drawn, and kept with that pipeline as one file. The layers and the loop live in `DeepSharp`,
-beside the tensors. Where a network meets a pipeline is `DeepSharp.Learners.Networks`, and the charts are
-`DeepSharp.Charts` — each a package of its own, so a project carries only what it uses. The arithmetic runs on the light
-engine unless you hand it another, such as libtorch — [[TorchSharp backend]] — and a network PyTorch, Keras or an ONNX
-exporter saved is read into the same network — [[Importing a model]].
+Keras's words, written as code or declared in the chain of the pipeline that prepares its rows, which is the same
+network whichever way it is written; and a network trained behind a pipeline, measured by its report, drawn, and kept
+with that pipeline as one file. The layers and the loop live in `DeepSharp`, beside the tensors. Where a network meets
+a pipeline is `DeepSharp.Learners.Networks`, and the charts are `DeepSharp.Charts` — each a package of its own, so a
+project carries only what it uses. The arithmetic runs on the light engine unless you hand it another, such as
+libtorch — [[TorchSharp backend]] — and a network PyTorch, Keras or an ONNX exporter saved is read into the same
+network — [[Importing a model]].
 
 ```
 dotnet add package DeepSharp
@@ -144,6 +145,107 @@ its path, so the layer holding any slot is named by the slot's path. A `Paramete
 `RunningStatistic`, such as a batch normalisation's mean, only by a training pass, so the validation rows never shape
 what the network keeps. A pass says whether it trains or evaluates, which is why no layer has a mode to switch.
 
+## Declared with the pipeline
+
+A network does not have to be written beside its pipeline. The chain that prepares the rows can name the network they
+train, below its output — `.WithTensorflow(…)` in the words TensorFlow and Keras use, `.WithTorch(…)` in the words
+PyTorch uses — and `pipeline.Train()` then runs the pipeline and trains exactly that network:
+
+```csharp
+using DeepSharp.Learners.Networks;
+using DeepSharp.Networks;
+using DeepSharp.Pipelines;
+
+var pipeline = Pdd.Create()
+    .ReadCsv("btceur-1d.csv")                                // declared, not opened
+    .Declare(schema => schema
+        .Timestamp("timestamp")
+        .Number("close")
+        .Optional("trades", ColumnKind.Number))              // a column that may have gaps
+    .OrderBy("timestamp")
+    .SplitByTime("timestamp", train: 0.70, validation: 0.15, gap: 1) // test is the rest
+    .Ahead("close", 1, AheadAs.Return)                       // the answer: tomorrow's return
+    .FillMissing("trades", With.Mean)                        // only offered after the split
+    .Normalise("close", Scale.MidRange)                      // the training rows land between -1 and 1
+    .Normalise("trades", Scale.MidRange)
+    .Drop("timestamp")
+    .Report(report => report.Measure(Metric.Rmse).On(Part.Validation, Part.Test).As(Shown.Numbers))
+    .WithTensorflow(network => network                       // and the network these rows train
+        .Dense(8).Relu().Dense(1)                            // Keras's words: the widths come from the rows
+        .Adam()
+        .MeanSquaredError()
+        .Run(seed: 42, epochs: 20))
+    .Build();
+
+var trained = pipeline.Train();                              // the course, from the file to the trained model
+
+var file = trained.ToJson();                                 // the network and its pipeline, one file
+```
+
+`btceur-1d.csv` is a file of your own, and none ships here: a row a day of bitcoin's price in euros, under a header
+that names `timestamp`, `close` and `trades`.
+
+The network is one more step of the declaration, so the file says what was trained behind its steps, and training it
+again from the file gives the same network, number for number. `Train()` runs the pipeline for the learner the
+declaration names, trains the network, measures it as the pipeline's report declares, and hands back the same
+`TrainedNetwork` a network written as code gives — a test holds the declared network and the hand-written one to the
+same numbers. `prepared.Train()` does it for a run already in hand, and a pipeline that names no learner says so
+rather than guessing one. [[Pipeline]] has the step as a file holds it, and a block of the [[Notebook]] holds the same
+step.
+
+**The words.** They are the ones a network's own file writes, so a declaration and the network it trains say `dense`
+and `adam` alike and nothing is translated between them, and each takes the settings it takes in that file:
+
+| | | |
+|---|---|---|
+| `.Dense(units)` | `dense`: `units` | A layer that answers with that many numbers, each a weighted sum of the ones below it. |
+| `.Relu()`, `.Tanh()`, `.Sigmoid()` | `relu`, `tanh`, `sigmoid`: nothing | The activations: what is below nought left at nought, every number squashed between minus one and one, or between nought and one. |
+| `.Dropout(rate)` | `dropout`: `rate` | Leaves a share of the numbers out at every pass while training, and none while serving. |
+| `.BatchNorm(momentum, epsilon)` | `batchNorm`: `momentum`, `epsilon` | Brings every number to the mean and spread of the rows it was trained on. |
+| `.LayerNorm(epsilon)` | `layerNorm`: `epsilon` | Brings every number of one row to that row's own mean and spread. |
+| `.Sgd(rate, momentum)` | `sgd`: `rate`, `momentum` | Moves every number against its gradient, carrying some of the last step's velocity. |
+| `.Adam(rate, epsilon)` | `adam`: `rate`, `firstMoment`, `secondMoment`, `epsilon` | Moves every number by a running mean of its gradients over the root of a running mean of their squares. |
+| `.MeanSquaredError()`, `.CrossEntropy()`, `.BinaryCrossEntropy()` | `meanSquaredError`, `crossEntropy`, `binaryCrossEntropy`: nothing | What the answers are judged by: an answer that is an amount, one among several classes read through a softmax, or a chance read through a sigmoid. |
+| `.StoppingAfter(patience, least, restoreBest)` | `patience`: `patience`, `least`, `best` | Stops once the validation loss has not fallen for as many passes as it waits; `least` is how far it has to fall below the best to count, and `best` whether the run ends holding the numbers of its best pass. |
+| nothing said | `never`: nothing | The run goes on to its last pass. |
+| `.Run(seed, epochs, batch)` | `seed`, `epochs`, `batch` | The number every random draw of the run is worked out from, how many times it goes over the training rows at most, and how many rows one step is worked out from. |
+| `.On(engine)` | `engine` | The name of the engine the run happens on. |
+
+Every number is written down, the ones a chain names and the ones it leaves unsaid alike — `.Run(seed)` writes a
+hundred epochs and batches of thirty-two, and a chain that never says when to stop goes on to its last pass — and a
+file that leaves a setting out is refused where it is read.
+
+**What the two doors write differently.** The words TensorFlow and Keras use and the words PyTorch uses name the same
+layers, optimizers and losses, and both run on the light engine and on libtorch alike: a vocabulary is a way of
+speaking, never an engine. They differ in the number each writes where a chain says none, because the two libraries
+leave different ones:
+
+| Where a chain says nothing | `.WithTensorflow(…)` | `.WithTorch(…)` |
+|---|---|---|
+| `.Adam()`'s `epsilon` | `1e-07` | `1e-08` |
+| `.Sgd()`'s `rate` | `0.01` | `0.001` |
+| `.BatchNorm()`'s `momentum` and `epsilon` | `0.99` and `0.001` | `0.9` and `1e-05` |
+| `.LayerNorm()`'s `epsilon` | `0.001` | `1e-05` |
+
+So the two write different files, which is right, since they are different runs. The file names no vocabulary: it says
+which run was asked for rather than which library asked for it, and nothing would read a name.
+
+**What is not declared.** A pipeline hands over a flat row of numbers, so the layers that work on a row are here and
+the ones that work on an image — a window over it, a reshaping of it — are not: a network that takes images is written
+as code and trained on data a pipeline did not prepare.
+
+**Which engine.** The step names the engine its run happens on — `light` unless said, `.On("torch")` in the chain —
+and the application says what the name stands for before the run: `new Engines().Use("torch", TorchBackend.OnCpu())`
+gives the name an engine, and `pipeline.Train(engines)` trains on it. So one declared network runs on the light engine
+on a machine with nothing installed and on libtorch where libtorch is there, without a word of the file changing —
+[[TorchSharp backend]] has the engine — and which device it works on is the application's to say. A name nothing was
+given is refused by name, with what to do, rather than answered by an engine that would quietly give other numbers.
+
+**Read back.** `trained.ToJson()` writes the network and its pipeline as it always did, and the pipeline carries the
+step, so a program that reads the file teaches its catalog the verb — `TrainedNetwork.FromJson(text,
+NetworkCatalog.BuiltIn(), StepCatalog.BuiltIn().WithNetworks())` — and a catalog that was never taught says which
+package brings it.
+
 ## The layers
 
 | | |
@@ -257,14 +359,14 @@ run its declaration over the rows, `new Pipeline(declaration, rows, folder).Run(
 
 **One file.** `trained.ToJson()` writes the network and the pipeline it was trained behind together, and
 `TrainedNetwork.FromJson(text, NetworkCatalog.BuiltIn(), StepCatalog.BuiltIn())` reads them back in a program that has
-never seen the data. The network's part says what it was trained on: its features, its answers and the output that
-named them, the seed, the epoch its numbers come from, each feature that held one value on every training row, and the
-SHA-256 of the pipeline's own file as it was fitted. The same names are not the same fit — fitted again on a few more
-rows, a pipeline keeps every feature's name and moves the numbers it learned — so the network is read only beside the
-very fit it was trained behind, and refused beside any other, when it is loaded and when a run goes on. A checkpoint is
-the same file with what the run needs to go on, and serves as a trained network too. The file names no engine, so a
-network trained on one engine is read back and served on another, and every line of it ends with a line feed, on every
-system.
+never seen the data — with `StepCatalog.BuiltIn().WithNetworks()` when the pipeline names its network. The network's
+part says what it was trained on: its features, its answers and the output that named them, the seed, the epoch its
+numbers come from, each feature that held one value on every training row, and the SHA-256 of the pipeline's own file
+as it was fitted. The same names are not the same fit — fitted again on a few more rows, a pipeline keeps every
+feature's name and moves the numbers it learned — so the network is read only beside the very fit it was trained
+behind, and refused beside any other, when it is loaded and when a run goes on. A checkpoint is the same file with
+what the run needs to go on, and serves as a trained network too. The file names no engine, so a network trained on
+one engine is read back and served on another, and every line of it ends with a line feed, on every system.
 
 The file is one text, and .NET makes no text longer than 1,073,741,791 characters, so the one file holds a network of up
 to about 45 million parameters — its numbers take about 24 characters each — and a checkpoint under Adam, which keeps
