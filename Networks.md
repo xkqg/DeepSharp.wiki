@@ -32,10 +32,7 @@ var pipeline = Pdd.Create()
     // ---- nothing above this line learns from the rows ----
     .FillMissing("age", With.Median)
     .EncodeCategories()
-    .Normalise("age", Scale.MidRange)                // a network takes every feature between -1 and 1
-    .Normalise("fare", Scale.MidRange)
-    .Normalise("sibsp", Scale.MidRange)
-    .Normalise("parch", Scale.MidRange)
+    .Normalise("age", "fare", "sibsp", "parch")      // a network takes every feature between -1 and 1: the default
     .Target("survived")
     .Report(report => report
         .Measure(Metric.Accuracy, Metric.Precision, Metric.Recall, Metric.ConfusionMatrix)
@@ -169,8 +166,7 @@ var pipeline = Pdd.Create()
     .SplitByTime("timestamp", train: 0.70, validation: 0.15, gap: 1) // test is the rest
     .Ahead("close", 1, AheadAs.Return)                       // the answer: tomorrow's return
     .FillMissing("trades", With.Mean)                        // only offered after the split
-    .Normalise("close", Scale.MidRange)                      // the training rows land between -1 and 1
-    .Normalise("trades", Scale.MidRange)
+    .Normalise("close", "trades")                            // the training rows land between -1 and 1
     .Drop("timestamp")
     .Report(report => report.Measure(Metric.Rmse).On(Part.Validation, Part.Test).As(Shown.Numbers))
     .WithTensorflow(network => network                       // and the network these rows train

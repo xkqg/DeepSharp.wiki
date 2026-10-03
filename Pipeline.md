@@ -217,10 +217,10 @@ learns nothing from the data as a whole, so features stand above the split.
 | | |
 |---|---|
 | `.AddFeature(name, left, Arithmetic.Plus, right)` | A column from two others: `Plus`, `Minus`, `Times`, `DividedBy`. |
-| `.Cyclical(column, Period.HourOfDay, form)` | A moment as a place on a circle: `HourOfDay`, `DayOfWeek`, `DayOfMonth`, `MonthOfYear`. |
-| `.TimeParts(column, TimePart.Month, …)` | The pieces people reason with — `Minute`, `Hour`, `DayOfWeek`, `DayOfMonth`, `Month`, `Quarter`, `Season`, `Year` — as categories. |
-| `.TimePartsAsNumbers(column, …)` | The same pieces as numbers, for the one where the order really is the point. |
-| `.Reshape(column, Maths.Log)` | `Log`, `Log1P`, `Reciprocal`, `Sqrt`, `Square`, `ArcSin`, `Abs`, `Sign`. |
+| `.Cyclical(column, Period.HourOfDay, form)` | A moment as a place on a circle: `HourOfDay`, `DayOfWeek`, `DayOfMonth`, `MonthOfYear`. Many at once: `.Cyclical(cycle => cycle.HourOfDay("start").DayOfWeek("start"))`, written where the pipeline says its features land. |
+| `.TimeParts(column, TimePart.Month, …)` | The pieces people reason with — `Minute`, `Hour`, `DayOfWeek`, `DayOfMonth`, `Month`, `Quarter`, `Season`, `Year` — as categories. Many at once: `.TimeParts(parts => parts.Taking(TimePart.Month, TimePart.Hour).Of("start", "end"))`. |
+| `.TimePartsAsNumbers(column, …)` | The same pieces as numbers, for the one where the order really is the point; the same line, under this name. |
+| `.Reshape(column, Maths.Log)` | `Log`, `Log1P`, `Reciprocal`, `Sqrt`, `Square`, `ArcSin`, `Abs`, `Sign`. Many at once: `.Reshape(shape => shape.Log("fare", "volume").Sqrt("range"))`, with the column to write the result into left on the verb that takes one. |
 | `.Add(new AddIndicatorStep(name, Indicator.Rsi, columns, period))` | An indicator, from `DeepSharp.Pipelines.Indicators`. |
 
 **Cyclical values.** An hour of day is not a number between 0 and 23: 23:00 and 00:00 are neighbours, and a
@@ -374,7 +374,13 @@ want the column, you drop it.
 **A fill has a point beyond which it is invention.** `deck` is empty in 688 of the 891 rows, and filling a
 column like it would manufacture three quarters of it. `refuseAbove` is the share of the training rows that may be gaps and
 still be filled. Above it the column is not filled, and the column that marks the gaps speaks for it. It has no
-default, because a number nobody chose would be the same quiet decision somewhere else.
+default, because a number nobody chose would be the same quiet decision somewhere else — which is also why it stays on
+the verb that takes one column rather than on the line below.
+
+**One line fills many columns**, the value named per group: `.FillMissing(fill => fill.Median("age").Mean("trades"))`,
+and `.FillNaN(fill => fill.Refuse("range").Zero("ratio"))` for what arithmetic could not make. Both choose from the
+same list — `Mean`, `Median`, `Zero`, `Previous`, `Refuse`, `Constant(value)` — which is written once, because they are
+two different questions with one answer each.
 
 `.FillNaN(column)` deals with a value that is not a finite number, and refusing it is the default: a
 not-a-number or an infinity is somebody's broken division, and carrying it into a model as if it were a
@@ -420,6 +426,38 @@ its features — scikit-learn's `MinMaxScaler` with a feature range of minus one
 land exactly on its ends, rather than a rounding past them: the training maximum of a published price series otherwise
 came back as 1.0000000000000004, and a scale that refuses what lies outside refused the very fit it came from.
 
+**One line scales many columns, and the kind is the method.** `.Normalise("age", "fare")` scales both the way a
+caller who names no kind means it, and `.Normalise(scale => scale.MidRange("age", "fare").Robust("volume"))` names a
+kind per group — one step a column either way, so the file, the notebook's blocks and every fit are what they always
+were. What happens outside the learned range is said on the kind that can hold a value in one:
+`.MinMax(OutOfRange.Refuse, "age")`. The kinds that land their rows in no range have no such method, and `Quantile`
+has only that one, so neither pair can be written wrongly.
+
+**Where the features land is said once, for the whole pipeline.** `.DefaultFeatures(Form.Signed)` is between minus
+one and one, which is what a pipeline that says nothing means, and `.DefaultFeatures(Form.Unit)` is between nothing
+and one; a column that names its own kind keeps it.
+
+```csharp
+using DeepSharp.Pipelines;
+
+var prices = Pdd.Create()
+    .ReadCsv("btceur-1d.csv")
+    .Declare(schema => schema.Timestamp("timestamp").Number("close").Optional("trades", ColumnKind.Number))
+    .OrderBy("timestamp")
+    .DefaultFeatures(Form.Unit)                      // these features land between nothing and one
+    .SplitByTime("timestamp", train: 0.70, validation: 0.15)
+    .FillMissing(fill => fill.Mean("trades"))
+    .Normalise("close", "trades")                    // written as min-max, because that is where they land
+    .Normalise(scale => scale.Robust("close"))       // a column that names its kind keeps it
+    .Target("close")
+    .Build();
+```
+ It is written above the split, where it holds for every column
+alike, and it says where a scaling that names no kind lands and how a moment on a circle is written — so
+`.Cyclical("start", Period.HourOfDay)` follows it too. Nothing of it reaches the file: each column is written as the
+kind that lands it there, so a pipeline that says the range and one that names the kinds are the same text. A range
+said twice, or said below a step it would have governed, is refused where the second is written.
+
 Two choices are made here rather than discovered later:
 
 - **Outside the learned range**, while the model is running: `OutOfRange.Pass` lets the value through,
@@ -433,7 +471,9 @@ Two choices are made here rather than discovered later:
 
 `.ClipOutliers(column, Bounds.Iqr)` holds the extremes to bounds learned from the training rows — by quantile,
 by spread or by the middle half — and what happens beyond them is your choice: `Outlier.Clip`,
-`Outlier.Blank` or `Outlier.Refuse`. A quantile bound at `0` is the smallest and largest value the training rows
+`Outlier.Blank` or `Outlier.Refuse`. Several columns at once take the same shape as the scales:
+`.ClipOutliers(bounds => bounds.Iqr("fare", "age").Quantile(0.01, "volume"))`, with `Outlier` left on the verb that
+takes one column, since it is a decision about that column. A quantile bound at `0` is the smallest and largest value the training rows
 hold, so with `Outlier.Refuse` a later row beyond anything the fit saw stops the run and says how far out it was.
 
 `.NormaliseRow(Norm.L2, columns)` is a different animal: it works across a row rather than down a column and
@@ -778,10 +818,7 @@ var pipeline = Pdd.Create()
     .SplitStratified("survived", train: 0.70, validation: 0.15)
     .FillMissing("age", With.Median)
     .EncodeCategories()
-    .Normalise("age", Scale.MidRange)
-    .Normalise("fare", Scale.MidRange)
-    .Normalise("sibsp", Scale.MidRange)
-    .Normalise("parch", Scale.MidRange)
+    .Normalise("age", "fare", "sibsp", "parch")      // a network takes them between -1 and 1, which is the default
     .Target("survived")
     .Report(report => report.Measure(Metric.Accuracy).On(Part.Validation, Part.Test).As(Shown.Numbers))
     .WithTensorflow(network => network                  // the network these rows train
@@ -869,10 +906,7 @@ var pipeline = Pdd.Create()
     .SplitStratified("survived", train: 0.70, validation: 0.15)
     .FillMissing("age", With.Median)
     .EncodeCategories()
-    .Normalise("age", Scale.MidRange)
-    .Normalise("fare", Scale.MidRange)
-    .Normalise("sibsp", Scale.MidRange)
-    .Normalise("parch", Scale.MidRange)
+    .Normalise("age", "fare", "sibsp", "parch")      // a network takes them between -1 and 1, which is the default
     .Target("survived")
     .Build();
 

@@ -116,6 +116,15 @@ var train = passengers.Batch(Part.Train);   // the numbers, their names, and the
 Everything below the split is fitted on the training rows alone and replayed unchanged on the rest — [[PDD]]
 says why, and [[Pipeline]] has every verb.
 
+One line does one thing to many columns. `.Normalise("age", "fare")` scales both the way a caller who names no kind
+means it — between minus one and one, which is where a network takes its features — and
+`.Normalise(scale => scale.MidRange("age", "fare").Robust("volume"))` names a kind per group;
+`.FillMissing(fill => fill.Median("age").Mean("trades"))` is the same shape for the gaps, and so are `.Reshape`,
+`.Cyclical`, `.ClipOutliers`, `.FillNaN` and `.TimeParts`. Each writes one step a column, as writing the verb once a
+column does. Where the features land is said once for the whole pipeline, above the split:
+`.DefaultFeatures(Form.Unit)` puts them between nothing and one instead, and a column that names its own kind keeps
+it.
+
 Not sure what a column holds? `Pdd.Create().ReadCsv("titanic.csv").ProposedKinds()` reads every cell and proposes a
 kind for each column — `alive` true or false, `embarked` a category, `age` a number — to write the schema from. It
 is a proposal and nothing more: the schema is still yours to write.
@@ -138,10 +147,7 @@ var pipeline = Pdd.Create()
     .SplitStratified("survived", train: 0.70, validation: 0.15)
     .FillMissing("age", With.Median)
     .EncodeCategories()
-    .Normalise("age", Scale.MidRange)
-    .Normalise("fare", Scale.MidRange)
-    .Normalise("sibsp", Scale.MidRange)
-    .Normalise("parch", Scale.MidRange)
+    .Normalise("age", "fare", "sibsp", "parch")      // a network takes them between -1 and 1, which is the default
     .Target("survived")
     .Report(report => report.Measure(Metric.Accuracy, Metric.ConfusionMatrix).On(Part.Validation, Part.Test).As(Shown.Numbers))
     .WithTensorflow(network => network                         // the network these rows train

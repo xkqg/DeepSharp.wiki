@@ -235,10 +235,7 @@ var prepared = Pdd.Create()
     .SplitStratified("survived", train: 0.70, validation: 0.15)
     .FillMissing("age", With.Median)
     .EncodeCategories()
-    .Normalise("age", Scale.MidRange)
-    .Normalise("fare", Scale.MidRange)
-    .Normalise("sibsp", Scale.MidRange)
-    .Normalise("parch", Scale.MidRange)
+    .Normalise("age", "fare", "sibsp", "parch")      // a network takes them between -1 and 1, which is the default
     .Target("survived")
     .Build()
     .Run();

@@ -8,16 +8,29 @@ else here takes.
 Any piece of machine-learning work runs the same course:
 
 1. Collect the data.
-2. Add the features — the columns that are derived rather than measured.
-3. Normalise, so that a value in euros and a value in seconds carry comparable weight.
-4. Deal with the gaps: the missing values, the ones that are missing for a reason, the ones that are not.
+2. Deal with the gaps: the missing values, the ones that are missing for a reason, the ones that are not.
+3. Add the features — the columns that are derived rather than measured.
+4. Normalise, so that a value in euros and a value in seconds carry comparable weight.
 5. Split into training, validation and test — and, when you want it, a part held back to predict on.
 6. Build the model and train it.
 7. Check it against data it has never seen.
 
+The gaps come before the features because a feature is derived from the columns as they are: a sum of two columns
+one of which has a gap is a gap, and a feature worked out from a value nobody measured is worse than one that is
+plainly absent.
+
+In this library that has a sharp edge worth knowing: what fills a gap is learned from the training rows, so a fill
+stands below the split, while the features are added above it. A feature therefore carries the gaps of the columns it
+was worked out from, and filling those afterwards does not reach back into it — the handover says so, naming them. The
+way to have it otherwise is to settle those rows above the step that works the feature out, with `DropGaps` or
+`DropWarmUp`, which learn nothing and stand directly after the source.
+
 Nobody argues with that list. The trouble is never the list — it is that most projects perform it rather
 than declare it. The steps live in a notebook, in a script, in a service, and in someone's head, and the
-four copies stop agreeing quietly.
+four copies stop agreeing quietly. And the list has one more thing wrong with it, which the next two sections are
+about: three of those steps learn from the data, so in this library they stand **below** the split rather than above
+it — the rows are settled and the features are made first, the split comes next, and filling, normalising and
+encoding happen on the far side of it.
 
 ## What pipeline-driven means
 
