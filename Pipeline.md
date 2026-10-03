@@ -648,7 +648,14 @@ A built pipeline is saved as one file with two halves, because they have two dif
 Keeping the halves apart is what lets you re-fit the same declaration on fresh data, compare two runs by their
 declarations alone, and run a trained model in a service that never knew the builder existed. Every fitted
 entry carries a key made from its own step and every step above it, so a fit is never used under steps that
-changed after it was learned. The split writes an entry of its own: how many rows went to each part, and a
+changed after it was learned.
+
+Not everything in that half is a value the replay reads. A fit **learns** a value — a median, a bound, the categories
+it found — and a replay reads it. It **decides** something from what the training rows held, such as whether a column
+with that many gaps is filled at all, and a replay reads that too. And it **sees**: `gaps` above is a count of what it
+was looking at, written down for a person, and nothing replays it. The file marks none of the three, since it holds one
+object of names and values; the fit says them apart where it writes them, and the library is held to one rule because
+of it — nothing a replay reads was only counted. The split writes an entry of its own: how many rows went to each part, and a
 digest of the rows it divided. A run made for a learner that does without some steps writes a third block, `skipped`:
 each step it left out, by its verb and its prefix, so a replay leaves out the same steps. A run that leaves nothing out
 writes no such block.
