@@ -250,6 +250,10 @@ var trained = saved.Network.Compile(new Adam(0.001), saved.Loss).Fit(prepared, n
 File.WriteAllText("titanic.network.json", trained.ToJson());
 ```
 
+This is the door to take when the network is not yours to write: a declaration names a network by its words, and the
+numbers of an imported one come from a file, so the pipeline is only run and the network it already is, is fitted
+behind it. What comes out is the same `TrainedNetwork` a declared run gives, kept with its pipeline as one file.
+
 The networks sample's Titanic network Keras trained, fitted one epoch further behind this pipeline, was read back from
 its file holding the same numbers to the bit and giving the passengers the same chances. Served without a fit, an import
 answers rows handed to it as a tensor of features, `saved.Network.Predict(features, saved.Loss, engine)`, on any engine

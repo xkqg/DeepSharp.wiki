@@ -122,8 +122,9 @@ is a proposal and nothing more: the schema is still yours to write.
 
 ## Training a network on it
 
-A network takes every feature declared to land between minus one and one, so the scales say so, and the pipeline
-declares what the network will be held to before anything learns:
+A network takes every feature declared to land between minus one and one, so the scales say so; the pipeline declares
+what the network will be held to before anything learns, and then the network itself — the layers, what moves them,
+what judges them and when the run stops. Running it trains exactly that network:
 
 ```csharp
 using DeepSharp.Charts;
@@ -131,7 +132,7 @@ using DeepSharp.Learners.Networks;
 using DeepSharp.Networks;
 using DeepSharp.Pipelines;
 
-var prepared = Pdd.Create()
+var pipeline = Pdd.Create()
     .ReadCsv("titanic.csv")
     .Declare(schema => schema.Integer("survived", "sibsp", "parch").Category("pclass", "sex").Optional("age", ColumnKind.Number).Number("fare"))
     .SplitStratified("survived", train: 0.70, validation: 0.15)
@@ -143,12 +144,15 @@ var prepared = Pdd.Create()
     .Normalise("parch", Scale.MidRange)
     .Target("survived")
     .Report(report => report.Measure(Metric.Accuracy, Metric.ConfusionMatrix).On(Part.Validation, Part.Test).As(Shown.Numbers))
-    .Build()
-    .Run();
+    .WithTensorflow(network => network                         // the network these rows train
+        .Dense(16).Relu().Dense(1)                             // the widths come from the rows
+        .Adam(0.01)
+        .BinaryCrossEntropy()
+        .Run(seed: 20260929, epochs: 100)
+        .StoppingAfter(patience: 10))
+    .Build();
 
-var trained = new Sequential().Dense(16).Relu().Dense(1)       // the widths come from the rows
-    .Compile(new Adam(0.01), new BinaryCrossEntropy())
-    .Fit(prepared, new FitOptions(seed: 20260929) { Epochs = 100, EarlyStopping = new EarlyStopping { Patience = 10, RestoreBest = true } });
+var trained = pipeline.Train();                                // the steps, and then the network they name
 
 var chance = trained.Predict(new InMemoryRowSource(
     ["pclass", "sex", "age", "sibsp", "parch", "fare"], [["3", "male", "22", "1", "0", "7.25"]]));
@@ -157,14 +161,19 @@ File.WriteAllText("titanic.network.json", trained.ToJson());    // the network a
 File.WriteAllText("titanic-loss.svg", trained.History!.LossCurve());
 ```
 
-It learns from the training rows, is judged by the validation rows, and stops once they no longer improve; the test
-rows reach it only when the report measures it, each measure beside what predicting the training rows' average would
-score. `Predict` answers a passenger nobody trained on with the chance they survived, and the file reads back with
-`TrainedNetwork.FromJson(text, NetworkCatalog.BuiltIn(), StepCatalog.BuiltIn())` — beside the very pipeline fit it was
-trained behind, and no other. The same network written as code, a `LayerStack` of two dense layers and a rectifier,
-starts and trains the same, bit for bit. Handed `new FitOptions(seed: 20260929) { Backend = engine }`, the same run
-trains on that engine and takes the report's measures there, and `trained.Predict(rows, engine)` serves on it.
-[[Networks]] has all of it.
+The whole course is one declaration, so the file says what was trained behind its steps and training it again from the
+file gives the same network. It learns from the training rows, is judged by the validation rows, and stops once they no
+longer improve; the test rows reach it only when the report measures it, each measure beside what predicting the
+training rows' average would score. `Predict` answers a passenger nobody trained on with the chance they survived, and
+the file reads back with `TrainedNetwork.FromJson(text, NetworkCatalog.BuiltIn(), StepCatalog.BuiltIn().WithNetworks())`
+— beside the very pipeline fit it was trained behind, and no other; the catalog is told the verb the declaration names.
+
+The same network written as code trains the same, bit for bit: `new Sequential().Dense(16).Relu().Dense(1)
+.Compile(new Adam(0.01), new BinaryCrossEntropy()).Fit(prepared, options)` over a pipeline that was only `.Run()`, which
+is the door to take when the network is not yours to write — one read from a Keras or PyTorch file, say. The run happens
+on the engine the declaration names, `light` unless said, and an application gives that name an engine before the run:
+`pipeline.Train(new Engines().Use("torch", TorchBackend.OnCpu()))`. `trained.Predict(rows, engine)` serves on whichever
+engine it is handed. [[Networks]] has all of it.
 
 ## Running the samples
 

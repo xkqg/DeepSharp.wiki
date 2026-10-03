@@ -25,7 +25,7 @@ using DeepSharp.Learners.Networks;
 using DeepSharp.Networks;
 using DeepSharp.Pipelines;
 
-var prepared = Pdd.Create()
+var pipeline = Pdd.Create()
     .ReadCsv("titanic.csv")
     .Declare(schema => schema.Integer("survived", "sibsp", "parch").Category("pclass", "sex").Optional("age", ColumnKind.Number).Number("fare"))
     .SplitStratified("survived", train: 0.70, validation: 0.15)
@@ -41,16 +41,15 @@ var prepared = Pdd.Create()
         .Measure(Metric.Accuracy, Metric.Precision, Metric.Recall, Metric.ConfusionMatrix)
         .On(Part.Train, Part.Validation, Part.Test)
         .As(Shown.Numbers, Shown.Drawn))
-    .Build()
-    .Run();
+    .WithTensorflow(network => network                // and the network those rows train
+        .Dense(16).Relu().Dense(1)
+        .Adam(0.01)
+        .BinaryCrossEntropy()
+        .Run(seed: 20260929, epochs: 100)
+        .StoppingAfter(patience: 10))
+    .Build();
 
-var trained = new Sequential().Dense(16).Relu().Dense(1)
-    .Compile(new Adam(0.01), new BinaryCrossEntropy())
-    .Fit(prepared, new FitOptions(seed: 20260929)
-    {
-        Epochs = 100,
-        EarlyStopping = new EarlyStopping { Patience = 10, RestoreBest = true },
-    });
+var trained = pipeline.Train();
 
 var test = trained.Measures!.Parts[^1];               // the test rows' measures, each beside the average's
 File.WriteAllText("titanic.network.json", trained.ToJson());
@@ -63,7 +62,10 @@ epochs, kept the network of its 36th, and got 0.815 of the test passengers right
 most common answer gets 0.615. The networks sample in the repository trains it, a price five days on and a day's bikes
 hour by hour, and prints what each did.
 
-## Two ways to describe one network
+## Three ways to describe one network
+
+Keras's words, code, or the chain of the pipeline that prepares the rows. All three lower to the same network, number
+for number, and the third has a section of its own, below.
 
 **In Keras's words.** `new Sequential()` and then the layers — `.Dense(units)`, `.Relu()`, `.Tanh()`, `.Sigmoid()`,
 `.Dropout(rate)`, `.BatchNorm()`, `.LayerNorm()`, `.Reshape(shape)`, `.Conv2D(filters, window)`, `.Flatten()` — and
@@ -147,9 +149,10 @@ what the network keeps. A pass says whether it trains or evaluates, which is why
 
 ## Declared with the pipeline
 
-A network does not have to be written beside its pipeline. The chain that prepares the rows can name the network they
-train, below its output — `.WithTensorflow(…)` in the words TensorFlow and Keras use, `.WithTorch(…)` in the words
-PyTorch uses — and `pipeline.Train()` then runs the pipeline and trains exactly that network:
+This is the door the page opened with, written out. The chain that prepares the rows names the network they train,
+below its output — `.WithTensorflow(…)` in the words TensorFlow and Keras use, `.WithTorch(…)` in the words PyTorch
+uses — and `pipeline.Train()` runs the pipeline and trains exactly that network. A network written beside its pipeline
+and fitted by hand is the other door, and the sections below it are about both:
 
 ```csharp
 using DeepSharp.Learners.Networks;
@@ -302,6 +305,7 @@ it was taken of. The epochs are not among them, since going on to more of them i
 
 <!-- continues: titanic -->
 ```csharp
+var prepared = pipeline.Run();                       // the rows alone, for a network written here rather than declared
 var compiled = new Sequential().Dense(16).Relu().Dense(1).Compile(new Adam(0.01), new BinaryCrossEntropy());
 
 compiled.Fit(prepared, new FitOptions(seed: 7)
@@ -322,9 +326,9 @@ whatever it is handed, as it did.
 
 ## Behind a pipeline
 
-What `Fit(prepared, options)` gives back is a `TrainedNetwork`: the network, its history, how the pipeline's report
-measured it, and what it predicts for rows that arrive later — in the answer's own units, through the loss's activation
-and the pipeline's way back:
+What both doors hand back — `pipeline.Train()` and `Fit(prepared, options)` — is a `TrainedNetwork`: the network, its
+history, how the pipeline's report measured it, and what it predicts for rows that arrive later — in the answer's own
+units, through the loss's activation and the pipeline's way back:
 
 <!-- continues: titanic -->
 ```csharp

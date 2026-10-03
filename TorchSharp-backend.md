@@ -37,6 +37,11 @@ device is the engine's, given when it is made. It is handed in where the arithme
 - **To a run**, `new FitOptions(seed: 42) { Backend = TorchBackend.OnCpu() }`, which trains the network on it, judges
   it by the validation rows on it and takes the pipeline's report's measures on it, since the report is part of the run.
   Options hold the light engine unless they name another.
+- **To a run a pipeline declares**, by the name that declaration uses: a declared network says which engine it runs on —
+  `light` unless the chain says `.On("torch")` — and the application gives that name an engine before the run,
+  `pipeline.Train(new Engines().Use("torch", TorchBackend.OnCpu()))`. So one declared model runs on the light engine
+  where nothing is installed and on libtorch where libtorch is there, without a word of its file changing, and a name
+  nothing was given is refused by name rather than answered by an engine that would quietly give other numbers.
 - **To a trained network as it serves**, `trained.Predict(rows, TorchBackend.OnGpu(0))`, for that call alone;
   `trained.Predict(rows)` serves on a light engine of its own.
 - **To a network**, `network.Predict(features, loss, engine)`, the one evaluation every door answers rows through.
@@ -151,6 +156,7 @@ bash tools/torch/check.sh nupkgs
 
 - **Hand-written GPU code.** The card is reached through libtorch, which already reaches it; no CUDA is written here.
 - **A word on the pipeline.** The pipeline is the recipe for the data and knows no learner, so there is no
-  `.UseTorch()` on it: the engine is chosen where the arithmetic is asked for.
+  `.UseTorch()` on it: a declaration names its engine as a word, `.On("torch")`, and the application says what that
+  word stands for where the arithmetic is asked for.
 - **Required.** The core carries the light engine, which needs nothing installed and travels inside an application; this
   is a package of its own, and a project that does not want libtorch never carries it.

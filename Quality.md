@@ -62,8 +62,8 @@ against PyTorch on the same rows; early stopping against Keras's own rule; a win
 normalisations in Keras's words against TensorFlow and Keras; every measure a report takes against scikit-learn, to a
 millionth of a millionth; and the random draws against NumPy's Philox. Every gradient rule is also checked by nudging
 its inputs a little either way and watching the loss. A run resumed from a checkpoint is held to the run that never
-stopped, bit for bit on the engine it was taken on, and a network through Keras's words to the same network written as
-code.
+stopped, bit for bit on the engine it was taken on; a network through Keras's words to the same network written as
+code; and a network a pipeline declares to the same one written beside that pipeline and fitted by hand.
 
 Every engine is held to one contract, written once against what the library publishes and run on each: the light
 engine, an engine of the tests' own on memory allocated outside .NET, and libtorch on the processor and on a card —
