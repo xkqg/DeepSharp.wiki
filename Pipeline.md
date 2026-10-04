@@ -447,8 +447,9 @@ var prices = Pdd.Create()
     .DefaultFeatures(Form.Unit)                      // these features land between nothing and one
     .SplitByTime("timestamp", train: 0.70, validation: 0.15)
     .FillMissing(fill => fill.Mean("trades"))
-    .Normalise("close", "trades")                    // written as min-max, because that is where they land
-    .Normalise(scale => scale.Robust("close"))       // a column that names its kind keeps it
+    .Normalise(scale => scale
+        .Columns("trades")                           // written as min-max, because that is where the features land
+        .Robust("close"))                            // a column that names its kind keeps it
     .Target("close")
     .Build();
 ```
