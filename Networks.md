@@ -163,11 +163,12 @@ var pipeline = Pdd.Create()
         .Number("close")
         .Optional("trades", ColumnKind.Number))              // a column that may have gaps
     .OrderBy("timestamp")
-    .SplitByTime("timestamp", train: 0.70, validation: 0.15, gap: 1) // test is the rest
+    .SettleGaps(gaps => gaps.Zero("trades"))                 // the gaps first: a quiet day traded nothing
+    .AddFeature("turnover", "close", Arithmetic.Times, "trades") // then the features, worked out from settled columns
+    .SplitByTime("timestamp", train: 0.70, validation: 0.15, gap: 1) // then the split: test is the rest
     .Ahead("close", 1, AheadAs.Return)                       // the answer: tomorrow's return
-    .FillMissing(fill => fill.Mean("trades"))                // only offered after the split
-    .Normalise(scale => scale                                // one line, a kind a column
-        .Columns("close")                                    // where this pipeline's features land: -1 to 1 by default
+    .Normalise(scale => scale                                // and below it what learns from the training rows alone
+        .Columns("close", "turnover")                        // where this pipeline's features land: -1 to 1 by default
         .MaxAbs("trades"))                                   // a count, divided by its largest, so a quiet day stays nought
     .Drop("timestamp")
     .Report(report => report.Measure(Metric.Rmse).On(Part.Validation, Part.Test).As(Shown.Numbers))

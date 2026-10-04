@@ -19,18 +19,35 @@ The gaps come before the features because a feature is derived from the columns 
 one of which has a gap is a gap, and a feature worked out from a value nobody measured is worse than one that is
 plainly absent.
 
-In this library that has a sharp edge worth knowing: what fills a gap is learned from the training rows, so a fill
-stands below the split, while the features are added above it. A feature therefore carries the gaps of the columns it
-was worked out from, and filling those afterwards does not reach back into it — the handover says so, naming them. The
-way to have it otherwise is to settle those rows above the step that works the feature out, with `DropGaps` or
-`DropWarmUp`, which learn nothing and stand directly after the source.
+The library writes that course, and the one thing it insists on is where the line falls. A value **learned from the
+data** — a mean, a median, the categories an encoder found, the bounds of a clip — is learned from the training rows
+alone, so the step that learns it stands below the split. A value **nobody learned** — a nought, a number you chose, a
+refusal — may stand wherever you like, and settling a gap that way is `settle.gaps`, above the split, where the features
+are worked out:
+
+```csharp
+using DeepSharp.Pipelines;
+
+var course = Pdd.Create()
+    .ReadCsv("prices.csv")
+    .Declare(schema => schema.Timestamp("timestamp").Number("close").Optional("trades", ColumnKind.Number))
+    .OrderBy("timestamp")
+    .SettleGaps(gaps => gaps.Zero("trades"))                     // a value no row decided, so it may stand here
+    .AddFeature("turnover", "close", Arithmetic.Times, "trades") // and the feature is worked out from settled columns
+    .SplitByTime("timestamp", train: 0.70, validation: 0.15)
+    .Normalise("close", "turnover", "trades")                    // what the training rows decide, below the line
+    .Target("close")
+    .Build();
+```
+
+The two halves of the same work, then, with the split between them. Leave a gap unsettled and the feature worked out
+from it is a gap too, and filling the column afterwards does not reach back into it — the handover says so when it
+meets one, naming the columns the feature came from. `DropGaps` and `DropWarmUp` stand up there as well, and take the
+rows out instead of settling them.
 
 Nobody argues with that list. The trouble is never the list — it is that most projects perform it rather
 than declare it. The steps live in a notebook, in a script, in a service, and in someone's head, and the
-four copies stop agreeing quietly. And the list has one more thing wrong with it, which the next two sections are
-about: three of those steps learn from the data, so in this library they stand **below** the split rather than above
-it — the rows are settled and the features are made first, the split comes next, and filling, normalising and
-encoding happen on the far side of it.
+four copies stop agreeing quietly.
 
 ## What pipeline-driven means
 
@@ -117,7 +134,7 @@ the same way every time. Keep the recipe, not the leftovers.
 ## Where this is
 
 The pipeline came before gradients and layers, because everything after it is written in its terms — and
-because the leak it prevents is invisible once it has happened. Version 0.6.0 has the data half end to end,
+because the leak it prevents is invisible once it has happened. Version 0.6.2 has the data half end to end,
 from reading a file — a comma-separated one, Parquet, Excel or JSON, each column's kind proposed from its cells — to
 handing prepared numbers and the answers a model is asked for over, run for what the learner needs and saying which
 steps it left out, the same rules for every way of writing it, and a [[Notebook]] to see the data at any step and decide

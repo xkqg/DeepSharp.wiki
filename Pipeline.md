@@ -253,6 +253,7 @@ band on them are 487 rows of data.
 |---|---|
 | `.Drop(columns)` | Leaves columns out from here on — above the split or below it. |
 | `.DropGaps(columns)` | Drops every row with a gap in one of the named columns, above the split. |
+| `.SettleGaps(column, with)` | Settles the gaps with a value no row decided, above the split, where the features are worked out. |
 | `.DropWarmUp()` | Drops the rows at the start that an indicator cannot yet speak for, above the split. |
 
 Rows are dropped before they are divided, never after: dropping rows below the split would quietly change how
@@ -381,6 +382,31 @@ the verb that takes one column rather than on the line below.
 and `.FillNaN(fill => fill.Refuse("range").Zero("ratio"))` for what arithmetic could not make. Both choose from the
 same list — `Mean`, `Median`, `Zero`, `Previous`, `Refuse`, `Constant(value)` — which is written once, because they are
 two different questions with one answer each.
+
+**A gap a feature is worked out from is settled above the split, not filled below it.** A fill learns its value from
+the training rows, so it stands below the split — and the features are added above it, which means a column derived
+from one with a gap is itself a gap, and filling that column afterwards does not reach back into it. `.SettleGaps` is
+the other half of the same work: a nought, a number you choose, or a refusal, none of them a value any row decided, so
+it may stand where the features are.
+
+```csharp
+using DeepSharp.Pipelines;
+
+var settled = Pdd.Create()
+    .ReadCsv("titanic.csv")
+    .Declare(schema => schema.Integer("survived", "sibsp").Optional("age", ColumnKind.Number))
+    .SettleGaps(gaps => gaps.Zero("age"))                    // Zero, Constant(value), Refuse
+    .AddFeature("older", "age", Arithmetic.Plus, "sibsp")    // worked out from a settled column
+    .SplitStratified("survived", train: 0.70, validation: 0.15)
+    .Normalise("age", "older", "sibsp")
+    .Target("survived")
+    .Build()
+    .Run();
+```
+
+It writes nothing into the fitted half of the file, because there is nothing it learned, and it marks where the gaps
+were exactly as a fill does. The ways a fill learns — `Mean`, `Median` — are not among its kinds, and neither is
+`Previous`, which reads the rows in their order: each of those is decided by rows, and belongs below the split.
 
 `.FillNaN(column)` deals with a value that is not a finite number, and refusing it is the default: a
 not-a-number or an infinity is somebody's broken division, and carrying it into a model as if it were a
@@ -629,7 +655,7 @@ A built pipeline is saved as one file with two halves, because they have two dif
 
 ```json
 {
-  "version": 5,
+  "version": 6,
   "declaration": [
     { "step": "read.csv", "path": "titanic.csv" },
     { "step": "declare", "remainder": "drop", "columns": [
@@ -688,7 +714,9 @@ fitted half from 0.2 is refused: fit again. A file newer than the library is ref
 with `skipped`: a run that leaves nothing out writes nothing else new, so its fit is the fit the third wrote, and a file
 of an earlier version that names `skipped` is refused at that key. The fifth version came when a declaration began to
 name its learner: `learn.network` means what it says from it, and a file of an earlier version that names it is
-refused at that step. A file 0.5.0 wrote is read as it always was, and a network's file is held to the pipeline it
+refused at that step. The sixth came with the verb that settles a gap above the split: `settle.gaps` means what it says
+from the sixth, and a file of an earlier version that names it is refused at that step. A file 0.5.0 wrote is read as it
+always was, and a network's file is held to the pipeline it
 carries by the digest of that pipeline's text, which leaves the version out, so a model trained behind a 0.4.0 or
 0.5.0 pipeline loads and serves unchanged.
 

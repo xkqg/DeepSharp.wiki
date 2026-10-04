@@ -121,7 +121,9 @@ means it — between minus one and one, which is where a network takes its featu
 `.Normalise(scale => scale.MidRange("age", "fare").Robust("volume"))` names a kind per group;
 `.FillMissing(fill => fill.Median("age").Mean("trades"))` is the same shape for the gaps, and so are `.Reshape`,
 `.Cyclical`, `.ClipOutliers`, `.FillNaN` and `.TimeParts`. Each writes one step a column, as writing the verb once a
-column does. Where the features land is said once for the whole pipeline, above the split:
+column does. `.SettleGaps(gaps => gaps.Zero("trades"))` has that shape as well and stands *above* the split: a nought,
+a number you choose or a refusal is not a value any row decided, so a feature worked out after it is worked out from
+settled columns. Where the features land is said once for the whole pipeline, above the split:
 `.DefaultFeatures(Form.Unit)` puts them between nothing and one instead, and a column that names its own kind keeps
 it.
 

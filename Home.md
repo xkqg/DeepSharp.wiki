@@ -19,7 +19,7 @@ describe a network in C#, feed it real data, watch it learn and save the result.
 And a table that a tree learns better than a network does not have to become a network: the same prepared data
 is meant for ML.NET's trainers too — see how this sits next to ML.NET, below.
 
-## Version 0.6.0 — where this is
+## Version 0.6.2 — where this is
 
 The first release was the tensors, the second the data half, and the third made the data half strict, let a model be
 asked for more than one answer and gave it a notebook to look at the data in and choose its columns — in Verso, in an
@@ -29,11 +29,14 @@ measured by the pipeline's report, drawn, and kept with the pipeline as one file
 choose — the light one, or libtorch on the processor or a graphics card — and read what others trained, from PyTorch,
 Keras and ONNX; its pipeline reads Parquet files, Excel workbooks and JSON files, and runs for the learner that learns
 from it, saying which steps that learner does without; and the notebook's report block draws what the cell that trains
-a model hands back. This one puts the model in the pipeline: a pipeline says which network its rows are prepared for —
+a model hands back. The sixth puts the model in the pipeline: a pipeline says which network its rows are prepared for —
 the layers, what moves them, what judges them, when the run stops and the engine it runs on — in the words TensorFlow
 and Keras use or the words PyTorch uses, and running it trains exactly that network. So the whole course from a file
 to a validated model is one declaration, saved as one file and replayed from it, and a block of the notebook can hold
-the network too. What is here works and is tested; the rest is on the [[Roadmap]], and the
+the network too. Since then every per-column verb says in one line what it does to many columns, each with the kind it
+names, and where the features land is said once for the whole pipeline; and a gap is settled where the features are
+worked out — a nought, a number you choose or a refusal, none of them a value any row decided — so a feature worked out
+from a column with a gap is no longer a gap itself. What is here works and is tested; the rest is on the [[Roadmap]], and the
 [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) records what each release actually added.
 
 | | What it does |
@@ -64,7 +67,7 @@ the network too. What is here works and is tested; the rest is on the [[Roadmap]
 |---|---|
 | [[Getting Started]] | Install it, add two tensors, work out a gradient, prepare a real file and train a network on it. |
 | [[PDD]] | Pipeline-driven design — the idea this library is built around, and the mistake it removes. |
-| [[Pipeline]] | The verbs in the order you write them: readers, the order, features, the split, gaps, scales, evidence, what a model is asked to predict, the report, the handover, the file, and the column decisions saved and taken over. |
+| [[Pipeline]] | The verbs in the order you write them: readers, the order, the gaps settled, features, the split, the gaps filled, scales, evidence, what a model is asked to predict, the report, the handover, the file, and the column decisions saved and taken over. |
 | [[Networks]] | The layers, losses, optimizers and the loop; a network in Keras's words or as code; trained behind a pipeline, measured, drawn and kept as one file. |
 | [[TorchSharp backend]] | The engine on libtorch: what your application brings, what the engine is held to, and when it is the faster. |
 | [[Importing a model]] | A model PyTorch, Keras or an ONNX exporter saved, read into the same network: what each reader reads, and what it refuses. |
