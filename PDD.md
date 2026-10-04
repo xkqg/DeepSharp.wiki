@@ -23,7 +23,8 @@ The library writes that course, and the one thing it insists on is where the lin
 data** — a mean, a median, the categories an encoder found, the bounds of a clip — is learned from the training rows
 alone, so the step that learns it stands below the split. A value **nobody learned** — a nought, a number you chose, a
 refusal — may stand wherever you like, and settling a gap that way is `settle.gaps`, above the split, where the features
-are worked out:
+are worked out. One column takes one of the two answers: settle it up there, or fill it down below, and the pipeline
+refuses the pair rather than run a fill that has nothing left to find.
 
 ```csharp
 using DeepSharp.Pipelines;

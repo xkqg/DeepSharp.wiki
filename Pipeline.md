@@ -408,6 +408,18 @@ It writes nothing into the fitted half of the file, because there is nothing it 
 were exactly as a fill does. The ways a fill learns — `Mean`, `Median` — are not among its kinds, and neither is
 `Previous`, which reads the rows in their order: each of those is decided by rows, and belongs below the split.
 
+**Settle a column or fill it, not both.** Settling leaves no gap behind, so a `.FillMissing` of the same column further
+down can do nothing at all — and the pipeline says so where you wrote it rather than running a line that does nothing:
+
+```
+Step 6, 'fill.missing': would fill the gaps in 'age', and settle.gaps at step 3 already settled them: there is no
+gap left for it to find. Keep the settling, or keep the fill and settle another column.
+```
+
+The column that says where the gaps were is the only record that a value was ever absent, since filling destroys the
+difference on purpose. So whichever verb marks a column first is the one that keeps it: a later marking adds to that
+answer and never replaces it.
+
 `.FillNaN(column)` deals with a value that is not a finite number, and refusing it is the default: a
 not-a-number or an infinity is somebody's broken division, and carrying it into a model as if it were a
 measurement is the one thing a pipeline should not do quietly. Every fit refuses one among its training values,
