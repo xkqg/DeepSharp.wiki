@@ -185,6 +185,14 @@ the rest counted.
 
 ## Putting the rows in order
 
+`.OrderBy(columns)` puts them in the order a series needs. `.Shuffle(seed)` is the other answer: it puts them in an
+order drawn from a seed, before they are divided, so every part holds the same mixture rather than the one the file
+happened to be written in. Without either, the rows keep the order they were read in. They are never written together —
+a pipeline cannot be told two orders — and a series in time wants `.OrderBy`, never a shuffle. The order is drawn the way
+the splits draw theirs, by a digest of what each row says together with the seed, so the same rows give the same order on
+every machine; the training loop shuffles again within each epoch, from its own seed, which is a different question.
+
+
 ```csharp
 using DeepSharp.Pipelines;
 
@@ -667,7 +675,7 @@ A built pipeline is saved as one file with two halves, because they have two dif
 
 ```json
 {
-  "version": 6,
+  "version": 7,
   "declaration": [
     { "step": "read.csv", "path": "titanic.csv" },
     { "step": "declare", "remainder": "drop", "columns": [
@@ -727,7 +735,8 @@ with `skipped`: a run that leaves nothing out writes nothing else new, so its fi
 of an earlier version that names `skipped` is refused at that key. The fifth version came when a declaration began to
 name its learner: `learn.network` means what it says from it, and a file of an earlier version that names it is
 refused at that step. The sixth came with the verb that settles a gap above the split: `settle.gaps` means what it says
-from the sixth, and a file of an earlier version that names it is refused at that step. A file 0.5.0 wrote is read as it
+from the sixth, and a file of an earlier version that names it is refused at that step. The seventh came with the second
+learner a declaration can name, `learn.ml`, and the same holds for it. A file 0.5.0 wrote is read as it
 always was, and a network's file is held to the pipeline it
 carries by the digest of that pipeline's text, which leaves the version out, so a model trained behind a 0.4.0 or
 0.5.0 pipeline loads and serves unchanged.
@@ -849,7 +858,7 @@ a feature or the answer scaled another way, another split — are refused, as ar
 answers, and of other rows, known by their keys. A notebook's report block draws a model a C# cell trained this way —
 [[Notebook]].
 
-## Declaring the network
+## Declaring the learner
 
 The pipeline stops at the handover, and what learns from the rows used to be written beside it: the steps were
 declared, a network was built and fitted by hand, and two runs of one declaration could train different models while
@@ -879,6 +888,10 @@ var pipeline = Pdd.Create()
 
 var trained = pipeline.Train();                         // the steps, and then the network they name
 ```
+
+A trainer from ML.NET is named here too, with `.WithML(trainer => trainer.FastTree())`, and `pipeline.TrainWithML()`
+trains it — one learner a declaration, so a tree and a network are two declarations differing in that line, measured by
+one report on the same rows. See [[ML.NET learner]].
 
 The chain says it in the words TensorFlow and Keras use with `.WithTensorflow(…)`, or in the words PyTorch uses with
 `.WithTorch(…)`. Both write the same step and lower onto the same model, and where a caller leaves a number unsaid

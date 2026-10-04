@@ -36,9 +36,15 @@ did. `Served(rows)` hands rows over without an answer, because a served row *is*
 each one is so a prediction finds its way back. `BackToOriginal(…)` puts the predictions back in your own units.
 
 **A file from an older DeepSharp still reads.** The file names its version, and each verb the version from which it means
-what it says now. A file newer than the library is refused whole rather than half-understood; a model's own file is tied to
-its pipeline by a digest that leaves the version out, so a model trained behind an older pipeline keeps loading and keeps
-serving.
+what it says now. A file newer than the library is refused whole rather than half-understood. A model's own file carries
+its pipeline's text exactly as that text was written and is tied to it by a digest over that text, so the version the text
+names never changes and a model trained behind an older pipeline keeps loading and keeps serving. Two pipelines are
+compared fit for fit by a second digest, and that is the one that leaves the version out.
+
+**A model from another library says more.** A trainer from ML.NET produces that library's own archive, which only it
+opens, so the file carrying it also names the version of ML.NET that wrote it and the processor it was written on — a
+reader that cannot open the archive can then say which package and which version would. Its bytes are never what ties the
+file to anything: they carry the clock they were saved at, so two saves of one model differ while the model does not.
 
 **Where to go next.** The same pipeline written as a notebook, one block per step, with the data and a profile at any
 block: [[Notebook]]. Every verb in the order you write them: [[Pipeline]]. Why the course is shaped this way: [[PDD]].

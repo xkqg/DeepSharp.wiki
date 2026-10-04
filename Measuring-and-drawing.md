@@ -43,7 +43,14 @@ predicted against actual, the residuals, the measures as bars — all SVG, no vi
 `DeepSharp.Charts`, which draws with MatPlotLibNet and is a package of its own: a project that serves a model and draws
 nothing never carries it.
 
-**A tree and a network are measured by one report.** A pipeline run for a learner that does without some steps writes down
+**A tree and a network are measured by one report, and this is how.** One learner a declaration, so the comparison is
+two declarations that differ in a single line — `.WithML(trainer => trainer.FastTree())` where the other says
+`.WithTensorflow(…)`. Everything above that line is the same steps over the same rows in the same parts, and the run made
+for a tree leaves out only the scalings a tree does without, writing down which. The report then reads the rows' keys and
+their answers and nothing of the features, so the two are measured on the same rows, by the same metrics, in the answer's
+own units. See [[ML.NET learner]].
+
+**A learner that does without some steps is measured all the same.** A pipeline run for a learner that does without some steps writes down
 which it left out, so two learners fed the same rows are compared rather than guessed between.
 
 **Next:** [[Saving and replaying]] · Every measure and every chart: [[Networks]]

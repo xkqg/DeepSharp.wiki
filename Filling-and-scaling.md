@@ -36,6 +36,18 @@ column that names its own kind keeps it.
 not-a-number is somebody's broken division, and carrying it into a model as though it were a measurement is the one thing
 a pipeline should never do quietly.
 
+**A scaling whose bounds you give stands above the split.** Everything on this page reads its numbers from the training
+rows, which is why it is here. `.ScaleGiven("fare", 0, 512)` is told them instead — a fare runs from nothing to the most
+anybody paid, an hour from nought to twenty-three — and that is knowledge about the column rather than about the rows. So
+it stands where the features are worked out, a feature after it is already on the scale a model takes, it writes nothing
+into the fitted half, and the way back is exact without anything written down. One line does many columns:
+`.ScaleGiven(scale => scale.Between("fare", 0, 512).Between("age", 0, 100))`.
+
+**A learner that does without some of this still gets it declared.** A tree takes numbers of any size, so a run made for
+one leaves the scalings out — and writes down which it left out, in the file, so what that learner was fed is never a
+guess. Declare them anyway: the same declaration then trains a network too, and the two are measured on the same rows.
+What is never left out is the way back, since an answer has to come back in its own units whoever predicted it.
+
 **The sharp edge, once more.** A column settled above the split has no gap left to fill, so a fill of it here is refused
 at the line — see [[Settling the gaps]].
 

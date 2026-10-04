@@ -23,7 +23,7 @@ The library writes that course, and the one thing it insists on is where the lin
 data** — a mean, a median, the categories an encoder found, the bounds of a clip — is learned from the training rows
 alone, so the step that learns it stands below the split. A value **nobody learned** — a nought, a number you chose, a
 refusal — may stand wherever you like, and settling a gap that way is `settle.gaps`, above the split, where the features
-are worked out. One column takes one of the two answers: settle it up there, or fill it down below, and the pipeline
+are worked out; so is scaling a column between bounds **you** give rather than bounds read from the rows, `scale.given`. One column takes one of the two answers: settle it up there, or fill it down below, and the pipeline
 refuses the pair rather than run a fill that has nothing left to find.
 
 ```csharp
@@ -135,7 +135,7 @@ the same way every time. Keep the recipe, not the leftovers.
 ## Where this is
 
 The pipeline came before gradients and layers, because everything after it is written in its terms — and
-because the leak it prevents is invisible once it has happened. Version 0.6.2 has the data half end to end,
+because the leak it prevents is invisible once it has happened. Version 0.7.0 has the data half end to end,
 from reading a file — a comma-separated one, Parquet, Excel or JSON, each column's kind proposed from its cells — to
 handing prepared numbers and the answers a model is asked for over, run for what the learner needs and saying which
 steps it left out, the same rules for every way of writing it, and a [[Notebook]] to see the data at any step and decide

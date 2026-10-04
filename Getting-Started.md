@@ -144,7 +144,9 @@ means it — between minus one and one, which is where a network takes its featu
 `.Cyclical`, `.ClipOutliers`, `.FillNaN` and `.TimeParts`. Each writes one step a column, as writing the verb once a
 column does. `.SettleGaps(gaps => gaps.Zero("trades"))` has that shape as well and stands *above* the split: a nought,
 a number you choose or a refusal is not a value any row decided, so a feature worked out after it is worked out from
-settled columns. Where the features land is said once for the whole pipeline, above the split:
+settled columns. `.ScaleGiven(scale => scale.Between("fare", 0, 512))` stands there for the same reason — the bounds are
+yours rather than the rows' — and `.Shuffle(seed)` puts the rows in an order drawn from a seed before they are divided,
+so every part holds the same mixture; without it they keep the order they were read in. Where the features land is said once for the whole pipeline, above the split:
 `.DefaultFeatures(Form.Unit)` puts them between nothing and one instead, and a column that names its own kind keeps
 it.
 

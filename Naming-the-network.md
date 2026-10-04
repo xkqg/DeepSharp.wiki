@@ -1,4 +1,4 @@
-# Step 8 — Naming the network
+# Step 8 — Naming the network, or the trainer
 
 The last step of the declaration says which network these rows are prepared for — the layers, what moves them, what judges
 them, when the run stops — and then running the pipeline trains exactly that network. The model is declared *with* the
@@ -31,6 +31,11 @@ var trained = pipeline.Train();                       // the course, from the fi
 PyTorch does. They lower onto the same model, so nothing downstream knows which door you used: the same network, bit for
 bit, and the same file. Each writes down the number its own library would have left implicit, so the file says which run
 was asked for.
+
+**A network is not the only learner.** `.WithML(trainer => trainer.FastTree())` names a trainer from ML.NET instead,
+and `pipeline.TrainWithML()` trains it. The run is then made for what a tree needs, which leaves the scalings out and
+writes down which — everything else is the same steps over the same rows, so the report measures the two against each
+other. One learner a declaration, so comparing them is two declarations differing in this one line: [[ML.NET learner]].
 
 **You do not have to use this step.** A network written as code and fitted by hand is still fitted on the rows a pipeline
 prepared — `compiled.Fit(prepared, options)` — and still measured by that pipeline's report. Naming it here is what lets

@@ -32,6 +32,11 @@ get a wonderful validation number and a worthless model.
 **What the split writes down.** How many rows went to each part, and a digest of the rows it divided that does not depend
 on the order they arrived in — so what a fit saw travels with what it learned, and a replay can be held to it.
 
+**A file's own order is not a mixture.** Rows written every survivor first, or every month in turn, give parts that are
+not alike. `.Shuffle(seed)` above the split puts them in an order drawn from that seed so each part holds the same
+mixture; without it they keep the order they were read in. A series in time is the exception that proves it: there you
+write `.OrderBy`, and the split by time wants exactly that order.
+
 **Rows are divided here and never taken out below.** Dropping a row below the split would quietly change how many each
 part holds, which is the one thing the split promised. That is why every verb that removes rows stands above it.
 
