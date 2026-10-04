@@ -95,6 +95,27 @@ engine is one line — `new FitOptions(seed: 42) { Backend = TorchBackend.OnCpu(
 already handed over stays as it was — and giving the same tensor to two layers is safe. Nothing writes into
 what you passed in.
 
+## The course, step by step
+
+The ten steps below are the course this library is named after, one page each: what the step is for, the one line you
+write, what the row looks like after it, and where every option lives. Walked in order they build one pipeline from a file
+to a trained model; read on their own they answer "where does this belong?".
+
+| | step | what it decides |
+|---|---|---|
+| 1 | [[Reading a file]] | where the rows come from, and what each column looks like before you decide |
+| 2 | [[Declaring the columns]] | what takes part, what kind each column holds, and which may be absent |
+| 3 | [[Settling the gaps]] | the gaps a feature will be worked out from, with a value nobody learned |
+| 4 | [[Working out the features]] | the columns worked out from other columns, above the split so the split divides them |
+| 5 | [[Splitting the rows]] | the line: which rows may teach, which may choose, which may only measure |
+| 6 | [[Filling and scaling]] | everything learned from the training rows and replayed unchanged |
+| 7 | [[Naming the answer]] | what the model is asked to predict, kept apart from what it is given |
+| 8 | [[Naming the network]] | which network these rows are prepared for, in Keras's words or PyTorch's |
+| 9 | [[Measuring and drawing]] | how every run is measured, declared before a number exists |
+| 10 | [[Saving and replaying]] | the one file, and what a replay is held to |
+
+The rest of this page is the short version: install it, add two tensors, and run the whole course at once.
+
 ## Preparing real data
 
 ```csharp
