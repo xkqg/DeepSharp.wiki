@@ -233,10 +233,10 @@ var prepared = Pdd.Create()
     .ReadCsv("titanic.csv")
     .Declare(schema => schema.Integer("survived", "sibsp", "parch").Category("pclass", "sex").Optional("age", ColumnKind.Number).Number("fare"))
     .SplitStratified("survived", train: 0.70, validation: 0.15)
+    .Target("survived")
     .FillMissing("age", With.Median)
     .EncodeCategories()
     .Normalise("age", "fare", "sibsp", "parch")      // a network takes them between -1 and 1, which is the default
-    .Target("survived")
     .Build()
     .Run();
 

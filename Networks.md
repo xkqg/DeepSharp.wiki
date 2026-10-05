@@ -30,10 +30,10 @@ var pipeline = Pdd.Create()
     .Declare(schema => schema.Integer("survived", "sibsp", "parch").Category("pclass", "sex").Optional("age", ColumnKind.Number).Number("fare"))
     .SplitStratified("survived", train: 0.70, validation: 0.15)
     // ---- nothing above this line learns from the rows ----
+    .Target("survived")
     .FillMissing("age", With.Median)
     .EncodeCategories()
     .Normalise("age", "fare", "sibsp", "parch")      // a network takes every feature between -1 and 1: the default
-    .Target("survived")
     .Report(report => report
         .Measure(Metric.Accuracy, Metric.Precision, Metric.Recall, Metric.ConfusionMatrix)
         .On(Part.Train, Part.Validation, Part.Test)
@@ -167,10 +167,10 @@ var pipeline = Pdd.Create()
     .AddFeature("turnover", "close", Arithmetic.Times, "trades") // then the features, worked out from settled columns
     .SplitByTime("timestamp", train: 0.70, validation: 0.15, gap: 1) // then the split: test is the rest
     .Ahead("close", 1, AheadAs.Return)                       // the answer: tomorrow's return
+    .Drop("timestamp")                                       // what no model reads, before what learns
     .Normalise(scale => scale                                // and below it what learns from the training rows alone
         .Columns("close", "turnover")                        // where this pipeline's features land: -1 to 1 by default
         .MaxAbs("trades"))                                   // a count, divided by its largest, so a quiet day stays nought
-    .Drop("timestamp")
     .Report(report => report.Measure(Metric.Rmse).On(Part.Validation, Part.Test).As(Shown.Numbers))
     .WithTensorflow(network => network                       // and the network these rows train
         .Dense(8).Relu().Dense(1)                            // Keras's words: the widths come from the rows

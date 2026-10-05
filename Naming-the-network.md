@@ -1,4 +1,4 @@
-# Step 8 — Naming the network, or the trainer
+# Step 9 — Naming the network, or the trainer
 
 The last step of the declaration says which network these rows are prepared for — the layers, what moves them, what judges
 them, when the run stops — and then running the pipeline trains exactly that network. The model is declared *with* the
@@ -12,10 +12,10 @@ var pipeline = Pdd.Create()
     .ReadCsv("titanic.csv")
     .Declare(schema => schema.Integer("survived", "sibsp", "parch").Category("pclass", "sex").Optional("age", ColumnKind.Number).Number("fare"))
     .SplitStratified("survived", train: 0.70, validation: 0.15)
+    .Target("survived")
     .FillMissing(fill => fill.Median("age"))
     .EncodeCategories()
     .Normalise("age", "fare", "sibsp", "parch")
-    .Target("survived")
     .WithTensorflow(network => network                // the words TensorFlow and Keras use
         .Dense(16).Relu().Dense(1)                    // the widths come from the rows
         .Adam(0.01)
@@ -45,4 +45,4 @@ the file say what was trained behind which steps.
 name in. A model written against the seam cannot tell whether the light engine or libtorch is underneath, on the processor
 or on a graphics card.
 
-**Next:** [[Measuring and drawing]] · Every layer, loss, optimizer and schedule: [[Networks]]
+**Next:** [[Saving and replaying]] · Every layer, loss, optimizer and schedule: [[Networks]]

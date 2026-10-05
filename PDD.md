@@ -36,8 +36,8 @@ var course = Pdd.Create()
     .SettleGaps(gaps => gaps.Zero("trades"))                     // a value no row decided, so it may stand here
     .AddFeature("turnover", "close", Arithmetic.Times, "trades") // and the feature is worked out from settled columns
     .SplitByTime("timestamp", train: 0.70, validation: 0.15)
+    .Target("close")                                             // the answer, right below the line
     .Normalise("close", "turnover", "trades")                    // what the training rows decide, below the line
-    .Target("close")
     .Build();
 ```
 

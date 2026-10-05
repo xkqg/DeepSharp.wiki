@@ -12,9 +12,9 @@ var prepared = Pdd.Create()
     .ReadCsv("titanic.csv")
     .Declare(schema => schema.Integer("survived").Optional("age", ColumnKind.Number).Number("fare"))
     .SplitStratified("survived", train: 0.70, validation: 0.15)
+    .Target("survived")
     .FillMissing(fill => fill.Median("age"))
     .Normalise("age", "fare")
-    .Target("survived")
     .Build()
     .Run();
 

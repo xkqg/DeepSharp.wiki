@@ -108,10 +108,10 @@ to a trained model; read on their own they answer "where does this belong?".
 | 3 | [[Settling the gaps]] | the gaps a feature will be worked out from, with a value nobody learned |
 | 4 | [[Working out the features]] | the columns worked out from other columns, above the split so the split divides them |
 | 5 | [[Splitting the rows]] | the line: which rows may teach, which may choose, which may only measure |
-| 6 | [[Filling and scaling]] | everything learned from the training rows and replayed unchanged |
-| 7 | [[Naming the answer]] | what the model is asked to predict, kept apart from what it is given |
-| 8 | [[Naming the network]] | which network these rows are prepared for, in Keras's words or PyTorch's |
-| 9 | [[Measuring and drawing]] | how every run is measured, declared before a number exists |
+| 6 | [[Naming the answer]] | what the model is asked to predict, kept apart from what it is given, named right below the line |
+| 7 | [[Filling and scaling]] | everything learned from the training rows and replayed unchanged |
+| 8 | [[Measuring and drawing]] | how every run is measured, declared before a number exists |
+| 9 | [[Naming the network]] | which network these rows are prepared for, in Keras's words or PyTorch's |
 | 10 | [[Saving and replaying]] | the one file, and what a replay is held to |
 
 To start a pipeline from these steps rather than from memory — every one present, in this order, waiting for what
@@ -128,9 +128,9 @@ var passengers = Pdd.Create()
     .ReadCsv("titanic.csv")
     .Declare(schema => schema.Integer("survived", "pclass").Optional("age", ColumnKind.Number).Number("fare"))
     .SplitStratified("survived", train: 0.70, validation: 0.15)
+    .Target("survived")
     .FillMissing("age", With.Median)
     .Normalise("age", "fare")
-    .Target("survived")
     .Build()
     .Run();
 
@@ -173,10 +173,10 @@ var pipeline = Pdd.Create()
     .ReadCsv("titanic.csv")
     .Declare(schema => schema.Integer("survived", "sibsp", "parch").Category("pclass", "sex").Optional("age", ColumnKind.Number).Number("fare"))
     .SplitStratified("survived", train: 0.70, validation: 0.15)
+    .Target("survived")
     .FillMissing("age", With.Median)
     .EncodeCategories()
     .Normalise("age", "fare", "sibsp", "parch")      // a network takes them between -1 and 1, which is the default
-    .Target("survived")
     .Report(report => report.Measure(Metric.Accuracy, Metric.ConfusionMatrix).On(Part.Validation, Part.Test).As(Shown.Numbers))
     .WithTensorflow(network => network                         // the network these rows train
         .Dense(16).Relu().Dense(1)                             // the widths come from the rows

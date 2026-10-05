@@ -86,7 +86,7 @@ after it.
 
 ## What a model is asked to predict, and the way back
 
-The last step names the answer, and each kind of answer is a verb of its own: one column, the shares of a whole,
+The answer is named right below the split, before anything that learns, and each kind of answer is a verb of its own: one column, the shares of a whole,
 labels that are each nought or one, or a value read some rows on. A package adds a kind the way it adds any verb.
 An answer read from later rows is allowed only below a split in time whose gap is at least as wide, so the last
 training rows never learn their answers from the rows a model is measured on.

@@ -15,8 +15,9 @@ var prepared = Pdd.Create()
         .MonthOfYear("dteday"))
     .AddFeature("warmth", "temp", Arithmetic.Minus, "hum")
     .SplitByTime("dteday", train: 0.70, validation: 0.15)
-    .Normalise("temp", "hum", "warmth")
     .Target("cnt")
+    .Drop("dteday")                                  // a moment is not a number a model takes
+    .Normalise("temp", "hum", "warmth")
     .Build()
     .Run();
 
@@ -26,6 +27,10 @@ Console.WriteLine(string.Join(", ", prepared.Batch(Part.Train).FeatureNames));
 **Nothing here learns anything.** `warmth` is one subtraction a row at a time; the day of the week is written as a place
 on a circle so that Monday and Sunday are neighbours, which is arithmetic on a date and not a fact about the data set. That
 is why these may stand above the line and a mean may not.
+
+**The date stays behind.** Once the day of the week and the month are written from `dteday`, it has done its work, and a
+moment is not a number a model takes — so it is dropped below the split, before what learns, and what was worked out from
+it stays.
 
 **The one thing to watch.** A feature inherits the gaps of what it was made from. If `temp` had gaps, `warmth` would have
 them in the same rows, and nothing below the split reaches back into it. That is the whole reason

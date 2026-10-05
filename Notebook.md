@@ -204,7 +204,7 @@ part offers the names there are. [[Pipeline]] has the step and [[Networks]] the 
 
 The block trains nothing, since the step changes no column and runs nothing: it names the network, and a C# cell
 trains it, as a C# cell hands the report block its predictions. The sample notebook, `Samples/titanic.verso`, holds
-such a block between its output block and its report block, naming the network the passenger list trains, and its C#
+such a block last, after its output block and its report block, naming the network the passenger list trains, and its C#
 cell trains exactly that network with `Train()` rather than writing one of its own.
 
 ## C# cells

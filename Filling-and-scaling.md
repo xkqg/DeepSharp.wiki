@@ -1,4 +1,4 @@
-# Step 6 — Filling and scaling
+# Step 7 — Filling and scaling
 
 Everything in this step learns a number from the training rows, replays it unchanged on validation, on test and on every
 row served a year later, and writes it into the file so it can be replayed at all. That is why it stands below the split,
@@ -12,12 +12,12 @@ var prepared = Pdd.Create()
     .Declare(schema => schema.Integer("survived", "sibsp").Category("pclass", "sex").Optional("age", ColumnKind.Number).Number("fare"))
     .SplitStratified("survived", train: 0.70, validation: 0.15)
     // ---- nothing above this line learns from the rows ----
+    .Target("survived")                              // the answer, named below the line and before what learns
     .FillMissing(fill => fill.Median("age"))         // Mean, Median, Zero, Constant, Previous, Refuse
     .EncodeCategories()                              // every category column the schema named
     .Normalise(scale => scale                        // a kind a group of columns
         .Columns("age", "fare")                      // the default: between minus one and one
         .MaxAbs("sibsp"))
-    .Target("survived")
     .Build()
     .Run();
 
@@ -51,4 +51,4 @@ What is never left out is the way back, since an answer has to come back in its 
 **The sharp edge, once more.** A column settled above the split has no gap left to fill, so a fill of it here is refused
 at the line — see [[Settling the gaps]].
 
-**Next:** [[Naming the answer]] · Every strategy, every scale, every encoder: [[Pipeline]]
+**Next:** [[Measuring and drawing]] · Every strategy, every scale, every encoder: [[Pipeline]]

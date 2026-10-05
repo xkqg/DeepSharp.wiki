@@ -1,4 +1,4 @@
-# Step 9 — Measuring and drawing
+# Step 8 — Measuring and drawing
 
 The measures are declared with the pipeline, before a single number exists. That ordering is the point: a measure chosen
 after seeing the result is a measure chosen because of the result, and every run is then measured the same way whether it
@@ -13,10 +13,10 @@ var pipeline = Pdd.Create()
     .ReadCsv("titanic.csv")
     .Declare(schema => schema.Integer("survived").Category("sex").Optional("age", ColumnKind.Number).Number("fare"))
     .SplitStratified("survived", train: 0.70, validation: 0.15)
+    .Target("survived")
     .FillMissing(fill => fill.Median("age"))
     .EncodeCategories()
     .Normalise("age", "fare")
-    .Target("survived")
     .Report(report => report                                  // declared before anything learns
         .Measure(Metric.Accuracy, Metric.Precision, Metric.Recall, Metric.ConfusionMatrix)
         .On(Part.Train, Part.Validation, Part.Test)
@@ -53,4 +53,4 @@ own units. See [[ML.NET learner]].
 **A learner that does without some steps is measured all the same.** A pipeline run for a learner that does without some steps writes down
 which it left out, so two learners fed the same rows are compared rather than guessed between.
 
-**Next:** [[Saving and replaying]] · Every measure and every chart: [[Networks]]
+**Next:** [[Naming the network]] · Every measure and every chart: [[Networks]]

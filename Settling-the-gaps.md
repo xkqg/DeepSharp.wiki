@@ -16,8 +16,8 @@ var prepared = Pdd.Create()
         .Zero("age"))                                // a nought no row decided
     .AddFeature("older", "age", Arithmetic.Plus, "sibsp")
     .SplitStratified("survived", train: 0.70, validation: 0.15)
-    .Normalise("age", "older", "fare")
     .Target("survived")
+    .Normalise("age", "older", "fare")
     .Build()
     .Run();
 

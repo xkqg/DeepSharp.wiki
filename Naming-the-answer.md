@@ -1,4 +1,4 @@
-# Step 7 — Naming the answer
+# Step 6 — Naming the answer
 
 A pipeline says what a model is asked to predict, and it says it in the declaration rather than in the code that trains.
 Then the handover knows which column is the answer and hands it apart from the features, and nothing can accidentally feed
@@ -13,8 +13,8 @@ var prices = Pdd.Create()
     .OrderBy("Date")
     .SplitByTime("Date", train: 0.70, validation: 0.15, gap: 5)
     .Ahead("AAPL.Close", 5, AheadAs.Return)          // the answer: the return five days on
+    .Drop("Date")                                    // what no model reads, before what learns
     .Normalise("AAPL.Close", "AAPL.Volume")
-    .Drop("Date")
     .Build()
     .Run();
 
@@ -22,6 +22,12 @@ var train = prices.Batch(Part.Train);
 
 Console.WriteLine($"{train.Features.Count} rows, {train.FeatureNames.Count} features, answers apart: {train.Labels is not null}");
 ```
+
+**It stands right below the split.** A return is made from its column as it was read, so no step that changes that column
+may stand above it. Scale `AAPL.Close` first and the pipeline refuses the pair at the return: *Step 7, 'target.ahead': is a
+return on 'AAPL.Close' as it was read, and step 5, 'normalise', changes 'AAPL.Close' above it. Put the return above that
+step.* Named right below the split, the answer is valid whatever kind it is, which is why the course puts it there for a
+class as well, and what no model reads is dropped next, before what learns.
 
 **`Target` and `Ahead` are two questions, not one verb with a flag.** `.Target("survived")` says the answer is a column
 that is already there. `.Ahead("close", 5, AheadAs.Return)` makes the answer out of a column read further down the file —
@@ -39,4 +45,4 @@ the declaration named them.
 says. A profile of the source names columns like those before you declare them — and then the answer is simply not to
 declare them.
 
-**Next:** [[Naming the network]] · Every output kind and what each refuses: [[Pipeline]]
+**Next:** [[Filling and scaling]] · Every output kind and what each refuses: [[Pipeline]]

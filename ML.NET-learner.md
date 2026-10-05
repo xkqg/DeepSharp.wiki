@@ -28,10 +28,10 @@ var pipeline = Pdd.Create()
     .ReadCsv("titanic.csv")
     .Declare(schema => schema.Integer("survived", "sibsp").Category("sex").Optional("age", ColumnKind.Number).Number("fare"))
     .SplitStratified("survived", train: 0.70, validation: 0.15)
+    .Target("survived")
     .FillMissing(fill => fill.Median("age"))
     .EncodeCategories()
     .Normalise("age", "fare")                       // declared, and left out of the run a tree is made for
-    .Target("survived")
     .Report(report => report.Measure(Metric.Accuracy, Metric.Precision).On(Part.Validation, Part.Test).As(Shown.Numbers))
     .WithML(trainer => trainer.FastTree(trees: 50)) // or .FastForest(…)
     .Build();

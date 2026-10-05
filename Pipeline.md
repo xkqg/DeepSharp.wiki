@@ -2,8 +2,8 @@
 
 This page is the vocabulary: every verb, in the order you write it. **All of it runs today** — reading a
 file, proposing what each column holds, declaring its columns, putting the rows in order, working out features and
-indicators, dividing the rows three ways, filling gaps, encoding categories, seven scales, the evidence a run produces, what a model is
-asked to predict — one column, the shares of a whole, labels, or an answer read from later rows — and the handover
+indicators, dividing the rows three ways, what a model is asked to predict — one column, the shares of a whole, labels, or an answer
+read from later rows — filling gaps, encoding categories, seven scales, the evidence a run produces, and the handover
 to whatever learns, run for what that learner needs — each learning step fitted on the training rows alone and replayed
 unchanged everywhere after, with what it learned written into the file beside the declaration — and the report of what
 a trained model is measured by. The first learner, a network, is built too, and [[Networks]] has it, and a declaration
@@ -33,10 +33,10 @@ var passengers = Pdd.Create()
     .AddFeature("family", "sibsp", Arithmetic.Plus, "parch")
     .SplitStratified("survived", train: 0.70, validation: 0.15)   // test is the rest
     // ---- nothing above this line is allowed to learn from the data ----
+    .Target("survived")                                           // the answer, named right below the line
     .FillMissing("age", With.Median)
     .EncodeCategories()
     .Normalise("age", "fare", "family")
-    .Target("survived")
     .Build()
     .Run();
 
@@ -321,8 +321,8 @@ var prices = Pdd.Create()
     .Declare(schema => schema.Timestamp("Date").Number("AAPL.Close"))
     .Predict(10)                                        // held out of everything
     .SplitByTime("Date", train: 65, validation: 15)     // test: 10 — the four make a whole
-    .Normalise("AAPL.Close", Scale.Robust)
     .Drop("Date")                                       // a moment is not a number a model takes
+    .Normalise("AAPL.Close", Scale.Robust)
     .Build()
     .Run();
 
@@ -342,8 +342,8 @@ var prices = Pdd.Create()
     .Declare(schema => schema.Timestamp("Date").Number("AAPL.Close"))
     .OrderBy("Date")
     .SplitByTime("Date", train: 0.70, validation: 0.15, gap: 5)   // five days kept apart at every line
-    .Drop("Date")
     .Ahead("AAPL.Close", 5, AheadAs.Return)                        // the return five days on
+    .Drop("Date")
     .Build()
     .Run();
 ```
@@ -353,6 +353,44 @@ apart as `Part.Gap`, fitted on by nothing and handed to nothing. It is there for
 Without it, the last training days of an answer five days ahead read their answers from the days a model is
 measured on. The gap counts moments rather than rows, so it never divides a moment, and a file that keeps no gap
 is written exactly as before.
+
+## What a model is asked to predict
+
+The answer is named right below the split, before anything that learns, and there are four kinds of it:
+
+| | | |
+|---|---|---|
+| `.Target(column)` | `target` | One column. |
+| `.Distribution(columns, scaleBy)` | `target.distribution` | The columns a whole is divided among, in their order: at least nought and summing to one on every row. `scaleBy`, the column saying how many there were, is none of the shares. |
+| `.Labels(columns, ones)` | `target.labels` | Columns that are each nought or one, with how many ones a row holds when you say so — never more than there are labels. |
+| `.Ahead(column, ahead, as)` | `target.ahead` | A column rows later in the declared order: the value then, or the return on the row's own value. |
+
+```csharp
+using DeepSharp.Pipelines;
+
+string[] bands = [.. Enumerable.Range(0, 70).Select(band => $"w{500 + (50 * band)}")];   // 500 g to 4000 g
+
+var flocks = Pdd.Create()
+    .ReadCsv("flocks.csv")
+    .Declare(schema => schema.Timestamp("weighed").Number("age", "chicks").Number(bands))
+    .OrderBy("weighed")
+    .SplitByTime("weighed", train: 0.70, validation: 0.15)
+    .Distribution(bands, scaleBy: "chicks")
+    .Drop("weighed")
+    .NormaliseRow(Norm.L1, bands)          // counts become shares: each row sums to one
+    .Build()
+    .Run();
+```
+
+A flock weighed in seventy bands of fifty grams is one answer of seventy numbers. The shares are checked on
+every row as they are handed over — one below nought, or a row that does not sum to one, is refused, naming
+`normalise.row`. Named with the column saying how many birds there were, predicted shares come back as birds in
+each band, by the flock's own size; and the run checks, on every training row, that the bands add up to it.
+
+`target.ahead` makes its answer where it stands, when the pipeline is fitted, from the rows in their declared
+order; the last rows, with nothing that far after them, have none. A served row has no later rows, so it awaits
+nothing from the rows handed in. A return comes back as a price by the day's own price as it was read, which is
+why a return stands above every step that changes the column it is made from.
 
 ## Gaps
 
@@ -406,8 +444,8 @@ var settled = Pdd.Create()
     .SettleGaps(gaps => gaps.Zero("age"))                    // Zero, Constant(value), Refuse
     .AddFeature("older", "age", Arithmetic.Plus, "sibsp")    // worked out from a settled column
     .SplitStratified("survived", train: 0.70, validation: 0.15)
-    .Normalise("age", "older", "sibsp")
     .Target("survived")
+    .Normalise("age", "older", "sibsp")
     .Build()
     .Run();
 ```
@@ -492,11 +530,11 @@ var prices = Pdd.Create()
     .OrderBy("timestamp")
     .DefaultFeatures(Form.Unit)                      // these features land between nothing and one
     .SplitByTime("timestamp", train: 0.70, validation: 0.15)
+    .Target("close")
     .FillMissing(fill => fill.Mean("trades"))
     .Normalise(scale => scale
         .Columns("trades")                           // written as min-max, because that is where the features land
         .Robust("close"))                            // a column that names its kind keeps it
-    .Target("close")
     .Build();
 ```
  It is written above the split, where it holds for every column
@@ -575,44 +613,6 @@ is output, not the pipeline. A replay produces none.
 with where every row stands — in the part the split puts it in, dropped before it gets there, or undivided when
 nothing divides it. It is what the grid under a notebook block shows. `MeasuredValues(column)` and
 `MeasuredCategories(column)` say what its measured rows hold, by the rules a fit and an encoder read them by.
-
-## What a model is asked to predict
-
-The last step names the answer, and there are four kinds of it:
-
-| | | |
-|---|---|---|
-| `.Target(column)` | `target` | One column. |
-| `.Distribution(columns, scaleBy)` | `target.distribution` | The columns a whole is divided among, in their order: at least nought and summing to one on every row. `scaleBy`, the column saying how many there were, is none of the shares. |
-| `.Labels(columns, ones)` | `target.labels` | Columns that are each nought or one, with how many ones a row holds when you say so — never more than there are labels. |
-| `.Ahead(column, ahead, as)` | `target.ahead` | A column rows later in the declared order: the value then, or the return on the row's own value. |
-
-```csharp
-using DeepSharp.Pipelines;
-
-string[] bands = [.. Enumerable.Range(0, 70).Select(band => $"w{500 + (50 * band)}")];   // 500 g to 4000 g
-
-var flocks = Pdd.Create()
-    .ReadCsv("flocks.csv")
-    .Declare(schema => schema.Timestamp("weighed").Number("age", "chicks").Number(bands))
-    .OrderBy("weighed")
-    .SplitByTime("weighed", train: 0.70, validation: 0.15)
-    .Drop("weighed")
-    .NormaliseRow(Norm.L1, bands)          // counts become shares: each row sums to one
-    .Distribution(bands, scaleBy: "chicks")
-    .Build()
-    .Run();
-```
-
-A flock weighed in seventy bands of fifty grams is one answer of seventy numbers. The shares are checked on
-every row as they are handed over — one below nought, or a row that does not sum to one, is refused, naming
-`normalise.row`. Named with the column saying how many birds there were, predicted shares come back as birds in
-each band, by the flock's own size; and the run checks, on every training row, that the bands add up to it.
-
-`target.ahead` makes its answer where it stands, when the pipeline is fitted, from the rows in their declared
-order; the last rows, with nothing that far after them, have none. A served row has no later rows, so it awaits
-nothing from the rows handed in. A return comes back as a price by the day's own price as it was read, which is
-why a return stands above every step that changes the column it is made from.
 
 ## The handover
 
@@ -883,10 +883,10 @@ var pipeline = Pdd.Create()
     .ReadCsv("titanic.csv")
     .Declare(schema => schema.Integer("survived", "sibsp", "parch").Category("pclass", "sex").Optional("age", ColumnKind.Number).Number("fare"))
     .SplitStratified("survived", train: 0.70, validation: 0.15)
+    .Target("survived")
     .FillMissing("age", With.Median)
     .EncodeCategories()
     .Normalise("age", "fare", "sibsp", "parch")      // a network takes them between -1 and 1, which is the default
-    .Target("survived")
     .Report(report => report.Measure(Metric.Accuracy).On(Part.Validation, Part.Test).As(Shown.Numbers))
     .WithTensorflow(network => network                  // the network these rows train
         .Dense(16).Relu().Dense(1)
@@ -975,10 +975,10 @@ var pipeline = Pdd.Create()
     .ReadCsv("titanic.csv")
     .Declare(schema => schema.Integer("survived", "sibsp", "parch").Category("pclass", "sex").Optional("age", ColumnKind.Number).Number("fare"))
     .SplitStratified("survived", train: 0.70, validation: 0.15)
+    .Target("survived")
     .FillMissing("age", With.Median)
     .EncodeCategories()
     .Normalise("age", "fare", "sibsp", "parch")      // a network takes them between -1 and 1, which is the default
-    .Target("survived")
     .Build();
 
 var forATree = pipeline.RunFor(Needs.Categories);

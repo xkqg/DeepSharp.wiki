@@ -11,9 +11,9 @@ var passengers = Pdd.Create()
     .Declare(schema => schema.Integer("survived").Optional("age", ColumnKind.Number).Number("fare"))
     .SplitStratified("survived", train: 0.70, validation: 0.15)   // test is what is left
     // ---- nothing above this line learns from the rows ----
+    .Target("survived")                                           // the answer, named right below the line
     .FillMissing(fill => fill.Median("age"))
     .Normalise("age", "fare")
-    .Target("survived")
     .Build()
     .Run();
 
@@ -40,4 +40,4 @@ write `.OrderBy`, and the split by time wants exactly that order.
 **Rows are divided here and never taken out below.** Dropping a row below the split would quietly change how many each
 part holds, which is the one thing the split promised. That is why every verb that removes rows stands above it.
 
-**Next:** [[Filling and scaling]] · All three splits and the predict share: [[Pipeline]]
+**Next:** [[Naming the answer]] · All three splits and the predict share: [[Pipeline]]

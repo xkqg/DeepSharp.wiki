@@ -70,9 +70,8 @@ as its verb starts it, because a step you are asked to fill in from memory is no
   from the rows, so it stands with the features rather than below the split with what learns. See [[Working out the
   features]].
 - **The split, then the answer.** The answer stands right below the split because a return must be made from its column as
-  it was read, which no step above it may have changed; there it is valid whatever the answer is. The ten pages of
-  [[Getting Started]] name the answer after the fill and the scale, which breaks no rule for a class — and does for a return
-  whose column they change. See [[Naming the answer]].
+  it was read, which no step above it may have changed; there it is valid whatever the answer is, and the ten pages of
+  [[Getting Started]] name it there too. See [[Naming the answer]].
 - **What is not needed is dropped before what learns.** The steps that learn from the training rows are not asked to work
   on columns that will not be there. A drop after them is possible too, and no smarter.
 - **A gap is filled, then the column is scaled.** The scale is learned from numbers, and a gap is not one. See [[Filling and
