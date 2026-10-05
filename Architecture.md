@@ -155,7 +155,7 @@ The pipeline ends at the handover, and what learns plugs in there: a network bui
 Microsoft's machine-learning library — or something you wrote, all fed the same prepared rows, which is the only
 reason two of them can honestly be compared. The first learner is the network, in `DeepSharp.Learners.Networks`: the
 one package that references both the tensors and the pipeline, which reference neither it nor each other. A trainer
-from ML.NET is on the [[Roadmap]].
+from ML.NET is the second, in packages of its own: [[ML.NET learner]].
 
 A learner says what it needs of its features where they are handed to it. A network takes every feature between
 minus one and one, and the handover refuses, all at once, every feature the steps do not declare to land there —

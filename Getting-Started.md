@@ -114,6 +114,9 @@ to a trained model; read on their own they answer "where does this belong?".
 | 9 | [[Measuring and drawing]] | how every run is measured, declared before a number exists |
 | 10 | [[Saving and replaying]] | the one file, and what a replay is held to |
 
+To start a pipeline from these steps rather than from memory — every one present, in this order, waiting for what
+only you know — see [[Starting from a course]].
+
 The rest of this page is the short version: install it, add two tensors, and run the whole course at once.
 
 ## Preparing real data
@@ -226,13 +229,15 @@ test runs each as it stands.
 ## Running the tests
 
 A test project is a program you run, not a suite you point a tool at — so `dotnet test` is not how it works
-here. There are five: the library's; the libtorch engine's, which carries libtorch, as the library's never does; and
-the notebook's, the host's and the server's, which run on Verso's own engine.
+here. There are six: the library's; the libtorch engine's, which carries libtorch, as the library's never does; the
+ML.NET learner's, which carries ML.NET and the native side it comes with; and the notebook's, the host's and the
+server's, which run on Verso's own engine.
 Each is built for .NET 8 and for .NET 10, so `-f` says which to run on; `-f net8.0` runs the same tests on .NET 8:
 
 ```
 dotnet run --project Tst/DeepSharp/DeepSharp.Tests.csproj -c Release -f net10.0
 dotnet run --project Tst/DeepSharp.Backends.TorchSharp/DeepSharp.Backends.TorchSharp.Tests.csproj -c Release -f net10.0
+dotnet run --project Tst/DeepSharp.Learners.MLNet/DeepSharp.Learners.MLNet.Tests.csproj -c Release -f net10.0
 dotnet run --project Tst/DeepSharp.Verso.Notebooks/DeepSharp.Verso.Notebooks.Tests.csproj -c Release -f net10.0
 dotnet run --project Tst/DeepSharp.Verso.Api/DeepSharp.Verso.Api.Tests.csproj -c Release -f net10.0
 dotnet run --project Tst/DeepSharp.Verso.Serve/DeepSharp.Verso.Serve.Tests.csproj -c Release -f net10.0

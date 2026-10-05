@@ -7,7 +7,7 @@ asked to predict — one column, the shares of a whole, labels, or an answer rea
 to whatever learns, run for what that learner needs — each learning step fitted on the training rows alone and replayed
 unchanged everywhere after, with what it learned written into the file beside the declaration — and the report of what
 a trained model is measured by. The first learner, a network, is built too, and [[Networks]] has it, and a declaration
-can name the network its rows train; a trainer from ML.NET is still design, and its section says so where it begins.
+can name the network its rows train; a trainer from ML.NET is built too, and [[ML.NET learner]] has it.
 
 Why it is built this way at all is [[PDD]]. The same pipeline written block by block, with the data under any
 block, is the [[Notebook]]. And the reference of every verb exactly as a file holds it —
@@ -808,6 +808,16 @@ var prepared = Pdd.Create()
     .Run();
 ```
 
+## Starting from a course
+
+Every verb above can be written from memory, and a course says in which order: every step of a prepared pipeline, each
+present and waiting for what only you know. `PipelineCourse.Table` is the course for rows that do not depend on one
+another and `PipelineCourse.SeriesInTime` the one for rows that follow each other in time. `Say` fills a step in,
+`Waiting` names what still waits, and `Pdd.From(course, catalog)` starts a pipeline from a course filled in all the way,
+refusing one that is not with every fault at its step. A course is also a file of its own — `ToJson()` writes it and
+`PipelineCourse.FromJson(text, catalog)` reads it back — through the same door as the pipeline's file and under the same
+version. [[Starting from a course]] has both courses step by step, why each step stands where it does, and the code.
+
 ## What the run must prove about a model
 
 ```csharp
@@ -940,7 +950,7 @@ Everything up to here is the same whatever is going to learn from the result, so
 stops. What learns is your choice — a network built here, a trainer from an established .NET machine-learning
 library such as ML.NET, Microsoft's own, or one you wrote — and they all plug in at the same handover. The network is
 built: it takes `Batch(part, Needs.OneScale)`, every feature declared to land between minus one and one, and
-[[Networks]] has it. A trainer from ML.NET is design, not yet built; the seam it will stand on is built, below.
+[[Networks]] has it. A trainer from ML.NET stands on the same seam, and [[ML.NET learner]] has it; the seam itself is below.
 
 That is what makes a comparison mean anything. Two learners measured on the same prepared data with the same
 declared measures can be put beside each other; two learners each fed by their own preparation cannot. The same

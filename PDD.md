@@ -135,11 +135,12 @@ the same way every time. Keep the recipe, not the leftovers.
 ## Where this is
 
 The pipeline came before gradients and layers, because everything after it is written in its terms — and
-because the leak it prevents is invisible once it has happened. Version 0.7.0 has the data half end to end,
+because the leak it prevents is invisible once it has happened. Version 0.7.1 has the data half end to end,
 from reading a file — a comma-separated one, Parquet, Excel or JSON, each column's kind proposed from its cells — to
 handing prepared numbers and the answers a model is asked for over, run for what the learner needs and saying which
 steps it left out, the same rules for every way of writing it, and a [[Notebook]] to see the data at any step and decide
-its columns. And it closes the course, because the model is declared with the pipeline rather than written beside it:
+its columns. A pipeline written from nothing can start from a course instead — every step in the order the steps
+belong, each waiting for what only you know: [[Starting from a course]]. And it closes the course, because the model is declared with the pipeline rather than written beside it:
 below the output, the declaration names the network these rows train — its layers, what moves them, what judges them,
 when the run stops and the engine it runs on — and running the pipeline trains exactly that network, on whichever
 engine you hand it. It learns from the training rows alone, is judged by the validation rows, is measured by the

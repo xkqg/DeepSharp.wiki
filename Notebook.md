@@ -18,8 +18,9 @@ the steps above it every time it is asked for, and saving the notebook saves the
 
 Every block holds one step, written as the step's own JSON — exactly what a pipeline file holds for it — and
 the blocks, in the order they stand, are the pipeline. A block added to a notebook starts empty, as Verso's editors
-add every cell; a new notebook made by DeepSharp's own server, or by an application through `DeepSharp.Verso.Api`,
-starts with one block, the step that reads a CSV file.
+add every cell — but in DeepSharp's own host, `deepsharp-serve` or an application through `DeepSharp.Verso.Api`, a
+pipeline block arrives as the step of the course that belongs where it is added, and a new notebook starts with one block, the
+step that reads a CSV file.
 
 The first block may read a comma-separated file, a Parquet file, a sheet of an Excel workbook or a JSON file:
 `read.csv`, `read.parquet`, `read.excel` or `read.json`, as a pipeline file names them. The notebook brings those readers
@@ -45,6 +46,20 @@ A block is edited in either of two ways, and both write the same text:
 The rules are the pipeline's own, and a block that breaks one says so at the block: a fill written above the
 split is not hidden, it is shown with the rule it breaks. The pipeline is the longest run of blocks from the top
 that makes a declaration, and every block below it says which block stops it.
+
+## Starting from a course
+
+Two buttons in the toolbar, **Course for a table** and **Course for a series**, write every step of a course the notebook
+does not hold yet, each as a block that waits for what only you know, in one turn. A block that waits does not read as a
+step, so it names the key it waits for and nothing else, and it takes no part in the pipeline the blocks above it make;
+the blocks below it are not judged, so no rule is shown broken on a block nobody has touched. Fill the blocks in from the
+top: a block starts to read the moment the last key it waits for is said, and then its properties panel takes it over.
+
+A course goes on from where the blocks stand — it never writes over a block, never moves one, and puts its steps right
+after the last block that is a step — and it is offered to no notebook whose steps stand in another order than the course
+teaches, or that holds the whole of it already. In DeepSharp's own host, the add button between two blocks does the same
+one block at a time: a pipeline block arrives as the step of the course that belongs where it is added. [[Starting from a course]]
+has both courses step by step, and why each step stands where it does.
 
 ## Running a block, and showing the data
 
@@ -365,7 +380,8 @@ drew, handed over as the control carries it — takes its turn one at a time, in
 whose block a change rewrote still reaches the part, which knows the block it became, and what a part answers a click
 with is what the cell shows next. A cell is added after another or at the end, of any kind the engine has — code,
 Markdown, a pipeline block and the rest, each saying whether a person writes it and whether it is shown rendered once
-it has run — and starts empty; it is taken away, moved past the neighbour it passes, or turned into another kind,
+it has run — and starts empty, but for a pipeline block in DeepSharp's own host, which starts as the step of the
+course that belongs where it is added; it is taken away, moved past the neighbour it passes, or turned into another kind,
 keeping its text. Each is refused where the notebook's layout does not allow it, as Verso's own editors refuse it, and
 a cell's properties panel is refused where the layout has none, as in the dashboard and the presentation. As a cell's
 text is typed, its kernel offers what may come next and says what a word means, as Verso's editors ask it; these, and

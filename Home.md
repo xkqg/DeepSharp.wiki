@@ -19,7 +19,7 @@ describe a network in C#, feed it real data, watch it learn and save the result.
 And a table that a tree learns better than a network does not have to become a network: the same prepared data
 is meant for ML.NET's trainers too — see how this sits next to ML.NET, below.
 
-## Version 0.7.0 — where this is
+## Version 0.7.1 — where this is
 
 The first release was the tensors, the second the data half, and the third made the data half strict, let a model be
 asked for more than one answer and gave it a notebook to look at the data in and choose its columns — in Verso, in an
@@ -36,9 +36,9 @@ to a validated model is one declaration, saved as one file and replayed from it,
 the network too. Since then every per-column verb says in one line what it does to many columns, each with the kind it
 names, and where the features land is said once for the whole pipeline; and a gap is settled where the features are
 worked out — a nought, a number you choose or a refusal, none of them a value any row decided — so a feature worked out
-from a column with a gap is no longer a gap itself. This one adds the second kind of learner: a trainer from ML.NET
+from a column with a gap is no longer a gap itself. Then came the second kind of learner: a trainer from ML.NET
 behind the same seam a network stands behind, so a table that a tree learns better than a network does not have to become
-a network, and the two are measured by one report on the same rows. What is here works and is tested; the rest is on the
+a network, and the two are measured by one report on the same rows. This one adds a course to fill in: every step of a prepared pipeline in the order the steps belong, each waiting for what only you know — a value, a file of its own and two buttons in the notebook, so a pipeline written from nothing no longer starts from an empty chain. What is here works and is tested; the rest is on the
 [[Roadmap]], and the
 [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) records what each release actually added.
 
@@ -54,12 +54,12 @@ a network, and the two are measured by one report on the same rows. What is here
 | `DeepSharp.Backends.TorchSharp` | The arithmetic on libtorch, through TorchSharp: `TorchBackend.OnCpu()` or `TorchBackend.OnGpu(0)`, held to the same contract as the light engine. Your application brings libtorch. See [[TorchSharp backend]]. |
 | `DeepSharp.Import.PyTorch`, `.Keras`, `.Onnx` | A model trained elsewhere, read into the same network: a safetensors file or what `torch.save` writes, a `.keras` or `.h5` file, an ONNX graph. See [[Importing a model]]. |
 | `DeepSharp.Charts` | The charts, as SVG, drawn with MatPlotLibNet from what the loop and the measures already keep: the loss curve, the learning rate, confusion matrices, predicted against actual, the residuals, the measures as bars, and a correlation; and the report, rendered once as HTML. |
-| `DeepSharp.Pipelines` | The data half: say where the rows come from, see what each column's cells propose it holds, say what the columns are, which features are worked out, where the split falls, how gaps are filled and how the numbers are scaled — one line a kind, naming the columns it holds for, landing the features between minus one and one unless the pipeline says otherwise — and what a model is asked to predict, then save all of it as a file and read it back unchanged. A profile names what should not be there. It runs for the learner that learns from it, leaving out the steps that learner does without and saying which; and a declaration may name the learner it is written for, in a step that changes no column and runs nothing — the pipeline itself knows no learner, and the package that brings the verb trains once the run is done. The decisions about the columns can be saved on their own and taken over by another pipeline. |
+| `DeepSharp.Pipelines` | The data half: say where the rows come from, see what each column's cells propose it holds, say what the columns are, which features are worked out, where the split falls, how gaps are filled and how the numbers are scaled — one line a kind, naming the columns it holds for, landing the features between minus one and one unless the pipeline says otherwise — and what a model is asked to predict, then save all of it as a file and read it back unchanged. A profile names what should not be there. It runs for the learner that learns from it, leaving out the steps that learner does without and saying which; and a declaration may name the learner it is written for, in a step that changes no column and runs nothing — the pipeline itself knows no learner, and the package that brings the verb trains once the run is done. The decisions about the columns can be saved on their own and taken over by another pipeline, and a course — every step of a prepared pipeline in the order they belong, each waiting for what only you know — is a value and a file of its own to fill in. |
 | `DeepSharp.Pipelines.Parquet`, `.Excel`, `.Json` | A Parquet file, a sheet of an Excel workbook, a JSON file of records: each read as a comma-separated file is, a verb of the pipeline's file too, and replayed. |
 | `DeepSharp.Pipelines.DataFrame` | One reader for the long tail: anything that can fill a `DataFrame` — a CSV, a database query, rows already in hand — comes in through it. The frame is Microsoft's own, `Microsoft.Data.Analysis`, reached through MatPlotLibNet.DataFrame, the same door the indicators use. A CSV comes through as the text the file writes, and a query with the kinds the database gives its columns. |
 | `DeepSharp.Pipelines.Indicators` | Indicators over a series, borrowed from the published MatPlotLibNet packages rather than written again. |
-| `DeepSharp.Verso.Notebooks` | The same pipeline written as a Verso notebook, one block per step, the first reading a comma-separated, Parquet, Excel or JSON file, with the data, a profile and a heatmap at any block, and its columns chosen from the grid or a list — which shows what each column's cells propose — and saved beside it; a box beside a profile's alert gives its answer, and a report block draws what a C# cell that trains a model hands back. It runs in Verso's VS Code extension, in `verso serve`, in DeepSharp's own server and in an application of your own. |
-| `DeepSharp.Verso.Api` | An application of your own hosting the notebook: one open notebook for each file, however many views show it, with the notebook's parts registered by the package itself — so a program published as a single file has them too. Typing, running, a click on a block's controls and the toolbar's buttons take their turn one at a time, a run that never ends can be stopped, a file a button hands over goes to whoever pressed it, the properties panel comes back field by field, the layout, the theme and the title are changed as Verso's editors change them, the notebook opens and saves as Verso's browser editor does, every view is told what changed, version by version — what runs, whether anything is unsaved, what the kernels did, what the dashboard draws — a notebook no view shows closes by itself when nothing in it is unsaved, and the cells, and what they show, come back as plain values. |
+| `DeepSharp.Verso.Notebooks` | The same pipeline written as a Verso notebook, one block per step, the first reading a comma-separated, Parquet, Excel or JSON file, with the data, a profile and a heatmap at any block, and its columns chosen from the grid or a list — which shows what each column's cells propose — and saved beside it; a box beside a profile's alert gives its answer, and a report block draws what a C# cell that trains a model hands back. Two buttons write the steps of a course into the blocks, each waiting for what only you know. It runs in Verso's VS Code extension, in `verso serve`, in DeepSharp's own server and in an application of your own. |
+| `DeepSharp.Verso.Api` | An application of your own hosting the notebook: one open notebook for each file, however many views show it, with the notebook's parts registered by the package itself — so a program published as a single file has them too. Typing, running, a click on a block's controls and the toolbar's buttons take their turn one at a time, a run that never ends can be stopped, a file a button hands over goes to whoever pressed it, the properties panel comes back field by field, the layout, the theme and the title are changed as Verso's editors change them, the notebook opens and saves as Verso's browser editor does, every view is told what changed, version by version — what runs, whether anything is unsaved, what the kernels did, what the dashboard draws — a notebook no view shows closes by itself when nothing in it is unsaved, and the cells, and what they show, come back as plain values. A pipeline block it adds arrives as the step of the course that belongs there instead of empty. |
 | `DeepSharp.Verso.Serve` | DeepSharp's own server: `deepsharp-serve`, a .NET tool, shows a notebook or a folder of them in your browser, on Verso's engine and built on `DeepSharp.Verso.Api`, with nothing else to install. It listens on this computer alone and answers only the address it prints; its page does what Verso's browser editor does — the blocks, the panels, the layouts and the themes, diagrams and formulas, the keys — over one connection for each tab and with nothing fetched from anywhere, and a file a button hands over arrives as a download. |
 
 [[Pipeline]] has the verbs, in the order you write them.
@@ -69,6 +69,7 @@ a network, and the two are measured by one report on the same rows. What is here
 | | |
 |---|---|
 | [[Getting Started]] | Install it, add two tensors, work out a gradient, prepare a real file and train a network on it. |
+| [[Starting from a course]] | Every step of a prepared pipeline in the order the steps belong, each waiting for what only you know: a table's and a series', as a value, a file and two buttons in the notebook. |
 | [[PDD]] | Pipeline-driven design — the idea this library is built around, and the mistake it removes. |
 | [[Pipeline]] | The verbs in the order you write them: readers, the order, the gaps settled, features, the split, the gaps filled, scales, evidence, what a model is asked to predict, the report, the handover, the file, and the column decisions saved and taken over. |
 | [[Networks]] | The layers, losses, optimizers and the loop; a network in Keras's words or as code; trained behind a pipeline, measured, drawn and kept as one file. |
@@ -79,7 +80,7 @@ a network, and the two are measured by one report on the same rows. What is here
 | [[Architecture]] | The design decisions, and what was deliberately left out. |
 | [[Quality]] | What has to be true before anything is allowed in. |
 | [[Security]] | What counts as a vulnerability here, and how to report one. |
-| [[Roadmap]] | What is done, and what comes next: a trainer from ML.NET, and live sources. |
+| [[Roadmap]] | What is done, and what comes next: live sources. |
 
 ## How this sits next to TorchSharp, TensorFlow.NET and ML.NET
 
@@ -96,7 +97,7 @@ handed, so keeping the rows a model is measured on out of that fit is left to yo
 it. Its pipeline makes that mistake impossible and hands the prepared rows over in one form for every learner, run
 for what that learner needs — a tree's run leaves out the scales, and hands each category over as its place — and a
 trainer from ML.NET is one of the learners that handover is made for. The first learner behind it is a network
-— [[Networks]] — and ML.NET's trainers are on the [[Roadmap]]. The data
+— [[Networks]] — and a trainer from ML.NET is the second, in packages of its own: [[ML.NET learner]]. The data
 frame DeepSharp reads through is Microsoft's too: `Microsoft.Data.Analysis`, from the same family.
 
 The small print on that choice: the default backend needs nothing installed and travels inside your

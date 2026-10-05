@@ -12,6 +12,7 @@
   - [[Naming the network]]
   - [[Measuring and drawing]]
   - [[Saving and replaying]]
+- [[Starting from a course]]
 - [[PDD]]
 - [[Pipeline]]
 - [[Networks]]

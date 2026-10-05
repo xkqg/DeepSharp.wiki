@@ -35,8 +35,9 @@ and nobody notices until the day it is edited.
 ./tools/coverage/run.ps1 -Check
 ```
 
-It runs every suite it finds — there are five: the library's; the libtorch engine's, which carries libtorch, as the
-library's never does; and the notebook's, the host's and the server's, which run on Verso's own engine, which needs
+It runs every suite it finds — there are six: the library's; the libtorch engine's, which carries libtorch, as the
+library's never does; the ML.NET learner's, which carries ML.NET and the native side it comes with; and
+the notebook's, the host's and the server's, which run on Verso's own engine, which needs
 another version of the C# compiler than the rest — and judges each class on everything that reached it, pooling the
 suites' reports itself: the coverage tool's own merge of the same reports came out differently from one run to the
 next.
@@ -76,7 +77,7 @@ every file and graph they were saved as. The files and the scripts that made the
 
 What a person runs is the package, not the build every suite ran, and a package can lack what the build had while
 every test still passes: a file left out, or the build for one runtime finding a library only on the other. So before
-a package leaves a run of the workflows, three things are started from the packages just made, each in a folder of its
+a package leaves a run of the workflows, four things are started from the packages just made, each in a folder of its
 own and with a package cache of its own:
 
 - **`deepsharp-serve`**, installed the way a person installs it — its newest build, its build for .NET 8 on .NET 8, and
@@ -94,12 +95,17 @@ own and with a package cache of its own:
 - **An application of the libtorch engine**, referencing its package and nothing of DeepSharp's source: brought no
   libtorch, it is refused, naming every package that brings one; brought the processor's, it fits a step of the networks
   sample's Titanic pipeline.
+- **An application of the ML.NET learner's packages**, referencing them and nothing of DeepSharp's source, started
+  twice: bringing the package that trains, it fits a tree of the Titanic pipeline and writes the model beside its pipeline
+  as one file; bringing only the package that declares and reads, it reads that file back and carries nothing of ML.NET
+  at all.
 
 ```
 dotnet pack DeepSharp.slnx -c Release -o nupkgs
 bash tools/serve/check.sh nupkgs
 bash tools/verso/check.sh nupkgs
 bash tools/torch/check.sh nupkgs
+bash tools/ml/check.sh nupkgs
 ```
 
 And the pack itself checks each package's public surface against the one nuget.org already carries, so a change
