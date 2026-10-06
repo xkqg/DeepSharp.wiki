@@ -28,7 +28,11 @@ Src/DeepSharp.Pipelines.Excel/       a reader of Excel workbooks, through ExcelD
 Src/DeepSharp.Pipelines.Json/        a reader of JSON files holding an array of records
 Src/DeepSharp.Pipelines.DataFrame/   a reader of Microsoft's DataFrame, through MatPlotLibNet.DataFrame
 Src/DeepSharp.Pipelines.Indicators/  indicators over a series, as verbs
+Src/DeepSharp.Pipelines.Binance/     a live source: the candles of a market on Binance, fetched once over a closed window
+                                     and landed as a file beside its record; the HTTP and the retries, through Polly.Core
 Src/DeepSharp.Learners.Networks/     where a network meets a pipeline: trained behind it, serving, the one file
+Src/DeepSharp.Learners.ML/           where a trainer from ML.NET is declared, and its model read and written; no ML.NET
+Src/DeepSharp.Learners.MLNet/        the half that carries ML.NET: the rows handed over, the tree fitted, the file written
 Src/DeepSharp.Backends.TorchSharp/   an engine on libtorch, through TorchSharp, on the processor or a graphics card
 Src/DeepSharp.Import.PyTorch/        a reader of a safetensors file and of what torch.save writes
 Src/DeepSharp.Import.Keras/          a reader of the .keras and .h5 files Keras saves, through PureHDF
@@ -38,7 +42,8 @@ Src/DeepSharp.Verso.Notebooks/       a pipeline written as a notebook in Verso
 Src/DeepSharp.Verso.Api/             an application of your own that hosts the notebook
 Src/DeepSharp.Verso.Serve/           DeepSharp's own server, the notebook in a browser
 Samples/                             runnable programs, a sample notebook, and the published data they read
-tools/                               the coverage check, and the checks that start what a person installs
+tools/                               the coverage check, and the checks that start what a person installs: the server, the
+                                     notebook as Verso installs it, the libtorch engine, the ML.NET learner and the landing
 Tst/DeepSharp/                       the tests of the libraries
 Tst/DeepSharp.Import.TestParts/      importers those tests read files with, written as another reader's would be
 Tst/DeepSharp.Backends.TestParts/    engines those tests hand a network, written outside the library's internals
@@ -52,11 +57,18 @@ Tst/DeepSharp.Verso.Serve.TestParts/ parts the server's tests carry beside it, f
 
 Every satellite package implements one seam, and the four are not interchangeable: `ITensorBackend`, where the
 arithmetic runs — the light engine and libtorch; `IRowSource`, where the rows come from — a file format, a database
-reader; a learner, what learns from prepared data — a network here, a trainer from ML.NET later; and `IImporter`, what
-a model trained elsewhere looks like here — a reader of one framework's files. A seam is only real when two
+reader, a landed fetch; a learner, what learns from prepared data — a network, or a trainer from ML.NET; and `IImporter`,
+what a model trained elsewhere looks like here — a reader of one framework's files. A seam is only real when two
 implementations of it differ in kind, and each is held to that: a pure-managed engine beside a native one, rows from a
 file and from a database, an importer that reads numbers alone into a network it is handed beside one that builds the
 network its file describes.
+
+Three kinds of package implement none of the four, on purpose, and each is a package for a reason of its own. The notebook
+is a way of writing a pipeline and looking at it, and sits beside the seams as the charts do. A live source feeds the
+second seam without implementing it: what it lands is a file, and the core's own comma-separated reader is the
+`IRowSource` of that landed fetch, so it is a package for what it carries — the HTTP, the retries and the pacing a
+project serving a trained model has no use for. And the indicators are verbs over a series, a package for the library
+whose arithmetic they borrow. See [[Live sources]].
 
 Two packages follow the notebook: `DeepSharp.Verso.Api`, with which an application of your own hosts it, and
 `DeepSharp.Verso.Serve`, DeepSharp's own server that shows it in a browser, built on Api. A folder is created the day

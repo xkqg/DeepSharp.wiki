@@ -77,7 +77,7 @@ every file and graph they were saved as. The files and the scripts that made the
 
 What a person runs is the package, not the build every suite ran, and a package can lack what the build had while
 every test still passes: a file left out, or the build for one runtime finding a library only on the other. So before
-a package leaves a run of the workflows, four things are started from the packages just made, each in a folder of its
+a package leaves a run of the workflows, five things are started from the packages just made, each in a folder of its
 own and with a package cache of its own:
 
 - **`deepsharp-serve`**, installed the way a person installs it — its newest build, its build for .NET 8 on .NET 8, and
@@ -99,6 +99,10 @@ own and with a package cache of its own:
   twice: bringing the package that trains, it fits a tree of the Titanic pipeline and writes the model beside its pipeline
   as one file; bringing only the package that declares and reads, it reads that file back and carries nothing of ML.NET
   at all.
+- **An application of the live source's package**, referencing it and nothing of DeepSharp's source, started twice:
+  bringing the package that lands, it lands thirty days of candles from a stand-in venue on this machine — never from
+  Binance — and writes the pipeline that reads the landing; bringing only the pipeline library, it reads that pipeline back
+  with the library's own catalog, runs it over the landing, and carries nothing of the landing's package and nothing of Polly.
 
 ```
 dotnet pack DeepSharp.slnx -c Release -o nupkgs
@@ -106,6 +110,7 @@ bash tools/serve/check.sh nupkgs
 bash tools/verso/check.sh nupkgs
 bash tools/torch/check.sh nupkgs
 bash tools/ml/check.sh nupkgs
+bash tools/live/check.sh nupkgs
 ```
 
 And the pack itself checks each package's public surface against the one nuget.org already carries, so a change
@@ -119,6 +124,12 @@ compiled, with the usings a console program has, and fails on a warning as the b
 and a block marked as a notebook's cell is run in Verso's own engine, after the blocks above it have handed their
 pipeline over. The wiki is cloned beside the repository, as `DeepSharp.wiki`, where those tests and the build machine
 read it.
+
+Some of those programs are run, not only compiled — the README's example and the pipelines of the tutorial — and a run
+that named the live source would ask Binance on every build of every machine that builds this repository, a guest of a
+budget that is shared with whatever else runs on the address. So a test holds the programs that are run to never naming
+it: a page that lands, [[Live sources]], is compiled and never run, and before any test is found the core's suite and the
+notebook's send every address but this machine's to a proxy nothing listens at.
 
 ## A tag is the whole release
 

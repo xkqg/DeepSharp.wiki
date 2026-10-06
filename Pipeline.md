@@ -85,6 +85,7 @@ One verb per source, each an extension method living in the package that brings 
 | `.ReadDataFrame(frame)` | `DeepSharp.Pipelines.DataFrame` | A data frame you already hold: Microsoft's `DataFrame`, from `Microsoft.Data.Analysis`. |
 | `.ReadCsvFrame(path)` | `DeepSharp.Pipelines.DataFrame` | A CSV read through the frame's own reader, every column as text, as the file writes it: the same rows `ReadCsv` reads. |
 | `.ReadDbAsync(reader)` | `DeepSharp.Pipelines.DataFrame` | The rows of a database query, through any ADO.NET provider, with what the database says each column holds. |
+| `await ….ReadBinanceAsync(candles)` | `DeepSharp.Pipelines.Binance` | The candles of a market on Binance, landed as a file in the working directory where they are not landed yet, and read as that file: an ordinary `.ReadCsv` of it. See [[Live sources]]. |
 
 Reading is a solved problem with a long tail — pandas exposes nineteen readers — and reproducing that tail is a
 library in itself. Anything else is one small `IRowSource` away.
@@ -117,10 +118,11 @@ notebook it was written in, and the working directory for a pipeline written in 
 together with its data still finds it. Hand the folder over with `new Pipeline(declaration, rows, folder)` and
 `SourceFolder.OfDocument(path)`.
 
-**A live source is fetched, then read** — design, not yet built. An endpoint answers differently every time it
-is called, so a pipeline that read from one during training would train on different numbers tomorrow while
-claiming to be the same pipeline. A fetch will land the result as a file, recording what it asked for, and the
-pipeline reads that file like any other.
+**A live source is fetched, then read.** An endpoint answers differently every time it is called, so a pipeline that
+read from one during training would train on different numbers tomorrow while claiming to be the same pipeline. A fetch
+lands the result as a file, recording what it asked for and what came back, and the pipeline reads that file like any
+other: `DeepSharp.Pipelines.Binance` does it for the candles of a market on Binance, and the pipeline's file names the
+landed file and nothing of Binance. See [[Live sources]].
 
 ## Declaring the columns
 
@@ -714,7 +716,8 @@ there, exactly as its own file is read, every fault at its line in the larger fi
 **A file is read with a catalog** — the list of verbs the reader knows. `StepCatalog.BuiltIn()` knows this
 package's own; add `.WithIndicators()` for a file that holds indicators, and `.WithParquet()`, `.WithExcel()` or
 `.WithJson()` for one whose rows those readers read, and `.WithNetworks()` for one that names the network its rows
-train. A step nobody registered is refused rather than skipped, and so is a key a step does not take.
+train. A step nobody registered is refused rather than skipped, and so is a key a step does not take. Rows landed from a
+live source need nothing added: what the file names of them is an ordinary `read.csv`, and `StepCatalog.BuiltIn()` reads it.
 
 **Everything wrong with a file is said at once**, each fault at its line and column:
 

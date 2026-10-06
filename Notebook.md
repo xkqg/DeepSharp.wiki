@@ -24,7 +24,9 @@ step that reads a CSV file.
 
 The first block may read a comma-separated file, a Parquet file, a sheet of an Excel workbook or a JSON file:
 `read.csv`, `read.parquet`, `read.excel` or `read.json`, as a pipeline file names them. The notebook brings those readers
-with it, as it brings the indicators and the charts, in every place it runs; no host can add another.
+with it, as it brings the indicators and the charts, in every place it runs; no host can add another. A window landed
+from a live source is a comma-separated file like any other, so a block reads it with `read.csv`; the notebook has no
+block that lands, since its blocks are read again at every gesture and landing asks an exchange — see [[Live sources]].
 
 A block is edited in either of two ways, and both write the same text:
 

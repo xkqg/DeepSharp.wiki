@@ -15,6 +15,7 @@
 - [[Starting from a course]]
 - [[PDD]]
 - [[Pipeline]]
+- [[Live sources]]
 - [[Networks]]
 - [[ML.NET learner]]
 - [[TorchSharp backend]]

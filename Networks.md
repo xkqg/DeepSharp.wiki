@@ -185,7 +185,7 @@ var file = trained.ToJson();                                 // the network and 
 ```
 
 `btceur-1d.csv` is a file of your own, and none ships here: a row a day of bitcoin's price in euros, under a header
-that names `timestamp`, `close` and `trades`.
+that names `timestamp`, `close` and `trades`. [[Live sources]] lands a file with those columns among its ten.
 
 The network is one more step of the declaration, so the file says what was trained behind its steps, and training it
 again from the file gives the same network, number for number. `Train()` runs the pipeline for the learner the

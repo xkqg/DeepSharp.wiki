@@ -135,8 +135,9 @@ the same way every time. Keep the recipe, not the leftovers.
 ## Where this is
 
 The pipeline came before gradients and layers, because everything after it is written in its terms — and
-because the leak it prevents is invisible once it has happened. Version 0.7.1 has the data half end to end,
-from reading a file — a comma-separated one, Parquet, Excel or JSON, each column's kind proposed from its cells — to
+because the leak it prevents is invisible once it has happened. Version 0.8.0 has the data half end to end,
+from reading a file — a comma-separated one, Parquet, Excel or JSON, each column's kind proposed from its cells, or one
+that [[Live sources]] landed from an exchange — to
 handing prepared numbers and the answers a model is asked for over, run for what the learner needs and saying which
 steps it left out, the same rules for every way of writing it, and a [[Notebook]] to see the data at any step and decide
 its columns. A pipeline written from nothing can start from a course instead — every step in the order the steps
@@ -146,7 +147,7 @@ when the run stops and the engine it runs on — and running the pipeline trains
 engine you hand it. It learns from the training rows alone, is judged by the validation rows, is measured by the
 report, and is kept with its pipeline as one file, since a model without its pipeline cannot be used — see
 [[Networks]]. A network written as code still stands behind a pipeline the same way, and so does a model trained
-elsewhere once it is fitted there. The [[Roadmap]] says what comes next.
+elsewhere once it is fitted there. The [[Roadmap]] says what is done and what is left out on purpose.
 
 [[Pipeline]] is the other half of this page: the verbs themselves, in the order you write them, from reading
 a file to declaring what the run has to prove.
