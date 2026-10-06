@@ -130,7 +130,9 @@ window has been read, so a landing that was cancelled or stopped leaves nothing 
 | a file without its record | landed again, as when a program stopped between the two writes; the record is written only if Binance said the same, and other numbers are refused with the first landing left in place |
 
 A landing is never replaced, and no option asks it to be. Of two landings of one window at once, one stands and the other
-finds the same bytes or is refused.
+finds the same bytes or is refused: within a process on every system, and between processes where the system refuses a
+move onto a taken place in one step, as Windows does. On Linux and macOS .NET looks at the place and then renames, so a
+landing replaced all the same is caught by its record's fingerprint, and the next landing refuses it.
 
 ## A guest at a shared door
 
