@@ -141,7 +141,8 @@ A landing is a one-off with no deadline, so it yields by construction:
 
 - no two requests are closer than half a second, every try included;
 - the weight the address has used is read from every answer, and the landing waits for the next minute once that is half of
-  what the minute allows — whoever used it;
+  what the minute allows — whoever used it. That wait is no part of a try: the ten seconds a try may take begin when its
+  request is sent, so a minute spent waiting uses up none of the five tries;
 - a busy answer or a fault of Binance's, a try that does not answer in ten seconds and an answer that is not a page are
   tried again behind a wait that doubles from a second, as long as Binance asks when it asks and never past two minutes; a
   unit of work is tried five times and fails once;
