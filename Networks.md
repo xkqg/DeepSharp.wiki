@@ -65,9 +65,11 @@ Keras's words, code, or the chain of the pipeline that prepares the rows. All th
 for number, and the third has a section of its own, below.
 
 **In Keras's words.** `new Sequential()` and then the layers — `.Dense(units)`, `.Relu()`, `.Tanh()`, `.Sigmoid()`,
-`.Dropout(rate)`, `.BatchNorm()`, `.LayerNorm()`, `.Reshape(shape)`, `.Conv2D(filters, window)`, `.Flatten()` — and
-nothing about widths: each is worked out from the shape of an example as it reaches the layer, a row of numbers for a
-dense layer, an image of rows, columns and channels for a convolution. A word an example cannot reach is refused,
+`.Dropout(rate)`, `.BatchNorm()`, `.LayerNorm()`, `.Reshape(shape)`, `.Flatten()`, and for a series, an image or a volume
+`.Conv1D(filters, window)`, `.Conv2D(filters, window)`, `.Conv3D(filters, window)`, `.MaxPool2D(2)`, `.AvgPool1D(window)`,
+`.GlobalAvgPool2D()` and `.SpatialDropout2D(rate)` — set out below, under A series, an image, a volume — and nothing about
+widths: each is worked out from the shape of an example as it reaches the layer, a row of numbers for a dense layer, an
+image of rows, columns and channels for a convolution. A word an example cannot reach is refused,
 naming the word, where it stands and what reached it:
 
 ```
@@ -263,13 +265,67 @@ package brings it.
 | `Dropout(rate)` | Leaves out a share of the values while training, and scales what it keeps, so evaluation lets everything through. |
 | `BatchNorm(features)` | Each feature normalised over the batch while training, and by the means and spreads it kept while evaluating; its `Momentum` is PyTorch's, the share a new batch takes. |
 | `LayerNorm(features)` | Each example normalised over its own features. |
-| `Conv2D(inChannels, outChannels, window, draws)` | A `Window` slid over each image, channels last, as Keras keeps them; padded by the border it states, or as TensorFlow's 'same'. |
+| `Conv1D`, `Conv2D`, `Conv3D` `(inChannels, outChannels, window, draws)` | A window slid along each series, over each image or through each volume, channels last, as Keras keeps them; padded by the border it states, as TensorFlow's 'same', or — along a series — as Keras's 'causal'. |
+| `MaxPool1D`, `MaxPool2D`, `MaxPool3D` `(window)` | The largest of what a window covers, for each channel on its own. |
+| `AvgPool1D`, `AvgPool2D`, `AvgPool3D` `(window)` | The average of it; a border the window pads with is left out of the average unless `CountsPadding` says it counts. |
+| `GlobalMaxPool1D`, `GlobalMaxPool2D`, `GlobalMaxPool3D`, `GlobalAvgPool1D`, `GlobalAvgPool2D`, `GlobalAvgPool3D` | The largest, or the average, of a whole channel: a row of channels for each example, or — with `KeepsAxes` — the axes it pooled kept as axes of one place. |
+| `SpatialDropout1D`, `SpatialDropout2D`, `SpatialDropout3D` `(rate)` | Leaves out whole channels of an example, in every place at once, while training; what is kept is scaled as dropout's is. |
 | `Flatten`, `Reshape(each)` | An example laid out as one row, or in another shape holding as many values. |
 
 Each starts as PyTorch's does — weights uniform by the number of values that reach them, biases within one over its
 square root — and each forward pass and its gradients were matched against PyTorch's on the same rows. A `Sequential`'s
 `Dense(units, initialiser)` starts a layer's weights another way, an `Initialiser` of your choosing; `Dense(units)` is
 what it was.
+
+## A series, an image, a volume
+
+The same layers walk one axis, two or three. A window is a `Window1D(length)` for a series, a `Window(height, width)` for an
+image and a `Window3D(depth, height, width)` for a volume; each moves one stride at a time on every axis (`Stride`, one unless
+said), and pads by `Padding` places on every side, or as TensorFlow's and Keras's `padding='same'` does
+(`PaddingMode.Same`: as many places as the stride fits, the odd place after), or — for a series — as Keras's
+`padding='causal'` (`PaddingMode.Causal`): the window's length less one places before the series and none after it, so
+no place sees what follows its own. A series is laid out step by channel, an image row by column by channel, a volume plane
+by row by column by channel: channels last, as Keras keeps them.
+
+<!-- example: series -->
+```csharp
+using DeepSharp.Networks;
+using DeepSharp.Tensors;
+
+// A series of 64 steps of 3 channels, in which a bump is somewhere.
+var description = new Sequential()
+    .Input(new Shape(64, 3))
+    .Conv1D(16, new Window1D(5) { PaddingMode = PaddingMode.Causal })   // no place sees what follows it
+    .Relu()
+    .MaxPool1D(2)                                                        // runs of two, not overlapping
+    .SpatialDropout1D(0.2)                                               // whole channels left out while training
+    .Conv1D(16, new Window1D(3) { PaddingMode = PaddingMode.Same })
+    .Relu()
+    .GlobalMaxPool1D()                                                   // the strongest place of each channel
+    .Dense(1);
+
+var compiled = description.Compile(new Adam(0.01), new BinaryCrossEntropy());
+```
+
+A pooling written with a size, `MaxPool2D(2)`, takes runs that do not overlap, as Keras's pooling does by default; written
+with a window, `MaxPool2D(new Window(3, 3) { Stride = 2, Padding = 1 })`, it walks as that window does. The largest a window
+covers is the first of values that tie, and the gradient of a loss goes to it alone, as PyTorch's max pooling sends it. A
+window over a border sees the values of the example only: the largest is never a nought the border supplies, and an average
+leaves the border out of its count, as TensorFlow's and ONNX's do. PyTorch counts a border it pads with, so a network trained
+there is `AvgPool2D(window) { CountsPadding = true }`. A global pooling gives a row of channels, which a dense layer takes
+directly; `KeepsAxes` keeps the axes it pooled as axes of one place, as Keras's `keepdims` and ONNX's global pools do.
+
+A convolution's kernel is one matrix for every axis: as many rows as the window holds values, channels in included, by as
+many columns as channels out, which is Keras's kernel flattened. Its start is PyTorch's. Every value and every gradient of
+the convolutions and the poolings was matched against PyTorch's on every engine, to a ten-thousandth for a convolution and a
+hundred-thousandth for a pooling; the border PyTorch cannot say — a stride with 'same', a causal border — is worked out as
+TensorFlow works it out and padded by hand, so the numbers are still PyTorch's arithmetic over it. The kinds in a network's file are `conv1d`,
+`conv2d`, `conv3d`, `maxpool1d`…`3d`, `avgpool1d`…`3d`, `globalmaxpool1d`…`3d`, `globalavgpool1d`…`3d` and
+`spatialdropout1d`…`3d`; a library older than this one refuses them by name.
+
+What is not built is refused where a source says it: a stride of its own for each axis, a dilated window, channels in groups,
+a pooling that rounds its number of places up (`ceil_mode`), a pooling to a size other than one place, a transposed or a
+separable convolution, and a layer that only pads.
 
 ## Losses, optimizers and schedules
 
@@ -471,8 +527,8 @@ network written here or one its file describes — [[Importing a model]] has eac
   chosen for.
 - **Weight decay on Sgd or Adam, Nesterov momentum, AMSGrad.** Each does nothing by default in PyTorch, and nothing asks
   for one; AdamW's decoupled decay is built.
-- **Clipping each gradient value.** An exact clamp would be a new member of the tensor seam, and an engine written outside
-  the library would stop compiling; the norm is clipped instead.
+- **Clipping each gradient value.** Nothing asks for it, and an exact clamp would be a second new member of the tensor seam in
+  one release, which an engine written outside the library would have to write; the norm is clipped instead.
 - **A word of your own for a loss or an optimizer in a pipeline's file.** Yours is code: compile and fit it by hand.
 - **Hand-written GPU code.** A graphics card is reached through an engine that already reaches one: libtorch, through
   the [[TorchSharp backend]].

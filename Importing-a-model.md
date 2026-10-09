@@ -89,17 +89,32 @@ both are a `PyTorchFile`, and put the same numbers into the same slots, bit for 
 
 **Layouts.** How PyTorch lays out each number is read off the layer that holds its slot, never off the number's shape —
 a square matrix turned round is as square as one that is not. A linear layer's weights are kept outputs by inputs there
-and inputs by outputs here, so they are turned round; a convolution's kernel is kept channels out, channels in, rows,
-columns there, and rows, columns, channels in, channels out here; biases and what a normalisation keeps are alike; and
+and inputs by outputs here, so they are turned round; a convolution's kernel is kept channels out, channels in, then the
+window's axes there — one for a series, two for an image, three for a volume — and the window's axes, channels in,
+channels out here; biases and what a normalisation keeps are alike; and
 `num_batches_tracked`, which PyTorch keeps beside a batch normalisation's statistics, is left out by its name.
 
-**A flatten.** PyTorch lays an image out channel by channel and DeepSharp place by place, so the rows a flatten makes of
-images are in another order there, and every number the next linear layer — and any normalisation before it — keeps for
-them is put in its place here. That takes knowing what the flatten is handed: an `Example` the network takes, which the
-reader runs through it as zeros, or `Flattened`, stating it by the flatten's path — for the network of images above,
-`Flattened = new Dictionary<string, Shape> { ["2"] = new Shape(26, 26, 4) }`. Told neither, the reader refuses those
-numbers rather than guess. Read without turning, the flattened rows of a test network landed 0.043 away from PyTorch's
-answers; turned, within 3e−8.
+**A flatten.** PyTorch lays a series, an image or a volume out channel by channel and DeepSharp place by place, so the
+rows a flatten makes of them are in another order there, and every number the next linear layer — and any normalisation
+before it — keeps for them is put in its place here. That takes knowing what the flatten is handed: an `Example` the
+network takes, which the reader runs through it as zeros, or `Flattened`, stating it by the flatten's path — for the
+network of images above, `Flattened = new Dictionary<string, Shape> { ["2"] = new Shape(26, 26, 4) }`. Told neither, the
+reader refuses those numbers rather than guess. Read without turning, the flattened rows of a test network landed 0.043
+away from PyTorch's answers; turned, within 3e−8. A flatten is handed a row, a series (steps, channels), an image (rows,
+columns, channels) or a volume (planes, rows, columns, channels). Two axes are steps and channels only where the layer that
+walks axes nearest before the flatten walks one axis, with no reshape or linear layer between: two axes a reshape made are
+rows laid out as steps by features, which PyTorch flattens as they stand, and the reader refuses them rather than turn
+rows that are not a series.
+
+**Series, images and volumes.** `Conv1d`, `Conv2d` and `Conv3d`, the poolings, adaptive poolings to one place and
+`Dropout1d`, `Dropout2d` and `Dropout3d` are read into `Conv1D`, `Conv2D`, `Conv3D`, the poolings, the global poolings
+and `SpatialDropout`, from either file. A pooling or a dropout holds no numbers, so no tensor is for it. PyTorch's
+`AvgPool` counts the border it was told to pad with, so the layer here is `new AvgPool2D(window) { CountsPadding = true }`;
+a max pooling pads with minus infinity there and sees only values here, which is the same. An adaptive pooling to one place
+is a global pooling: `KeepsAxes = true` where the module keeps its axes, or without it where a `Flatten` after it is
+left out. A state dictionary holds no stride, dilation, padding mode or `ceil_mode`, so the network handed to the reader
+says them; channels in groups show as a kernel of another shape than the layer keeps and are refused so, and a dilated
+window, a stride of its own for each axis and a `ceil_mode` cannot be seen in a file of numbers and are not detected.
 
 **A network written as code** shows the layers it holds, each with its path — `layer.HeldLayers()` lists them, as
 `Slots()` lists the numbers — but keeps to itself the order its forward pass runs them in. Its weights and kernels are
@@ -138,8 +153,11 @@ file and the network — [[Security]] says how.
 **Measured.** The Titanic network PyTorch trained on the pipeline's training rows answers a man of 22 in third class
 within one rounding of a single-precision number of PyTorch's chance, and all 135 test passengers within five, written in
 Keras's words or as code; with a batch normalisation within ten, since PyTorch folds the normalisation into one scale and
-one shift where here a feature is normalised and then scaled. The files and what PyTorch answered are kept with the
-tests, with the scripts that made them.
+one shift where here a feature is normalised and then scaled. A network of each kind over series, images and volumes —
+convolutions with stride and padding, poolings, an adaptive pooling and a dropout of channels, a batch normalisation, a
+flatten and linear layers — answers within a hundred-thousandth of PyTorch's output, from a safetensors file and from a
+`.pt` file, which put the same bits into the same slots. The files and what PyTorch answered are kept with the tests, with
+the scripts that made them.
 
 ## Keras
 
@@ -161,16 +179,26 @@ disagree is refused at that layer. The numbers need no turning — Keras lays th
 each layer's numbers are found by the name the file gives them, never by where they stand: Keras files them under the
 layer's class, `layers/dense`, while the layer is `dense_2`.
 
-What is read: a Sequential model working in single precision, of `Dense`, `Conv2D`, `BatchNormalization`,
-`LayerNormalization`, `Dropout`, `Flatten`, `Reshape`, `Activation` and `ReLU` layers, with the linear, relu, tanh and
-sigmoid activations. What no network here is built of is refused at the layer that says it, every such layer at once:
-pooling and any other kind of layer or activation; a stride of its own for each axis, a dilated window, channels in
-groups, channels first; a layer without a bias; a normalisation over another axis than the last; a model of another kind
-than a Sequential, in another precision, or saved without its loss.
+What is read: a Sequential model working in single precision, of `Dense`, `Conv1D`, `Conv2D`, `Conv3D`,
+`MaxPooling1D`, `MaxPooling2D`, `MaxPooling3D`, `AveragePooling1D`, `AveragePooling2D`, `AveragePooling3D`,
+`GlobalMaxPooling1D`, `GlobalMaxPooling2D`, `GlobalMaxPooling3D`, `GlobalAveragePooling1D`, `GlobalAveragePooling2D`,
+`GlobalAveragePooling3D`, `BatchNormalization`, `LayerNormalization`, `Dropout`, `SpatialDropout1D`, `SpatialDropout2D`,
+`SpatialDropout3D`, `Flatten`, `Reshape`, `Activation` and `ReLU` layers, with the linear, relu, tanh and sigmoid
+activations. A pooling that says no `strides` strides by its pool size, as Keras's does, a whole number stands for every
+axis, a convolution along a series may pad as `'causal'`, and `keepdims` of a global pooling is `KeepsAxes`. What no
+network here is built of is refused at the layer that says it, every such layer at once: any other kind of layer or
+activation; a stride of its own for each axis, a dilated window, channels in groups, channels first; a layer without a bias;
+a normalisation over another axis than the last; a model of another kind than a Sequential, in another precision, or saved
+without its loss.
 
 **Measured.** The networks sample's Titanic network, trained in Keras 3 on the pipeline's training rows and saved both
 ways, answers the 135 test passengers within five roundings of Keras's chances — 68 of them to the bit — and the two
 passengers the sample serves within two, from either file. A network of every kind the reader builds answers within six.
+A network over a series, one over images and one over volumes, built of the convolutions, poolings, global poolings and
+spatial dropouts, answers within a hundred-thousandth of Keras's output, from the archive and from the HDF5 file. Where a
+padded average pooling strides, Keras on its torch backend does not follow TensorFlow's rule — it averaged the end of the
+series 1, 2, 3, 4 in a window of three at a stride of two to 3.67 where TensorFlow's gives 3.5 — so the reference for that
+case is TensorFlow's rule worked out by hand, which is the rule here.
 
 ## ONNX
 
@@ -188,22 +216,28 @@ ONNX — `python -m tf2onnx.convert --saved-model`. Read the graph from its file
 numbers in a file beside the graph, and they are read from beside the graph's own file.
 
 The graph is read once and lowered onto the layers it is, never kept beside them: a Gemm, or a MatMul and the Add of its
-bias, is a dense layer; a Conv a convolution; a BatchNormalization a batch normalisation, with ONNX's momentum, which is
-Keras's; a LayerNormalization; a Flatten, or a Reshape that flattens each example; a Relu, a Tanh or a Sigmoid. A Cast
-into single-precision numbers is nothing here, and a last Sigmoid or Softmax the loss applies itself is lifted into it.
+bias, is a dense layer; a Conv, along one, two or three axes, a convolution; a MaxPool or an AveragePool a pooling; a
+GlobalAveragePool or a GlobalMaxPool a global pooling that keeps its axes, and so is the ReduceMean or ReduceMax over every
+place of each channel that PyTorch's default exporter writes an adaptive pooling to one place as; a BatchNormalization a
+batch normalisation, with ONNX's momentum, which is Keras's; a LayerNormalization; a Flatten, or a Reshape that flattens
+each example; a Relu, a Tanh or a Sigmoid. A Cast into single-precision numbers is nothing here, and a last Sigmoid or
+Softmax the loss applies itself is lifted into it.
 
 Layouts are what each node declares, never what the numbers look like: a weight matrix is turned round where its Gemm
-says it is written outputs by inputs, as PyTorch writes one; a kernel is written channels out, channels in, rows, columns,
-as ONNX defines it; and an image flattened channel by channel there is flattened place by place here, so the numbers
-along such a row are turned from the one order to the other. Images go into the network, and come out, with their
-channels last. A graph that takes them channels last, as tf2onnx's does, says so with the Transpose that moves them
+says it is written outputs by inputs, as PyTorch writes one; a kernel is written channels out, channels in, then the
+window's axes, as ONNX defines it; and a series, an image or a volume flattened channel by channel there is flattened
+place by place here, so the numbers along such a row are turned from the one order to the other. Series, images and
+volumes go into the network, and come out, with their channels last. A graph that takes them channels last, as tf2onnx's does, says so with the Transpose that moves them
 after the batch before its convolutions, and that and the one moving them back before its flatten are nothing here; a
-convolution's pads written out one side at a time are read as TensorFlow's 'same' when they are the border 'same' gives.
+convolution's pads written out one side at a time are read as TensorFlow's 'same' when they are the border 'same' gives,
+along each axis; `SAME_UPPER` is 'same', and `SAME_LOWER` is read only where it gives the same border. An average pooling
+counts the border it pads with when `count_include_pad` is set, and leaves it out otherwise.
 Numbers of half precision or bfloat16 are widened exactly, numbers of double precision rounded to the nearest single
 one.
 
 What is refused, at its node and every such node at once: a branch — a node taking another value than the one the node
-before it made, or two — pooling and any other operator, a stride of its own for each axis, a dilated window, channels
+before it made, or two — any other operator, a pooling that rounds its places up (`ceil_mode`), a max pooling's
+`storage_order` or its second output when the graph uses it, a stride of its own for each axis, a dilated window, channels
 in groups, a Cast into another type, and a Transpose other than those two. tf2onnx writes a batch normalisation as a
 Mul, and a flatten for batches of any length through a side graph of Shape, Gather, Slice and Concat; neither is a layer
 here, so a network with a batch normalisation does not reach here through tf2onnx, and one that flattens images does
@@ -214,7 +248,13 @@ rounding of PyTorch's chance and all 135 test passengers within five; the one Ke
 converted by tf2onnx 1.17.0 from TensorFlow 2.21.0's SavedModel, answers the 135 within five of Keras's chances and puts
 the very bits its `.keras` archive does into the slots. A network of convolutions, batch normalisations and a flatten
 gives each image PyTorch's output within 4.5e−8, and one of 'same' and strided convolutions that tf2onnx converted
-gives each TensorFlow's within 2.4e−7.
+gives each TensorFlow's within 2.4e−7. A network over a series, one over images and one over volumes, each exported by
+PyTorch's default exporter and by the TorchScript one and each ending in a global max pooling or a global average
+pooling, answers within a hundred-thousandth of PyTorch's output, and the graphs are held to ONNX Runtime too. The
+default exporter writes an adaptive pooling to one place as a ReduceMean or ReduceMax, and round a series an Unsqueeze and
+a Squeeze; that exact pattern is read as the global pooling it is, and any other Unsqueeze, Squeeze or reduction is
+refused. Only the TorchScript exporter writes GlobalAveragePool, and GlobalMaxPool only where the spatial lengths are
+left open.
 
 ## Trained further, and kept as one file
 
