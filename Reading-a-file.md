@@ -24,6 +24,12 @@ A comma-separated file is one reader of several. Parquet, Excel workbooks and JS
 their own, so a project that reads only CSV carries only CSV. Which readers exist, and what each one does with a column
 it cannot make sense of, is on [[Pipeline]].
 
+**Two files can be one source.** Planned values in one file and what arrived in another are joined where the pipeline can
+see it, not by hand before it starts: `.ReadJoin("planned.csv", "arrived.csv", ["flock"], Unmatched.Refuse)` gives each row of
+the left file beside the row of the right file its key names. The key is the exact text of the columns named, many left
+rows may share one, a key the right file holds twice is refused, and what becomes of a left row with no partner is said, never
+assumed. [[Pipeline]] has the rules.
+
 **What the row looks like after this step.** The passenger whose `age` the file leaves empty arrives as an empty cell —
 not a nought, not a zero-length word, an absence. It stays an absence until something settles or fills it, and every step
 between here and there can see that it is one.

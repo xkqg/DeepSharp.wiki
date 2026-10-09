@@ -23,6 +23,13 @@ Console.WriteLine($"{passengers.CountIn(Part.Train)} train, {passengers.CountIn(
 **Seventy to learn from, fifteen to choose with, and what is measured on is never written down — it is what is left.**
 Naming the test share as well is allowed and says the same thing twice; nothing can ask for more rows than there are.
 
+**A share is what the split aims for; the parts hold what it achieved.** Rows that belong together are never pulled
+apart: the same row twice goes to one part, and a split by time keeps every row of one moment together, so a moment with
+many rows — a day with a row for each flock — lands whole in one part, and a gap takes whole moments as well. The parts are
+then as near the shares as whole moments allow, not exactly them. What each part really holds is written down: ask the run
+with `CountIn(Part.Train)`, or read `rows.train`, `rows.validation`, `rows.test` and `rows.gap` in the fitted file, and for a
+split by time `moments.train`, `moments.validation` and `moments.test` give the first and the last moment of each part.
+
 **Which split, and why it matters more than it looks.** A stratified split keeps the shares of an answer the same in every
 part, which is what you want when one answer is rare. A split by time gives the earliest rows to learn from and the latest
 to be measured on, and takes a gap of days between the parts so that a row just before the boundary cannot leak into the

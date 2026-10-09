@@ -86,6 +86,7 @@ One verb per source, each an extension method living in the package that brings 
 | `.ReadCsvFrame(path)` | `DeepSharp.Pipelines.DataFrame` | A CSV read through the frame's own reader, every column as text, as the file writes it: the same rows `ReadCsv` reads. |
 | `.ReadDbAsync(reader)` | `DeepSharp.Pipelines.DataFrame` | The rows of a database query, through any ADO.NET provider, with what the database says each column holds. |
 | `await ….ReadBinanceAsync(candles)` | `DeepSharp.Pipelines.Binance` | The candles of a market on Binance, landed as a file in the working directory where they are not landed yet, and read as that file: an ordinary `.ReadCsv` of it. See [[Live sources]]. |
+| `.ReadJoin(left, right, on, unmatched)` | `DeepSharp.Pipelines` | Two comma-separated files as one source: each row of the left one beside the row of the right one its key names. |
 
 Reading is a solved problem with a long tail — pandas exposes nineteen readers — and reproducing that tail is a
 library in itself. Anything else is one small `IRowSource` away.
@@ -124,6 +125,18 @@ lands the result as a file, recording what it asked for and what came back, and 
 other: `DeepSharp.Pipelines.Binance` does it for the candles of a market on Binance, and the pipeline's file names the
 landed file and nothing of Binance. See [[Live sources]].
 
+**Two files, one source.** `.ReadJoin("planned.csv", "arrived.csv", ["flock"], Unmatched.Drop)` reads two comma-separated
+files, each as `.ReadCsv` reads one, and gives the rows of the left one, in its order, each beside the row of the right one
+its key names. The key is the exact text of the `on` columns with the spaces around it taken off — no case is folded and no
+number is read, so `07` is not `7` — and a key cell that is empty matches nothing. The join is many to one: several left
+rows may share a key and each takes the same partner, but a key the right file holds twice is refused, naming it and its
+rows. A column both files have beside the keys is refused by name. What becomes of a left row with no partner is always
+said, and has no default: `Unmatched.Refuse` stops the run naming the row and its key, and `Unmatched.Drop` leaves the row
+out and the split writes how many as `rows.unmatched`. Rows served later arrive already joined, since rows handed in take
+the place of the source, and a file with a row for each band is pivoted before it is joined and not by the join. In a file
+the verb is `read.join`, new in the eighth version; a notebook shows the joined rows and keeps them by a fingerprint of
+both files.
+
 ## Declaring the columns
 
 `.Declare(...)` comes directly after the source. It names the columns that take part and what each holds —
@@ -137,6 +150,13 @@ kind, while nothing reads it and the source is not asked for it, and a step that
 as one "which the schema excludes". A category can say which kind it `was` before it became one, so it can go
 back. Both are written only where they say something, so a schema that uses neither is written as before. A file
 that uses either is for 0.3 on: 0.2 would read an excluded column as one that takes part.
+
+One column can be the **id**: `schema.Id("flock", ColumnKind.Integer).Number("age", "weight")` marks the number a team keeps
+beside its rows — whole numbers, categories or text, at most one, and never the answer. It is carried with every row as it
+was read and is nothing else: not a feature, not encoded, and left out of a profile or a warm-up that is not told its
+columns. It is handed over as `Ids` on each `Batch` and `ServedBatch` and on the predictions of a trained network, so an
+answer finds its row by what the row says and not by where it stood. In a file it is `"id": true` on its column, written
+only where it is true, and 0.8.0 refuses the key by name.
 
 A timestamp column can say the `format` its moments are written in, as .NET writes a date format:
 `.Column(new ColumnDeclaration("when", ColumnKind.Timestamp, Optional: false) { Format = "dd/MM/yyyy" })` in the chain,
@@ -227,9 +247,10 @@ learns nothing from the data as a whole, so features stand above the split.
 | | |
 |---|---|
 | `.AddFeature(name, left, Arithmetic.Plus, right)` | A column from two others: `Plus`, `Minus`, `Times`, `DividedBy`. |
-| `.Cyclical(column, Period.HourOfDay, form)` | A moment as a place on a circle: `HourOfDay`, `DayOfWeek`, `DayOfMonth`, `MonthOfYear`. Many at once: `.Cyclical(cycle => cycle.HourOfDay("start").DayOfWeek("start"))`, written where the pipeline says its features land. |
+| `.Cyclical(column, Period.HourOfDay, form)` | A moment as a place on a circle: `HourOfDay`, `DayOfWeek`, `DayOfMonth`, `MonthOfYear`, `DayOfYear` over the length of its own year, and `Season`. Many at once: `.Cyclical(cycle => cycle.HourOfDay("start").DayOfWeek("start"))`, written where the pipeline says its features land. |
+| `.Cycle(column, length, form)` | A number as a place on a circle of a length you declare — an age in days around a week, `.Cycle("age", 7)`. Many at once: `.Cycle(cycle => cycle.Every(7).Of("age", "day").Every(30).Of("phase"))`. The length is said and never taken from the data's largest value. In a file it is `feature.cycle`, new in the eighth version. |
 | `.TimeParts(column, TimePart.Month, …)` | The pieces people reason with — `Minute`, `Hour`, `DayOfWeek`, `DayOfMonth`, `Month`, `Quarter`, `Season`, `Year` — as categories. Many at once: `.TimeParts(parts => parts.Taking(TimePart.Month, TimePart.Hour).Of("start", "end"))`. |
-| `.TimePartsAsNumbers(column, …)` | The same pieces as numbers, for the one where the order really is the point; the same line, under this name. |
+| `.TimePartsAsNumbers(column, …)` | The same pieces as numbers, for the one where the order really is the point; the same line, under this name. A weekday and a season have no number to be, and are refused where they are written, naming `Cyclical` and categories. |
 | `.Reshape(column, Maths.Log)` | `Log`, `Log1P`, `Reciprocal`, `Sqrt`, `Square`, `ArcSin`, `Abs`, `Sign`. Many at once: `.Reshape(shape => shape.Log("fare", "volume").Sqrt("range"))`, with the column to write the result into left on the verb that takes one. |
 | `.Add(new AddIndicatorStep(name, Indicator.Rsi, columns, period))` | An indicator, from `DeepSharp.Pipelines.Indicators`. |
 
@@ -280,6 +301,12 @@ A split divides rows by what they say, not by where they stand. Each row is rank
 contents and the seed, so the same rows are dealt the same way whatever order the file lists them in, and every
 copy of a repeated row lands where its first copy does. A split in time never divides a moment: every row of
 one moment lands on the side of the line its first row does.
+
+**The test rows can be dealt apart from the rest.** A seed deals every part, so a second seed also deals another test
+part, and a search that tries many seeds would choose on rows another seed learned from. `.SplitAtRandom(0.70, 0.15, seed:
+7, testSeed: 99)` deals the rows to be measured on, and the rows kept to predict on, by `testSeed` alone, so they are the same
+whatever `seed` is, and `seed` deals what is left into training and validation. Left out, it is not written and `seed`
+deals everything; equal to `seed`, it deals exactly as no test seed does.
 
 A row does not belong to a *split*, it belongs to a **part**: you split the rows, and `Part.Train`,
 `Part.Validation`, `Part.Test` and `Part.Predict` are what they land in.
@@ -358,12 +385,13 @@ is written exactly as before.
 
 ## What a model is asked to predict
 
-The answer is named right below the split, before anything that learns, and there are four kinds of it:
+The answer is named right below the split, before anything that learns, and there are five kinds of it:
 
 | | | |
 |---|---|---|
 | `.Target(column)` | `target` | One column. |
-| `.Distribution(columns, scaleBy)` | `target.distribution` | The columns a whole is divided among, in their order: at least nought and summing to one on every row. `scaleBy`, the column saying how many there were, is none of the shares. |
+| `.Distribution(columns, scaleBy)` | `target.distribution` | The columns a whole is divided among, in their order: at least nought and summing to one on every row. `scaleBy`, the column saying how many there were, is none of the shares. `ordered: true` says the order means something, as bands of weight do, and `remainder` names one more answer for what is left of the whole. |
+| `.Numbers(columns)` | `target.numbers` | Two columns or more that are each any finite number: amounts that are not shares of a whole and not classes. |
 | `.Labels(columns, ones)` | `target.labels` | Columns that are each nought or one, with how many ones a row holds when you say so — never more than there are labels. |
 | `.Ahead(column, ahead, as)` | `target.ahead` | A column rows later in the declared order: the value then, or the return on the row's own value. |
 
@@ -377,7 +405,7 @@ var flocks = Pdd.Create()
     .Declare(schema => schema.Timestamp("weighed").Number("age", "chicks").Number(bands))
     .OrderBy("weighed")
     .SplitByTime("weighed", train: 0.70, validation: 0.15)
-    .Distribution(bands, scaleBy: "chicks")
+    .Distribution(bands, scaleBy: "chicks", ordered: true)
     .Drop("weighed")
     .NormaliseRow(Norm.L1, bands)          // counts become shares: each row sums to one
     .Build()
@@ -388,6 +416,15 @@ A flock weighed in seventy bands of fifty grams is one answer of seventy numbers
 every row as they are handed over — one below nought, or a row that does not sum to one, is refused, naming
 `normalise.row`. Named with the column saying how many birds there were, predicted shares come back as birds in
 each band, by the flock's own size; and the run checks, on every training row, that the bands add up to it.
+
+Bands in an order say so, with `ordered: true`: then `Metric.Emd`, `Metric.Kl` and `Metric.Rps` measure the shares along it and
+the loss `earthMoversDistance` trains on them — see [[Networks]]. A key that is false unless said is no guess of the
+library's about the data, and the measures that follow an order are refused against an output that does not say it has one.
+A flock that arrives with fewer birds than were planned does not add up to the planned flock, and `remainder: "other"`
+makes one more answer, after the bands, of what is left of it. The bands then hold counts where the output stands, so no
+`normalise.row` stands above it; the shares sum to one and come back as birds that add up to the planned flock, and more
+birds than were planned is refused, naming the row. In a file `ordered` and `remainder` are optional keys of the eighth
+version. `.Numbers(["weight", "age"])` is the answer of several free numbers; it comes back in its own units, as `.Target`'s does.
 
 `target.ahead` makes its answer where it stands, when the pipeline is fitted, from the rows in their declared
 order; the last rows, with nothing that far after them, have none. A served row has no later rows, so it awaits
@@ -605,8 +642,18 @@ every column the file holds, each finding with its answer.
 
 A **correlation** says which training rows it may be drawn from — those with a number in every column named —
 how many that is, and the rule that left the others out, because a correlation over the rows that happened to
-be complete is a different number from one over all of them. Whatever draws it works the correlation out:
-`DeepSharp.Charts` draws it as a heatmap, `correlation.Heatmap()`, and the [[Notebook]] with it.
+be complete is a different number from one over all of them. The pipeline works the correlation out, once:
+`correlation.Correlate()` gives a `CorrelationMatrix` of Pearson's coefficients and of Spearman's, which are Pearson's of the
+ranks, equal values sharing the average of the places they span. A pair with no coefficient — a column that never changes —
+is not a number, never nought. `.Correlation(columns, Shown.Numbers, Coefficient.Spearman)` says which one is shown, and
+`DeepSharp.Charts` draws it as a heatmap on the whole of the scale from minus one to one, `correlation.Heatmap()` or
+`matrix.Heatmap(Coefficient.Spearman)`, as the [[Notebook]] draws or tabulates the same numbers.
+
+A profile can be told to look for columns that keep one another's order: `.Profile(rankAbove: 0.9)` flags two columns of
+numbers whose Spearman coefficient, over the rows that hold a number in both, is above that in size, and says how many
+rows that was. The threshold has no default, because the figure at which two columns are too alike is put anywhere from 0.4
+to 0.85 in published practice. An alert is one for each column, with its strongest earlier partner, and is answered by
+leaving that column out.
 
 What they produce is in `PreparedData.Evidence`, by the step's place, and never in the pipeline's file: evidence
 is output, not the pipeline. A replay produces none.
@@ -677,7 +724,7 @@ A built pipeline is saved as one file with two halves, because they have two dif
 
 ```json
 {
-  "version": 7,
+  "version": 8,
   "declaration": [
     { "step": "read.csv", "path": "titanic.csv" },
     { "step": "declare", "remainder": "drop", "columns": [
@@ -739,7 +786,10 @@ of an earlier version that names `skipped` is refused at that key. The fifth ver
 name its learner: `learn.network` means what it says from it, and a file of an earlier version that names it is
 refused at that step. The sixth came with the verb that settles a gap above the split: `settle.gaps` means what it says
 from the sixth, and a file of an earlier version that names it is refused at that step. The seventh came with the second
-learner a declaration can name, `learn.ml`, and the same holds for it. A file 0.5.0 wrote is read as it
+learner a declaration can name, `learn.ml`, and the same holds for it. The eighth came with `read.join`, `target.numbers`
+and `feature.cycle`, which hold in the same way, and with the optional keys on verbs that existed — `ordered` and `remainder`,
+`testSeed`, `id`, `coefficient`, `rankAbove`, `schedule` and `clip` — each of which means what the file meant by not having
+it and is not written when it holds that meaning; 0.8.0 refuses a file of the eighth whole. A file 0.5.0 wrote is read as it
 always was, and a network's file is held to the pipeline it
 carries by the digest of that pipeline's text, which leaves the version out, so a model trained behind a 0.4.0 or
 0.5.0 pipeline loads and serves unchanged.
@@ -848,14 +898,25 @@ There is one at most, below the output whose answers it measures, and a pipeline
 its rows has nothing to measure. It measures the training, validation and test rows, and no others. A measure that
 counts classes — accuracy, precision, recall, the confusion matrix — is refused where it is written against shares of a
 whole or a return, which are amounts; against a column of answers it is checked when it is measured, and a row that is
-neither nought nor one is refused, named as it was read.
+neither nought nor one is refused, named as it was read. The measures that compare shares — `Metric.Emd`, `Metric.Kl` and
+`Metric.Rps`, new in the eighth version — are refused the other way round: against any output that is not a distribution,
+and `Emd` and `Rps`, which follow an order, against one that does not say its columns are in one.
+
+| | |
+|---|---|
+| `Metric.Emd` | How many bands the predicted shares have to move to be the answer's, averaged over the rows: scipy's Wasserstein distance with the places of the bands as positions. A band's width is not in the declaration, so the unit is a band. |
+| `Metric.Rps` | The ranked probability score: the squared distance between the cumulative shares, added up over the thresholds. |
+| `Metric.Kl` | The Kullback–Leibler divergence from the prediction to the answer, in nats, with no epsilon added; infinite where the prediction holds nothing the answer holds. |
+
+Each row is divided by its own total first, so a distribution that comes back as counts is compared as shares, and each is
+measured beside the same measure of predicting the training rows' average shares.
 
 The run acts on nothing for it: the measures are taken once a model has predicted. `prices.Measure(predictions)` takes
 what a model predicted for each part it names — for the rows `Batch(part)` handed over, in their order — and gives the
 measures, each in the answer's own units, since the predictions and the answers both come back through the way back:
 in normalised units every error is small and every model looks excellent. Here a predicted return is measured as the
 price it comes back as. Beside each measure stands what predicting, for every row, the average of the training rows'
-answers would score, so no number stands alone; and each is scikit-learn's. Predictions for other rows, or for the
+answers would score, so no number stands alone; and the measures of amounts and of classes are scikit-learn's, the three that compare shares scipy's and xskillscore's. Predictions for other rows, or for the
 right rows in another order, are refused: each would be measured against another row's answer, and nothing in the
 numbers would say so. The report reads only the keys and the answers of the rows it measures, never their features. A
 network trained behind the pipeline is measured by its report without being asked — see [[Networks]] — and what is
@@ -928,7 +989,10 @@ Every setting a name takes is written down, and a file that leaves one out is re
 is replayed from what it says, and a number nobody wrote would make two runs of one file differ as soon as a default
 moved. The layers are a list, from the one the rows reach first; the optimizer, the loss and the stopping are one part
 each, written as itself; and `engine` is only a name, `light` unless said, which engine it stands for being the
-application's to say.
+application's to say. Two keys stand beside them only when they are said, new in the eighth version: `schedule`, a part that
+says how the rate changes from epoch to epoch (`constant`, `stepDecay`, `exponentialDecay`, `cosineDecay` or
+`linearWarmup`), and `clip`, the most norm the gradients of a step may have together. Left out they mean a constant rate and
+no clipping, and they are not written.
 
 A declaration has one learner at most, and it stands below the output it learns to answer: a learner with no output,
 or above it, or a second one, is refused with the step it is at, as every rule on this page is. The step changes no
@@ -940,6 +1004,9 @@ uses, what the learner needs of the features it is handed, which for a network i
 `pipeline.Train()`, which `DeepSharp.Learners.Networks` brings, runs the pipeline for the learner it names — leaving
 out the steps that learner does without, as `RunFor` does — trains the network, measures it as the report declares and
 hands back the `TrainedNetwork` that [[Networks]] describes; `prepared.Train()` does it for a run already in hand.
+`pipeline.Train(engines, onEpoch, token)` hands every epoch over as it ends and stops when the token is cancelled, throwing
+and returning nothing, and `prepared.Train(step)` trains the network a step declares on rows already prepared — which is
+how a search tries many networks on one preparation: see [[Searching for a network]].
 `Run()` answers what it always answered, the prepared rows, and a pipeline that names no learner says so when it is
 asked to train, rather than guessing one.
 
@@ -1008,4 +1075,5 @@ and `Served` refuse a run that left out a step the learner needs, naming each, a
 
 A step of your own that some learners do without says so by `IMeetsANeed` — `NeededBy(needs)`, whether a learner of that
 need takes it as declared, and `Instead`, what a run for the others takes in its place, or nothing. Only a step that
-learns can: a source, a split, a drop, an order or an added column decides what the data says for every learner alike.
+learns can: a source, a split, a drop, an order or an added column decides what the data says for every learner alike. How
+a step of your own is written, registered and read back from a file is on [[Writing a step of your own]].

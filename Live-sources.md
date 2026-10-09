@@ -54,8 +54,8 @@ var pipeline = (await Pdd.Create().ReadBinanceAsync(candles))
     .Normalise(scale => scale.Columns("close").MaxAbs("trades"));
 ```
 
-What the pipeline's file says of it is a plain `read.csv` step with the landing's name — the file stays at the version it
-was and no verb was added. A program that serves the trained model reads that file with `StepCatalog.BuiltIn()` and
+What the pipeline's file says of it is a plain `read.csv` step with the landing's name — no verb was added, and the
+file did not move for it. A program that serves the trained model reads that file with `StepCatalog.BuiltIn()` and
 `DeepSharp.Pipelines` alone, with no HTTP, no retry and nothing of Binance anywhere in it. To land somewhere else — beside a
 notebook, say — hand `LandAsync` that folder; a pipeline reads a relative path from the folder it sits in, as
 [[Pipeline]] says.

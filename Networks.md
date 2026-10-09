@@ -207,7 +207,13 @@ and `adam` alike and nothing is translated between them, and each takes the sett
 | `.LayerNorm(epsilon)` | `layerNorm`: `epsilon` | Brings every number of one row to that row's own mean and spread. |
 | `.Sgd(rate, momentum)` | `sgd`: `rate`, `momentum` | Moves every number against its gradient, carrying some of the last step's velocity. |
 | `.Adam(rate, epsilon)` | `adam`: `rate`, `firstMoment`, `secondMoment`, `epsilon` | Moves every number by a running mean of its gradients over the root of a running mean of their squares. |
+| `.AdamW(rate, weightDecay, betas, epsilon)` | `adamw`: `rate`, `firstMoment`, `secondMoment`, `epsilon`, `weightDecay` | Adam, with every number shrunk towards nought before its step, apart from its gradient. |
+| `.RmsProp(rate, alpha, momentum, epsilon)` | `rmsprop`: `rate`, `alpha`, `epsilon`, `momentum` | Moves every number by its gradient over the root of a running mean of the squares of its gradients. PyTorch's words only. |
+| `.Nadam(rate, betas, momentumDecay, epsilon)` | `nadam`: `rate`, `firstMoment`, `secondMoment`, `epsilon`, `momentumDecay` | Adam with Nesterov's momentum, warmed up over the steps. PyTorch's words only. |
 | `.MeanSquaredError()`, `.CrossEntropy()`, `.BinaryCrossEntropy()` | `meanSquaredError`, `crossEntropy`, `binaryCrossEntropy`: nothing | What the answers are judged by: an answer that is an amount, one among several classes read through a softmax, or a chance read through a sigmoid. |
+| `.EarthMoversDistance()` | `earthMoversDistance`: nothing | An answer of shares of a whole in an order, read through a softmax: how far along the order the predicted shares have to move to be the answer's. Refused where the output is not `ordered`. |
+| `.StepDecay(every, factor)`, `.ExponentialDecay(factor)`, `.CosineDecay(epochs, minimum)`, `.WarmUp(epochs, start)` | `schedule`: `stepDecay`, `exponentialDecay`, `cosineDecay`, `linearWarmup` | How the rate changes from epoch to epoch; one schedule a declaration, the last said. Left out, the optimizer's own rate every epoch, and nothing is written. |
+| `.ClipGradients(norm)` | `clip`: a number | The most norm the gradients of a step may have together before they move the network. Left out, they are not clipped, and nothing is written. |
 | `.StoppingAfter(patience, least, restoreBest)` | `patience`: `patience`, `least`, `best` | Stops once the validation loss has not fallen for as many passes as it waits; `least` is how far it has to fall below the best to count, and `best` whether the run ends holding the numbers of its best pass. |
 | nothing said | `never`: nothing | The run goes on to its last pass. |
 | `.Run(seed, epochs, batch)` | `seed`, `epochs`, `batch` | The number every random draw of the run is worked out from, how many times it goes over the training rows at most, and how many rows one step is worked out from. |
@@ -261,7 +267,9 @@ package brings it.
 | `Flatten`, `Reshape(each)` | An example laid out as one row, or in another shape holding as many values. |
 
 Each starts as PyTorch's does — weights uniform by the number of values that reach them, biases within one over its
-square root — and each forward pass and its gradients were matched against PyTorch's on the same rows.
+square root — and each forward pass and its gradients were matched against PyTorch's on the same rows. A `Sequential`'s
+`Dense(units, initialiser)` starts a layer's weights another way, an `Initialiser` of your choosing; `Dense(units)` is
+what it was.
 
 ## Losses, optimizers and schedules
 
@@ -270,14 +278,39 @@ square root — and each forward pass and its gradients were matched against PyT
 | `MeanSquaredError` | For amounts: the numbers as they are. |
 | `CrossEntropy` | For shares of a whole: the numbers through a softmax. |
 | `BinaryCrossEntropy` | For chances: each number through a sigmoid. |
+| `EarthMoversDistance` | For shares of a whole in an order, as bands of weight are: the numbers through a softmax, and how far, along the order, the predicted shares have to move to be the answer's. |
 | `Sgd(rate) { Momentum }` | PyTorch's stochastic gradient descent. |
 | `Adam(rate) { Betas, Epsilon }` | PyTorch's Adam. |
-| `ConstantRate`, `StepDecay`, `ExponentialDecay`, `CosineDecay` | How the rate changes from epoch to epoch. |
+| `AdamW(rate) { Betas, Epsilon, WeightDecay }` | PyTorch's AdamW: every number is shrunk by the rate times the decay before Adam's step, apart from its gradient. |
+| `RmsProp(rate) { Alpha, Epsilon, Momentum }` | PyTorch's RMSprop, without centring or decay. |
+| `Nadam(rate) { Betas, Epsilon, MomentumDecay }` | PyTorch's NAdam. |
+| `ConstantRate`, `StepDecay`, `ExponentialDecay`, `CosineDecay`, `LinearWarmup` | How the rate changes from epoch to epoch; a warm-up rises in a straight line from a share of the rate to the whole of it, and may hand over to another schedule. |
 
 A loss takes the network's raw numbers and says how they are read, so there is no softmax layer to forget or to apply
 twice, and a prediction goes through the same activation. It is always named, and it refuses a row whose answers it
 could not have meant — shares that do not sum to one, a chance above one — naming the row as it was read, before
 anything is trained on it.
+
+**The earth mover's distance** is the loss for an answer whose columns are in an order. It adds up the predicted shares
+and the answer's from the first column, and the loss is the size of the difference between the two, summed over every
+column but the last — where both have added up to one — and averaged over the batch: a prediction one band off costs one,
+and ten bands off costs ten, which a cross-entropy cannot tell apart. It is the distance `Metric.Emd` measures. A pipeline
+whose output does not say its columns are `ordered` is refused it, by name, before anything is trained. With a
+`remainder` on the output the bands are compared as shares of what they hold together and the last answer, what is left, by
+the size of how far its share is off, so moving a share into what is left is never taken for moving it along the order.
+The squared form of the distance was measured on synthetic flocks and ended behind the cross-entropy, so it is not built.
+
+**AdamW, RMSprop and Nadam** are matched to PyTorch 2.14.1 step by step, on the light engine and on libtorch alike, and
+each remembers its slots by parameter under PyTorch's names — `exp_avg`, `exp_avg_sq`, `square_avg`, `momentum_buffer`
+and the steps — so a checkpoint carries them. Where a vocabulary cannot name one honestly the door refuses: RMSprop and
+Nadam are declared in PyTorch's words only, because Keras's differ in arithmetic, and `AdamW` in Keras's words writes
+PyTorch's numbers.
+
+**An optimizer of your own.** `Optimizer` is open: a subclass says what it remembers of each parameter with `MemoryOf`
+and takes it back with `Recall`, which hand and take a `SlotMemory`, and registered with a catalog by name it goes through
+a checkpoint file and on from it bit for bit. A loss of your own derives from `Loss` as it did. Neither is a word of a
+declared network: a pipeline's file names the shipped words, because a vocabulary a file names must be one every reader has,
+and a network of your own is compiled and fitted by hand.
 
 ## The loop
 
@@ -294,10 +327,18 @@ moved the loss, so that way back is never worked out.
 `History` holds what the run did: every epoch's training loss, validation loss and rate, the seed, the best epoch and
 why it stopped.
 
+**Clipping, watching and stopping.** `GradientClip` in the options — `new FitOptions(seed) { GradientClip = new
+GradientClip(1.0) }` — scales a step's gradients down to a norm together when they are over it, as PyTorch's
+`clip_grad_norm_` does, and passes them untouched, to the last bit, when they are under; value by value clipping is not
+built. `OnEpoch` is handed each epoch as it ends, in order, on the training thread, and `Cancellation` stops the run before
+its next batch or its next look at the validation rows by throwing an `OperationCanceledException` and returning nothing —
+no history, no best epoch put back. The network then holds what the last finished batch left it, so fitting it again goes
+on from there, and a checkpoint taken before is as it was. A run that neither stops is the run without them, bit for bit.
+
 **Checkpoints** are taken every epoch, or only when the validation loss improves, and a run goes on from one exactly as
 if it had never stopped — on the engine it was taken on, bit for bit. A checkpoint records what its run went under: the
-seed, the batch size, the early stopping, and the engine, with the version and the device an engine that implements
-`INamesItsVersionAndDevice` names. Handed another engine — or another seed, batch size or early stopping — a run going on
+seed, the batch size, the early stopping, the clip and the engine, with the version and the device an engine that implements
+`INamesItsVersionAndDevice` names. Handed another engine — or another seed, batch size, early stopping or clip — a run going on
 from it is refused, naming each difference, before anything is put back, since it would be another run under the same
 seed: gone on from on libtorch, the networks sample's Titanic run ended with weights up to 3.0e−7 from those of the run
 it was taken of. The epochs are not among them, since going on to more of them is what a resume is for:
@@ -380,9 +421,9 @@ the best epoch's.
 ## The report and the charts
 
 The measures a network is held to are the pipeline's, declared before any number exists: `.Report(...)` names them —
-RMSE, MAE and R² for amounts; accuracy, precision, recall and the confusion matrix for classes — the parts they are taken
-on, and how they are shown. [[Pipeline]] has the rules. Each measure is in the answer's own units, beside what predicting
-the training rows' average would score, by scikit-learn's definitions; the network's measures are taken on the engine its
+RMSE, MAE and R² for amounts; accuracy, precision, recall and the confusion matrix for classes; `Emd`, `Kl` and `Rps` for
+shares of a whole, `Emd` and `Rps` along an order — the parts they are taken on, and how they are shown. [[Pipeline]] has the rules. Each measure is in the answer's own units, beside what predicting
+the training rows' average would score, by scikit-learn's definitions for amounts and classes and scipy's for shares; the network's measures are taken on the engine its
 run was handed, by the same evaluation it serves with.
 
 `trained.Measures!.Report()`, in `DeepSharp.Charts`, is the report as it says its measures are shown — the numbers, the
@@ -428,7 +469,10 @@ network written here or one its file describes — [[Importing a model]] has eac
 
 - **A schedule that watches the validation loss.** The rows a model is chosen on would then shape the weights it is
   chosen for.
-- **Weight decay, Nesterov momentum, AMSGrad, AdamW.** Each does nothing by default in PyTorch, and nothing asks for one
-  yet.
+- **Weight decay on Sgd or Adam, Nesterov momentum, AMSGrad.** Each does nothing by default in PyTorch, and nothing asks
+  for one; AdamW's decoupled decay is built.
+- **Clipping each gradient value.** An exact clamp would be a new member of the tensor seam, and an engine written outside
+  the library would stop compiling; the norm is clipped instead.
+- **A word of your own for a loss or an optimizer in a pipeline's file.** Yours is code: compile and fit it by hand.
 - **Hand-written GPU code.** A graphics card is reached through an engine that already reaches one: libtorch, through
   the [[TorchSharp backend]].

@@ -30,6 +30,10 @@ whole library is shaped around.
 The columns the file holds and the schema does not are dropped by default. Saying so differently, keeping them, or
 refusing a file that brings an unknown column, is one word on the schema — on [[Pipeline]].
 
+**A column can be the id.** `schema.Id("flock", ColumnKind.Integer)` marks the number a team keeps beside its rows. It is
+carried with every row and is nothing else — not a feature, not encoded — and comes back as `Ids` beside the rows handed
+over and beside a network's predictions, so an answer finds its row by what the row says.
+
 **What the row looks like after this step.** The empty `age` is now an absence the pipeline *expects*: declared optional,
 still empty, and every later step knows the difference between "nobody wrote it down" and "it happened to be nought".
 

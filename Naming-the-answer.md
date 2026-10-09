@@ -38,8 +38,17 @@ rather than guessed at.
 on is fine and often right; leaving *the answer itself* in is the leak that makes a model look perfect. The handover knows
 which is which because the declaration said so.
 
-**More than one answer is allowed.** A pipeline can name several, and the handover gives each row its answers in the order
-the declaration named them.
+**A pipeline has one output, and an output can take several columns.** A second output is refused when the pipeline is
+declared: *a pipeline has one output, and this is a second one; the first is 'target' at step 7.* What an output may do is
+name more than one column — `Distribution` for the shares of a whole, `Labels` for a yes or no each, `Numbers` for several
+free numbers — and the handover gives each row those answers in the order the declaration named the columns. Two separate
+questions are two pipelines.
+
+**Shares can be in an order.** A flock weighed in bands is one answer of shares, and the bands have an order that a share of a
+whole does not need: a prediction one band off is nearly right. `.Distribution(bands, scaleBy: "chicks", ordered: true)`
+says so, and then the report may ask `Metric.Emd`, `Metric.Kl` and `Metric.Rps` of it and a network may train by the
+earth mover's distance; without it they are refused. A flock that arrives with fewer birds than were planned can name a
+`remainder`, one more answer made of what is left. [[Pipeline]] has the rules.
 
 **What the profile is for.** `'alive'` hands a model the answer in another word, and `'class'` says again what `'pclass'`
 says. A profile of the source names columns like those before you declare them — and then the answer is simply not to

@@ -43,6 +43,24 @@ predicted against actual, the residuals, the measures as bars — all SVG, no vi
 `DeepSharp.Charts`, which draws with MatPlotLibNet and is a package of its own: a project that serves a model and draws
 nothing never carries it.
 
+**An answer that is a distribution is measured along its order.** For shares in an order — a flock weighed in bands —
+`Metric.Emd` says how many bands the predicted shares have to move, on average over the rows, to be the answer's;
+`Metric.Rps` is the ranked probability score and `Metric.Kl` the divergence from the prediction to the answer, infinite
+where the prediction holds nothing the answer holds, which the report writes and draws as such. The output says its
+columns are `ordered`, or a report that names `Emd` or `Rps` is refused where it is written. R², RMSE and MAE still apply
+to a distribution, but they are averaged a column at a time, and a prediction one band off scores a low R² over hundreds of
+bands, which is why the others are there. [[Pipeline]] has the definitions.
+
+**A correlation is numbers before it is a picture.** `correlation.Correlate()` gives Pearson's coefficients and Spearman's
+between the columns, worked out once from the rows the correlation was kept over; `.Correlation(columns, Shown.Numbers,
+Coefficient.Spearman)` says which one a notebook shows and `matrix.Heatmap(Coefficient.Spearman)` draws it. A column that
+never changes has no coefficient with any other, and its cells are blank in the picture and `n/a` in the table, never
+nought. A profile told `.Profile(rankAbove: 0.9)` flags two columns of numbers that keep one another's order.
+
+**Whether a change helped has a spread.** The same network scores a few percent differently on two divisions of the same
+rows, as much as most changes move it, so one split cannot say. [[Searching for a network]] has the paired comparison that
+trains the network behind two pipelines on each of many deals and reports the differences with their spread.
+
 **A tree and a network are measured by one report, and this is how.** One learner a declaration, so the comparison is
 two declarations that differ in a single line — `.WithML(trainer => trainer.FastTree())` where the other says
 `.WithTensorflow(…)`. Everything above that line is the same steps over the same rows in the same parts, and the run made

@@ -94,12 +94,16 @@ reference, the template and the notebook's form are all generated from those lis
 Every row carries a key made from its own contents. A split ranks rows by it, so the same rows land in the same
 parts whatever order a file lists them in, and every copy of a repeated row lands where its first copy does.
 What a fit learned is keyed by the steps it was learned behind, so a fit is never used under steps that changed
-after it.
+after it. A column the schema calls the id travels with its rows and is never a feature, and a source that joins two files
+says what becomes of a row without a partner and never guesses. A split at random can deal its test rows by a seed of
+their own, so a search that deals the rest again many times never chooses on rows another deal learned from.
 
 ## What a model is asked to predict, and the way back
 
 The answer is named right below the split, before anything that learns, and each kind of answer is a verb of its own: one column, the shares of a whole,
-labels that are each nought or one, or a value read some rows on. A package adds a kind the way it adds any verb.
+labels that are each nought or one, several free numbers, or a value read some rows on. A package adds a kind the way it adds any verb.
+Shares can be in an order, which the output says, and a measure or a loss that follows an order is refused against one that
+does not; a flock that arrived short has what is left of the whole made as one more answer, outside the order.
 An answer read from later rows is allowed only below a split in time whose gap is at least as wide, so the last
 training rows never learn their answers from the rows a model is measured on.
 
@@ -366,6 +370,13 @@ hide what follows it or turn it round is written as its escape, and a long name 
 pipeline's package carries none of the deep-learning core, so it keeps the same rule as a copy of its own, and a test
 hands both copies every kind of text the rule treats apart and holds them to the same answer.
 
+## A search chooses by the validation rows
+
+Trying many networks is a `Study`: the pipeline is run once for each deal, every candidate is trained on those rows and
+judged by the validation loss, and only the winner's networks — with the report's measures of the test rows — are kept. A
+sampler is a seam; random search ships, and a smarter one is written elsewhere. A `Comparison` asks the same of two pipelines,
+deal by deal, and reports the differences with their spread. The test rows are for the winner alone.
+
 ## Charts come from the loop, not from the caller
 
 The charts are drawn from what the loop and the measures already keep — the caller never assembles arrays to plot.
@@ -384,5 +395,7 @@ carries no renderer.
   unusual model.
 - **A native dependency in the core package.** Optional, behind the seam, permanently.
 - **A random source the process shares.** Every draw is counted from a seed that is handed in.
+- **A schedule that watches the validation loss.** The rows a model is chosen on would shape the weights it is chosen for.
+- **A word of your own in a pipeline's file.** A loss or an optimizer of your own is code; a file names the words every reader has.
 - **A class label from a prediction.** A network answers a chance or a share; where the line between classes lies is
   for the use to say.

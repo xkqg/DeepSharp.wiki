@@ -32,6 +32,12 @@ is why these may stand above the line and a mean may not.
 moment is not a number a model takes — so it is dropped below the split, before what learns, and what was worked out from
 it stays.
 
+**A circle of any length.** `.Cyclical(…)` puts a moment on a circle by a period; a number that goes round — an age in
+days around a week — has the same shape with a length you say: `.Cycle("age", 7)` writes `age_cycle7_sin` and
+`age_cycle7_cos`. The length is declared, never taken from the data's largest value, because the largest value seen is not
+a period. A weekday or a season as a plain number is refused where it is written, since neither has a number to be: use a
+circle, or categories.
+
 **The one thing to watch.** A feature inherits the gaps of what it was made from. If `temp` had gaps, `warmth` would have
 them in the same rows, and nothing below the split reaches back into it. That is the whole reason
 [[Settling the gaps]] comes before this step rather than after it; the handover will say so by name if you forget,

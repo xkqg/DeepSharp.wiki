@@ -203,7 +203,7 @@ Console.WriteLine(read == course);             // True
 
 ```json
 {
-  "version": 7,
+  "version": 8,
   "course": [
     { "step": "read.csv", "path": "titanic.csv" },
     { "step": "declare" }
@@ -223,8 +223,8 @@ in the verb's own words.
 
 ## What it leaves alone
 
-- **A pipeline's own file.** The pipeline file stays at version 7 and says nothing of having begun as a course: what a
-  person decided is what the declaration says.
+- **A pipeline's own file.** The pipeline file says nothing of having begun as a course: what a person decided is what
+  the declaration says.
 - **The saved columns.** A course does not replace what a pipeline decided about its columns, and does not fill itself from
   them: the saved columns hold the schema, the drops and the output, a course the whole order, and each stands beside the
   other.

@@ -16,6 +16,8 @@
 - [[PDD]]
 - [[Pipeline]]
 - [[Live sources]]
+- [[Writing a step of your own]]
+- [[Searching for a network]]
 - [[Networks]]
 - [[ML.NET learner]]
 - [[TorchSharp backend]]

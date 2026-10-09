@@ -28,6 +28,11 @@ with it, as it brings the indicators and the charts, in every place it runs; no 
 from a live source is a comma-separated file like any other, so a block reads it with `read.csv`; the notebook has no
 block that lands, since its blocks are read again at every gesture and landing asks an exchange — see [[Live sources]].
 
+A first block may also be `read.join`, which reads two comma-separated files as one source. The notebook keeps what it shows
+of a source by a fingerprint of the bytes it was read from, and for a join that is a fingerprint of both files, in order:
+change only the second file and the view is read again, change neither and it is not. The block's form lists the two files
+and the columns the join is made on, and `unmatched` is a choice with no default.
+
 A block is edited in either of two ways, and both write the same text:
 
 - **As text.** The editor offers the verbs after `"step"`, the keys the verb takes, the words a key takes, and —
@@ -187,7 +192,10 @@ Two blocks are about the data itself, and both are measured on the rows the spli
   training rows that hold a number in every one of them, and says how many rows that is. With the answer in it,
   a column that gives the answer away — the Titanic set carries `alive`, which is `survived` in words — lights up
   at once. It is drawn by `DeepSharp.Charts`, with [MatPlotLibNet](https://github.com/xkqg/MatPlotLibNet), which
-  draws every chart DeepSharp has.
+  draws every chart DeepSharp has. Its `coefficient` says whether the coefficients are Pearson's or Spearman's, which is
+  Pearson's of the ranks, and `shown` whether they are drawn or written as numbers; a column that never changes has no
+  coefficient with any other, so its cells are blank in the picture and `n/a` in the table, with a sentence under either
+  naming it. The numbers are the pipeline's own, worked out once, so the picture, the table and the profile agree.
 
 An **`evidence.report`** block names what a trained model will be held to — which measures, on which parts, shown
 how — below the output. The notebook trains nothing, so the block's measures come from the C# cell that trains a model
