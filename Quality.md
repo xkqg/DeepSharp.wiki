@@ -65,7 +65,11 @@ millionth of a millionth, and the three that compare shares against scipy and xs
 scipy; and the random draws against NumPy's Philox. What a window can be — a stride of its own for each axis, cells that
 stand apart, a border stated at each end, the places at the end rounded up, channels in groups, a depthwise convolution,
 the places a transposed convolution gives back and the places it keeps, and a pooling to a size — is held to PyTorch's own
-values and gradients over 110 measured cases, each of them on every engine. Every gradient rule is also checked by nudging
+values and gradients over 110 measured cases, each of them on every engine. The libraries those numbers come from are
+borrowed for the measuring and for nothing else: a Python script beside the tests runs once, by hand, and what every build
+reads is what it left behind — the numbers in a file, and the `.pt`, `.safetensors`, `.keras`, `.h5` and `.onnx` files the
+readers are held to. Nothing that ships holds such a script or starts one, no package references Python and no build
+installs it, which a test holds the repository to rather than a habit. Every gradient rule is also checked by nudging
 its inputs a little either way and watching the loss. A run resumed from a checkpoint is held to the run that never
 stopped, bit for bit on the engine it was taken on; a network through Keras's words to the same network written as
 code; and a network a pipeline declares to the same one written beside that pipeline and fitted by hand.
