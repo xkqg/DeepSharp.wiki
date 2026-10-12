@@ -62,7 +62,10 @@ people already believe. Every layer's forward pass and its gradients, every loss
 against PyTorch on the same rows; early stopping against Keras's own rule; a window padded as 'same' and the
 normalisations in Keras's words against TensorFlow and Keras; every measure of amounts and classes a report takes against scikit-learn, to a
 millionth of a millionth, and the three that compare shares against scipy and xskillscore; the correlation against numpy and
-scipy; and the random draws against NumPy's Philox. Every gradient rule is also checked by nudging
+scipy; and the random draws against NumPy's Philox. What a window can be — a stride of its own for each axis, cells that
+stand apart, a border stated at each end, the places at the end rounded up, channels in groups, a depthwise convolution,
+the places a transposed convolution gives back and the places it keeps, and a pooling to a size — is held to PyTorch's own
+values and gradients over 110 measured cases, each of them on every engine. Every gradient rule is also checked by nudging
 its inputs a little either way and watching the loss. A run resumed from a checkpoint is held to the run that never
 stopped, bit for bit on the engine it was taken on; a network through Keras's words to the same network written as
 code; and a network a pipeline declares to the same one written beside that pipeline and fitted by hand.

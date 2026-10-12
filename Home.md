@@ -19,7 +19,7 @@ describe a network in C#, feed it real data, watch it learn and save the result.
 And a table that a tree learns better than a network does not have to become a network: the same prepared data
 is meant for ML.NET's trainers too — see how this sits next to ML.NET, below.
 
-## Version 0.8.0 — where this is
+## Version 0.9.0 — where this is
 
 The first release was the tensors, the second the data half, and the third made the data half strict, let a model be
 asked for more than one answer and gave it a notebook to look at the data in and choose its columns — in Verso, in an
@@ -46,7 +46,12 @@ warms up and a run that can be watched and stopped; a study that tries many netw
 validation rows and keeps the test rows for the winner, with the test rows fixed by a seed of their own and a paired
 comparison that says whether a change helped — see [[Searching for a network]]; answers that are a distribution in an order,
 measured and trained along it; two files as one source, an id that travels with its rows, and a correlation worked out once
-as numbers. The pipeline's file is at version 8.
+as numbers. The pipeline's file is at version 8. And this one is about everything a window can be: a stride of its own for
+each axis, cells that stand apart, a border that differs from side to side, the places at the end counted in rather than
+left out, channels in groups, a depthwise and a separable convolution, the convolutions that give back the places an
+ordinary one takes away, the layers that only pad, and the poolings to a size rather than by a window — each matched to the
+framework that has it, on every engine, and each read from the Keras, ONNX and PyTorch files that say it. Nothing was added
+to the tensor seam for any of them, so an engine written outside the library has nothing new to write.
 What is here works and is tested; what is left out on purpose is on the [[Roadmap]], and the
 [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) records what each release actually added.
 

@@ -66,7 +66,8 @@ for number, and the third has a section of its own, below.
 
 **In Keras's words.** `new Sequential()` and then the layers — `.Dense(units)`, `.Relu()`, `.Tanh()`, `.Sigmoid()`,
 `.Dropout(rate)`, `.BatchNorm()`, `.LayerNorm()`, `.Reshape(shape)`, `.Flatten()`, and for a series, an image or a volume
-`.Conv1D(filters, window)`, `.Conv2D(filters, window)`, `.Conv3D(filters, window)`, `.MaxPool2D(2)`, `.AvgPool1D(window)`,
+`.Conv1D(filters, window)`, `.Conv2D(filters, window, groups)`, `.Conv3D(filters, window)`, `.DepthwiseConv2D(multiplier, window)`,
+`.Conv2DTranspose(filters, window)`, `.Pad2D(border)`, `.MaxPool2D(2)`, `.AvgPool1D(window)`, `.AdaptiveAvgPool2D(rows, columns)`,
 `.GlobalAvgPool2D()` and `.SpatialDropout2D(rate)` — set out below, under A series, an image, a volume — and nothing about
 widths: each is worked out from the shape of an example as it reaches the layer, a row of numbers for a dense layer, an
 image of rows, columns and channels for a convolution. A word an example cannot reach is refused,
@@ -265,7 +266,10 @@ package brings it.
 | `Dropout(rate)` | Leaves out a share of the values while training, and scales what it keeps, so evaluation lets everything through. |
 | `BatchNorm(features)` | Each feature normalised over the batch while training, and by the means and spreads it kept while evaluating; its `Momentum` is PyTorch's, the share a new batch takes. |
 | `LayerNorm(features)` | Each example normalised over its own features. |
-| `Conv1D`, `Conv2D`, `Conv3D` `(inChannels, outChannels, window, draws)` | A window slid along each series, over each image or through each volume, channels last, as Keras keeps them; padded by the border it states, as TensorFlow's 'same', or — along a series — as Keras's 'causal'. |
+| `Conv1D`, `Conv2D`, `Conv3D` `(channels, window, draws)` | A window slid along each series, over each image or through each volume, channels last, as Keras keeps them; padded by the border it states, as TensorFlow's 'same', or — along a series — as Keras's 'causal'. Its `Channels` say how many it reads, how many it makes and in how many groups: one group weighs every channel into every channel, a group for every channel is a depthwise convolution. The two numbers alone, `(inChannels, outChannels, window, draws)`, mean one group. |
+| `Conv1DTranspose`, `Conv2DTranspose`, `Conv3DTranspose` `(channels, window, draws, outputPadding)` | Gives back the places an ordinary convolution takes away: each place of the example spread over a window's worth of places and added where they overlap. Its border is stated at each end — it makes the example a worked-out border would be read from — and `outputPadding` keeps so many places at the end of each axis. |
+| `Pad1D`, `Pad2D`, `Pad3D` `(border, value)` | Adds places at each end of each axis and does nothing else: nothing in them, or the value given. |
+| `AdaptiveAvgPool1D`…`3D`, `AdaptiveMaxPool1D`…`3D` `(sizes)` | Pools to a size rather than by a window: place *i* takes the stretch of the example that belongs to it, so the stretches overlap where the size does not divide the length, and the example comes out the `sizes` it is given whatever it was handed. |
 | `MaxPool1D`, `MaxPool2D`, `MaxPool3D` `(window)` | The largest of what a window covers, for each channel on its own. |
 | `AvgPool1D`, `AvgPool2D`, `AvgPool3D` `(window)` | The average of it; a border the window pads with is left out of the average unless `CountsPadding` says it counts. |
 | `GlobalMaxPool1D`, `GlobalMaxPool2D`, `GlobalMaxPool3D`, `GlobalAvgPool1D`, `GlobalAvgPool2D`, `GlobalAvgPool3D` | The largest, or the average, of a whole channel: a row of channels for each example, or — with `KeepsAxes` — the axes it pooled kept as axes of one place. |
@@ -280,8 +284,10 @@ what it was.
 ## A series, an image, a volume
 
 The same layers walk one axis, two or three. A window is a `Window1D(length)` for a series, a `Window(height, width)` for an
-image and a `Window3D(depth, height, width)` for a volume; each moves one stride at a time on every axis (`Stride`, one unless
-said), and pads by `Padding` places on every side, or as TensorFlow's and Keras's `padding='same'` does
+image and a `Window3D(depth, height, width)` for a volume; each moves `Stride` places at a time — one number for every axis,
+or a number of its own for each, `new Window(3, 3) { Stride = new Steps(2, 1) }` — holds cells `Dilation` places apart (one,
+neighbours), takes the last place whose patch overhangs the end when `RoundsUp` says to, and pads by `Padding` places on
+every side, by a `Border` of before and after for each axis, or as TensorFlow's and Keras's `padding='same'` does
 (`PaddingMode.Same`: as many places as the stride fits, the odd place after), or — for a series — as Keras's
 `padding='causal'` (`PaddingMode.Causal`): the window's length less one places before the series and none after it, so
 no place sees what follows its own. A series is laid out step by channel, an image row by column by channel, a volume plane
@@ -320,12 +326,21 @@ many columns as channels out, which is Keras's kernel flattened. Its start is Py
 the convolutions and the poolings was matched against PyTorch's on every engine, to a ten-thousandth for a convolution and a
 hundred-thousandth for a pooling; the border PyTorch cannot say — a stride with 'same', a causal border — is worked out as
 TensorFlow works it out and padded by hand, so the numbers are still PyTorch's arithmetic over it. The kinds in a network's file are `conv1d`,
-`conv2d`, `conv3d`, `maxpool1d`…`3d`, `avgpool1d`…`3d`, `globalmaxpool1d`…`3d`, `globalavgpool1d`…`3d` and
+`conv2d`, `conv3d`, `conv1dtranspose`…`3dtranspose`, `pad1d`…`3d`, `maxpool1d`…`3d`, `avgpool1d`…`3d`,
+`adaptivemaxpool1d`…`3d`, `adaptiveavgpool1d`…`3d`, `globalmaxpool1d`…`3d`, `globalavgpool1d`…`3d` and
 `spatialdropout1d`…`3d`; a library older than this one refuses them by name.
 
-What is not built is refused where a source says it: a stride of its own for each axis, a dilated window, channels in groups,
-a pooling that rounds its number of places up (`ceil_mode`), a pooling to a size other than one place, a transposed or a
-separable convolution, and a layer that only pads.
+A convolution of groups holds a kernel as small as its groups — the values of its window for the channels of one group, by
+the channels it makes — on purpose: a kernel of the full size with noughts off the diagonal would receive gradient in those
+noughts, and a convolution trained that way stops being grouped. `DepthwiseConv1D(multiplier, window)`, `DepthwiseConv2D`
+and `DepthwiseConv3D` are the description's words for a group of every channel making so many channels of each; Keras's
+separable convolution is one of those and a convolution of a window of one place after it, which is how such a file is read.
+
+What is not built is refused where a source says it: a max pooling's `storage_order`, and the places a max pooling picked
+as a second output. The rest of what this page used to list — a stride of its own for each axis, a dilated window, channels
+in groups, a pooling that rounds its number of places up (`ceil_mode`), a pooling to a size, a transposed, depthwise or
+separable convolution, and a layer that only pads — is built, each with its values and its gradient matched to the
+framework that has it, on every engine.
 
 ## Losses, optimizers and schedules
 

@@ -113,8 +113,13 @@ and `SpatialDropout`, from either file. A pooling or a dropout holds no numbers,
 a max pooling pads with minus infinity there and sees only values here, which is the same. An adaptive pooling to one place
 is a global pooling: `KeepsAxes = true` where the module keeps its axes, or without it where a `Flatten` after it is
 left out. A state dictionary holds no stride, dilation, padding mode or `ceil_mode`, so the network handed to the reader
-says them; channels in groups show as a kernel of another shape than the layer keeps and are refused so, and a dilated
-window, a stride of its own for each axis and a `ceil_mode` cannot be seen in a file of numbers and are not detected.
+says them, and none of those can be seen in a file of numbers or is detected. A kernel's layout is read from the layer it
+goes to: a grouped convolution's rows count the values of a window for the channels of one group, and a transposed
+convolution's are the channels it is handed, each holding the window's places by the channels it makes — so
+`ConvTranspose1d`, `ConvTranspose2d` and `ConvTranspose3d` are read into `Conv1DTranspose`, `Conv2DTranspose` and
+`Conv3DTranspose`, and a grouped or depthwise `Conv` into a convolution of groups. An `AdaptiveAvgPool` or
+`AdaptiveMaxPool` to one place is a global pooling; to any other size it is the adaptive pooling of that size, which
+holds no numbers either, as `ZeroPad` holds none.
 
 **A network written as code** shows the layers it holds, each with its path — `layer.HeldLayers()` lists them, as
 `Slots()` lists the numbers — but keeps to itself the order its forward pass runs them in. Its weights and kernels are
@@ -180,16 +185,24 @@ each layer's numbers are found by the name the file gives them, never by where t
 layer's class, `layers/dense`, while the layer is `dense_2`.
 
 What is read: a Sequential model working in single precision, of `Dense`, `Conv1D`, `Conv2D`, `Conv3D`,
+`Conv1DTranspose`, `Conv2DTranspose`, `Conv3DTranspose`, `DepthwiseConv1D`, `DepthwiseConv2D`, `SeparableConv1D`,
+`SeparableConv2D`, `ZeroPadding1D`, `ZeroPadding2D`, `ZeroPadding3D`,
 `MaxPooling1D`, `MaxPooling2D`, `MaxPooling3D`, `AveragePooling1D`, `AveragePooling2D`, `AveragePooling3D`,
 `GlobalMaxPooling1D`, `GlobalMaxPooling2D`, `GlobalMaxPooling3D`, `GlobalAveragePooling1D`, `GlobalAveragePooling2D`,
 `GlobalAveragePooling3D`, `BatchNormalization`, `LayerNormalization`, `Dropout`, `SpatialDropout1D`, `SpatialDropout2D`,
 `SpatialDropout3D`, `Flatten`, `Reshape`, `Activation` and `ReLU` layers, with the linear, relu, tanh and sigmoid
 activations. A pooling that says no `strides` strides by its pool size, as Keras's does, a whole number stands for every
-axis, a convolution along a series may pad as `'causal'`, and `keepdims` of a global pooling is `KeepsAxes`. What no
-network here is built of is refused at the layer that says it, every such layer at once: any other kind of layer or
-activation; a stride of its own for each axis, a dilated window, channels in groups, channels first; a layer without a bias;
-a normalisation over another axis than the last; a model of another kind than a Sequential, in another precision, or saved
-without its loss.
+axis, a convolution along a series may pad as `'causal'`, and `keepdims` of a global pooling is `KeepsAxes`. A stride of
+its own for each axis, a dilated window and a convolution's `groups` are read as the window's own settings. A depthwise
+kernel is Keras's — the channels it is handed by the channels it makes of each — and a transposed kernel is Keras's the
+other way round; a separable convolution is two layers here, and since Keras adds its one bias after both, the first is
+given a bias of noughts. A transposed convolution padded as `'same'` states no border in the file, so the border is worked
+out from the sizes Keras itself makes. `ZeroPadding1D` writes its two ends as the pair itself, where `ZeroPadding2D` and
+`ZeroPadding3D` write a number or a pair for each axis. What no network here is built of is refused at the layer that says
+it, every such layer at once: any other kind of layer or activation, and the refusal names every kind that is read;
+channels first; a layer without a bias; a normalisation over another axis than the last; a transposed convolution that pads
+as `'same'` and also states how many places to keep at the end, since Keras reads the first of those and leaves the second;
+and a model of another kind than a Sequential, in another precision, or saved without its loss.
 
 **Measured.** The networks sample's Titanic network, trained in Keras 3 on the pipeline's training rows and saved both
 ways, answers the 135 test passengers within five roundings of Keras's chances — 68 of them to the bit — and the two
@@ -235,10 +248,15 @@ counts the border it pads with when `count_include_pad` is set, and leaves it ou
 Numbers of half precision or bfloat16 are widened exactly, numbers of double precision rounded to the nearest single
 one.
 
+A `ceil_mode`, `dilations`, a stride of its own for each axis and a `group` are read as the window's own settings, and so
+are `ConvTranspose`, with its `output_padding` as the places kept at the end, and `Pad` of a constant, of the value the
+graph gives it. A node that says the `output_shape` a transposed convolution makes is refused naming `output_padding`
+instead; a `Pad` that mirrors or repeats, or that pads the batch's own axis or its channels, is refused saying so. A border
+written out one side at a time is read as 'same' where it is the border 'same' gives, and as a stated border otherwise.
+
 What is refused, at its node and every such node at once: a branch — a node taking another value than the one the node
-before it made, or two — any other operator, a pooling that rounds its places up (`ceil_mode`), a max pooling's
-`storage_order` or its second output when the graph uses it, a stride of its own for each axis, a dilated window, channels
-in groups, a Cast into another type, and a Transpose other than those two. tf2onnx writes a batch normalisation as a
+before it made, or two — any other operator, a max pooling's `storage_order` or its second output when the graph uses it,
+a Cast into another type, and a Transpose other than those two. tf2onnx writes a batch normalisation as a
 Mul, and a flatten for batches of any length through a side graph of Shape, Gather, Slice and Concat; neither is a layer
 here, so a network with a batch normalisation does not reach here through tf2onnx, and one that flattens images does
 when its SavedModel is exported for a batch of a fixed length.
