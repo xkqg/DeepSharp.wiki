@@ -52,7 +52,7 @@ left out, channels in groups, a depthwise and a separable convolution, the convo
 ordinary one takes away, the layers that only pad, and the poolings to a size rather than by a window — each matched to the
 framework that has it, on every engine, and each read from the Keras, ONNX and PyTorch files that say it. Nothing was added
 to the tensor seam for any of them, so an engine written outside the library has nothing new to write.
-What is here works and is tested; what is left out on purpose is on the [[Roadmap]], and the
+What is here works and is tested; what is still to come and what is left out on purpose are both on the [[Roadmap]], and the
 [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) records what each release actually added.
 
 | | What it does |
@@ -97,7 +97,7 @@ What is here works and is tested; what is left out on purpose is on the [[Roadma
 | [[Architecture]] | The design decisions, and what was deliberately left out. |
 | [[Quality]] | What has to be true before anything is allowed in. |
 | [[Security]] | What counts as a vulnerability here, and how to report one. |
-| [[Roadmap]] | What is done, in the order each row needed the one above it, and what is left out on purpose. |
+| [[Roadmap]] | What is done and what is still to come, in the order each row needs the one above it, and what is left out on purpose. |
 
 ## How this sits next to TorchSharp, TensorFlow.NET and ML.NET
 

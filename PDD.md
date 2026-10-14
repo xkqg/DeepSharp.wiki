@@ -147,7 +147,7 @@ when the run stops and the engine it runs on — and running the pipeline trains
 engine you hand it. It learns from the training rows alone, is judged by the validation rows, is measured by the
 report, and is kept with its pipeline as one file, since a model without its pipeline cannot be used — see
 [[Networks]]. A network written as code still stands behind a pipeline the same way, and so does a model trained
-elsewhere once it is fitted there. The [[Roadmap]] says what is done and what is left out on purpose.
+elsewhere once it is fitted there. The [[Roadmap]] says what is done, what is still to come, and what is left out on purpose.
 
 [[Pipeline]] is the other half of this page: the verbs themselves, in the order you write them, from reading
 a file to declaring what the run has to prove.
