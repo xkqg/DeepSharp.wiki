@@ -41,9 +41,12 @@ moves when it is true, and the
 **Hand-written GPU code.** Reaching a GPU means using an engine that already does, through the seam. No CUDA
 is written here, and the GPU training host it would reach stays a separate project.
 
-**A second network representation.** No separate graph beside the model, however convenient it would be for
-one feature. Two engines to keep in step diverge on the first unusual model, and then every bug is asked
-twice.
+**A second network representation.** No description of a network kept beside the model and held in step with
+it, however convenient it would be for one feature. Two of those diverge on the first unusual model, and then
+every bug is asked twice. A network that branches is not that and is on the list above: a step may come to ask
+for what a step other than the last one made, and it does so inside the one model every engine runs and every
+file holds. Nor is a file written out for another runtime to read: that is written from the model and never
+read back as the model.
 
 **Matching a Python API call for call.** Names that are clear in C# beat names that are familiar from
 Python. Where the two agree, the familiar one wins; where they do not, the reader here comes first.
