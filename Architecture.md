@@ -324,6 +324,32 @@ validation rows never shape what a network keeps. A pass says whether it trains 
 mode. The layers, the losses and the optimizers start and work as PyTorch's do, and each was matched against PyTorch on
 the same rows; the loop and its early stopping are Keras's.
 
+## A layer begins with one value
+
+Every question about how a layer starts — how its weights begin, how its bias begins, whether it has a bias at all, which
+draws it all comes from — travels as one value, a `Beginning`, in the place the draws were in each constructor, because every
+layer's constructor was already at the four parameters a method may have. `new Beginning(draws)` starts a layer as it always
+was started; a layer without a bias has no slot for one and draws nothing for it; and no slot is renamed, because a slot's
+path is its identity in a file's key, in a checkpoint's slots and in a checkpoint's memory. Neither vocabulary's habit is
+imposed: a dense layer in Keras's words starts as PyTorch's does, and Keras's own start is asked for. A start is how a layer
+is begun and never reaches a file, which holds the numbers it learned.
+
+## A parameter carries the rules of its numbers
+
+A penalty (L1, L2), a bound (a largest norm for each unit) and a hold belong to the parameter whose numbers they are about,
+not to the layer or the run, so a normalisation can penalise its scale and not its shift. The penalty is Keras's regularizer
+and sits in the loss the run reports; the weight decay is PyTorch's and sits in the optimizer's step. They are two doors, each
+in its library's vocabulary, and not one thing said twice. A held parameter is out of the loop altogether — no gradient is
+worked out for it, and the optimizer remembers nothing of it — and a checkpoint records which layers were held, so a run is
+never gone on with others.
+
+## A part says only what it holds
+
+The settings added to a part are optional, mean what the part always meant by being left out, and are not written when they
+hold that meaning; and a part of a network's file is written as the oldest version that says what it holds. So a network that
+uses nothing that was added is the file it always was, and the files the published packages wrote are read, written again and
+served by every release after them.
+
 ## One model, two vocabularies
 
 Stack the layers in Keras's words, or write the forward pass as code: the words are read once and lowered onto the
@@ -337,7 +363,8 @@ A network trained behind a pipeline is kept with it: the network's part names wh
 SHA-256 of the pipeline's own file as it was fitted, and the pipeline's file stands beside it. The same names are not
 the same fit, so a network is read only beside the very fit it was trained behind. Every fault in the file is named at
 once, at its line and column, and only kinds registered with the reader are made. A checkpoint adds what the run needs
-to go on, and what the run went under — the seed, the batch size, the early stopping and the engine — since each decides
+to go on, and what the run went under — the seed, the batch size, the early stopping, the clips, the window of batches, the
+average, the layers held and the engine — since each decides
 what the run does next, and a run handed others is refused, naming each difference.
 
 ## Numbers trained elsewhere go in by path, under the same rule
@@ -396,6 +423,10 @@ carries no renderer.
 - **A native dependency in the core package.** Optional, behind the seam, permanently.
 - **A random source the process shares.** Every draw is counted from a seed that is handed in.
 - **A schedule that watches the validation loss.** The rows a model is chosen on would shape the weights it is chosen for.
+
+- **A start in a file.** A file holds the numbers a layer learned, never how they began.
+- **Every regularizer and constraint Keras has.** A penalty is L1, L2 or both and a bound is a largest norm for each unit;
+  the rest is refused by name where a Keras file says it.
 - **A word of your own in a pipeline's file.** A loss or an optimizer of your own is code; a file names the words every reader has.
 - **A class label from a prediction.** A network answers a chance or a share; where the line between classes lies is
   for the use to say.

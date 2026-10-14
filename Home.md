@@ -19,7 +19,7 @@ describe a network in C#, feed it real data, watch it learn and save the result.
 And a table that a tree learns better than a network does not have to become a network: the same prepared data
 is meant for ML.NET's trainers too — see how this sits next to ML.NET, below.
 
-## Version 0.9.0 — where this is
+## Version 0.10.0 — where this is
 
 The first release was the tensors, the second the data half, and the third made the data half strict, let a model be
 asked for more than one answer and gave it a notebook to look at the data in and choose its columns — in Verso, in an
@@ -52,6 +52,13 @@ left out, channels in groups, a depthwise and a separable convolution, the convo
 ordinary one takes away, the layers that only pad, and the poolings to a size rather than by a window — each matched to the
 framework that has it, on every engine, and each read from the Keras, ONNX and PyTorch files that say it. Nothing was added
 to the tensor seam for any of them, so an engine written outside the library has nothing new to write.
+And this one is about everything the parts can be told: a layer without a bias, a normalisation without its scale or its shift,
+a say in how a layer's numbers start, a padding that takes its places from the example — mirrored, repeated or gone round —
+a penalty and a bound on a layer's numbers, and a layer held still while the rest learns; the options PyTorch's optimizers have,
+weight decay, dampening, Nesterov momentum, AMSGrad and the centred form; and a run that clips each gradient value, steps once
+every several batches and keeps an average of its weights — see [[Networks]] for which to reach for when. Each is matched
+to the framework that has it, step by step on every engine, and read from the Keras, ONNX and PyTorch files that say it. The
+pipeline's file is at version 9 and a network's parts at 5, and a part that says none of it is written as it always was.
 What is here works and is tested; what is still to come and what is left out on purpose are both on the [[Roadmap]], and the
 [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) records what each release actually added.
 
@@ -62,7 +69,7 @@ What is here works and is tested; what is still to come and what is left out on 
 | `ITensorBackend` | Which engine does the arithmetic, with the operations a network and its way back need. Your model is written against this, not against an engine. What it refuses is said once, in `TensorOperandExtensions`, for every engine. |
 | `CpuBackend` | The engine that needs no installing: the processor's vector instructions, through .NET's own maths. |
 | `RecordingBackend` | Works out gradients: it wraps any backend for one pass, writes down each operation as it runs it, and works back from a loss to how much each number moved it, towards the numbers asked about and no others. |
-| Layers and networks | Dense, the activations, dropout, the normalisations, and convolutions, poolings and the dropouts of whole channels along a series, an image or a volume, their window padded as TensorFlow's 'same' — or, along a series, as Keras's 'causal' — if you say so; a network written as code, or described in Keras's words and lowered onto the same thing; losses, optimizers — AdamW, RMSprop and Nadam among them — and learning-rate schedules; the training loop, with early stopping, clipping, an epoch hook, cancellation and checkpoints that name the batch size, the early stopping and the engine they were taken under; a network written down as the kinds it is made of and the numbers it learned; and `network.Load`, which puts numbers trained elsewhere into its slots by path, through `IImporter`. |
+| Layers and networks | Dense, the activations, dropout, the normalisations — each with or without its bias, begun as you say, and with a penalty, a bound or a hold on its numbers if you say so — and convolutions, poolings and the dropouts of whole channels along a series, an image or a volume, their window padded as TensorFlow's 'same' — or, along a series, as Keras's 'causal' — if you say so; a network written as code, or described in Keras's words and lowered onto the same thing; losses, optimizers — AdamW, RMSprop and Nadam among them, with their weight decay, Nesterov momentum, AMSGrad and centred forms — and learning-rate schedules; the training loop, with early stopping, clipping by norm or by value, a step once every several batches, an average of the weights, an epoch hook, cancellation and checkpoints that name the batch size, the early stopping, the clips, the average and the engine they were taken under; a network written down as the kinds it is made of and the numbers it learned; and `network.Load`, which puts numbers trained elsewhere into its slots by path, through `IImporter`. |
 | `DeepSharp.Learners.Networks` | Where a network meets a pipeline: declared in the chain that prepares its rows — `.WithTorch(…)` or `.WithTensorflow(…)`, and `pipeline.Train()` runs it — or written as code and fitted by hand; trained on its training rows, judged by its validation rows, measured by its report, and kept with it as one file that refuses any other fit of it. What it predicts for rows served later comes back in the answer's own units, on whichever engine it is handed, naming what each row holds that the network learned nothing about. |
 | `DeepSharp.Backends.TorchSharp` | The arithmetic on libtorch, through TorchSharp: `TorchBackend.OnCpu()` or `TorchBackend.OnGpu(0)`, held to the same contract as the light engine. Your application brings libtorch. See [[TorchSharp backend]]. |
 | `DeepSharp.Import.PyTorch`, `.Keras`, `.Onnx` | A model trained elsewhere, read into the same network: a safetensors file or what `torch.save` writes, a `.keras` or `.h5` file, an ONNX graph. See [[Importing a model]]. |

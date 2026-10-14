@@ -41,6 +41,13 @@ its pipeline's text exactly as that text was written and is tied to it by a dige
 names never changes and a model trained behind an older pipeline keeps loading and keeps serving. Two pipelines are
 compared fit for fit by a second digest, and that is the one that leaves the version out.
 
+**A network's file says only what it holds.** The parts of a network's own file — the network, a run's training — have a
+version of their own, and each is written as the oldest one that says what it holds. A layer without a bias, a padding that
+fills from the example, a number with a penalty, a bound or a hold, an optimizer with one of the options added in 0.10.0 and a
+run with a clip of each value, a window of batches or an average are written as the fifth version, which 0.9.0 refuses by its
+number; everything else is written as it was, so a file an earlier release wrote is read, written again and served as it
+always was.
+
 **A model from another library says more.** A trainer from ML.NET produces that library's own archive, which only it
 opens, so the file carrying it also names the version of ML.NET that wrote it and the processor it was written on — a
 reader that cannot open the archive can then say which package and which version would. Its bytes are never what ties the

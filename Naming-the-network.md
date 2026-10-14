@@ -32,6 +32,13 @@ PyTorch does. They lower onto the same model, so nothing downstream knows which 
 bit, and the same file. Each writes down the number its own library would have left implicit, so the file says which run
 was asked for.
 
+**What a layer and a run can be told.** Beyond the widths, a layer can be left without its bias, started another way and
+given a penalty, a bound or a hold — `.Dense(16, bias: false).L2(0.0001)`, `.MaxNorm(3)`, `.Held()` — and the optimizer and the
+run take the options PyTorch's have: `.Sgd(0.05, momentum: 0.9).Nesterov().WeightDecay(0.0001)`, `.ClipValue(1)`,
+`.StepEvery(4)`, `.Average(0.99)`. The options that are PyTorch's alone are said in `.WithTorch(…)` and refused by name in
+Keras's words; the rest are said in both. Said at their default they are not written, so a declaration that never mentions
+them is the file it was. [[Networks]] has each, with which to reach for when.
+
 **A network is not the only learner.** `.WithML(trainer => trainer.FastTree())` names a trainer from ML.NET instead,
 and `pipeline.TrainWithML()` trains it. The run is then made for what a tree needs, which leaves the scalings out and
 writes down which — everything else is the same steps over the same rows, so the report measures the two against each

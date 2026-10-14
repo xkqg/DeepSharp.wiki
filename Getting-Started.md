@@ -209,6 +209,10 @@ on the engine the declaration names, `light` unless said, and an application giv
 `pipeline.Train(new Engines().Use("torch", TorchBackend.OnCpu()))`. `trained.Predict(rows, engine)` serves on whichever
 engine it is handed. [[Networks]] has all of it.
 
+A layer can also be left without its bias, started another way, penalised, bounded or held still, and a run can clip each
+gradient value, take a step from several batches and keep an average of its weights: each is off until asked, and
+[[Networks]] says which to reach for when.
+
 ## Running the samples
 
 Two programs and a notebook in the repository run all of this on the published files in `Samples/data`:

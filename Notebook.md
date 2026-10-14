@@ -212,6 +212,11 @@ seed, the epochs and the batch size of the run — and stands below the output, 
 notebook's catalog knows the verb, the block's form draws a part's name and the settings that name takes, and typing a
 part offers the names there are. [[Pipeline]] has the step and [[Networks]] the words.
 
+The block's form draws the settings added in 0.10.0 as well — a dense layer's `bias`, `weights`, `biasStart`, `l1`, `l2`,
+`maxNorm` and `learns`, a normalisation's `scale`, `shift` and `learns`, an optimizer's `weightDecay`, `dampening`,
+`nesterov`, `amsgrad` and `centered`, and the step's `clipValue`, `stepEvery` and `average` — each optional: a setting left
+at what leaving it out means is not written into the block's JSON, so a block that names none of them is the block it was.
+
 The block trains nothing, since the step changes no column and runs nothing: it names the network, and a C# cell
 trains it, as a C# cell hands the report block its predictions. The sample notebook, `Samples/titanic.verso`, holds
 such a block last, after its output block and its report block, naming the network the passenger list trains, and its C#

@@ -70,7 +70,10 @@ for number, and the third has a section of its own, below.
 `.Conv2DTranspose(filters, window)`, `.Pad2D(border)`, `.MaxPool2D(2)`, `.AvgPool1D(window)`, `.AdaptiveAvgPool2D(rows, columns)`,
 `.GlobalAvgPool2D()` and `.SpatialDropout2D(rate)` — set out below, under A series, an image, a volume — and nothing about
 widths: each is worked out from the shape of an example as it reaches the layer, a row of numbers for a dense layer, an
-image of rows, columns and channels for a convolution. A word an example cannot reach is refused,
+image of rows, columns and channels for a convolution. A layer that starts otherwise or has no bias takes one more argument,
+`.Dense(units, new Beginning { WithoutBias = true })`, and one that carries a penalty, a bound or a hold is followed by the
+word that says it, `.Dense(units).Ruled(new SlotRules { L2 = 0.0001 })` or `.Dense(units).Held()` — set out below, under
+How a layer starts and Penalising, bounding and holding still. A word an example cannot reach is refused,
 naming the word, where it stands and what reached it:
 
 ```
@@ -203,20 +206,24 @@ and `adam` alike and nothing is translated between them, and each takes the sett
 
 | | | |
 |---|---|---|
-| `.Dense(units)` | `dense`: `units` | A layer that answers with that many numbers, each a weighted sum of the ones below it. |
+| `.Dense(units, bias, weights, biasStart)` | `dense`: `units`, `bias`, `weights`, `biasStart`, `l1`, `l2`, `maxNorm`, `learns` | A layer that answers with that many numbers, each a weighted sum of the ones below it, plus a bias of its own unless `bias` is false. `weights` and `biasStart` name how its numbers start; `l1`, `l2`, `maxNorm` and `learns` are the rules its weights carry — the chain says them with `.L1(…)`, `.L2(…)`, `.MaxNorm(…)` and `.Held()` on the layer written last. Every setting but `units` is left out when it says what the layer always was. |
 | `.Relu()`, `.Tanh()`, `.Sigmoid()` | `relu`, `tanh`, `sigmoid`: nothing | The activations: what is below nought left at nought, every number squashed between minus one and one, or between nought and one. |
 | `.Dropout(rate)` | `dropout`: `rate` | Leaves a share of the numbers out at every pass while training, and none while serving. |
-| `.BatchNorm(momentum, epsilon)` | `batchNorm`: `momentum`, `epsilon` | Brings every number to the mean and spread of the rows it was trained on. |
-| `.LayerNorm(epsilon)` | `layerNorm`: `epsilon` | Brings every number of one row to that row's own mean and spread. |
-| `.Sgd(rate, momentum)` | `sgd`: `rate`, `momentum` | Moves every number against its gradient, carrying some of the last step's velocity. |
-| `.Adam(rate, epsilon)` | `adam`: `rate`, `firstMoment`, `secondMoment`, `epsilon` | Moves every number by a running mean of its gradients over the root of a running mean of their squares. |
-| `.AdamW(rate, weightDecay, betas, epsilon)` | `adamw`: `rate`, `firstMoment`, `secondMoment`, `epsilon`, `weightDecay` | Adam, with every number shrunk towards nought before its step, apart from its gradient. |
-| `.RmsProp(rate, alpha, momentum, epsilon)` | `rmsprop`: `rate`, `alpha`, `epsilon`, `momentum` | Moves every number by its gradient over the root of a running mean of the squares of its gradients. PyTorch's words only. |
-| `.Nadam(rate, betas, momentumDecay, epsilon)` | `nadam`: `rate`, `firstMoment`, `secondMoment`, `epsilon`, `momentumDecay` | Adam with Nesterov's momentum, warmed up over the steps. PyTorch's words only. |
+| `.BatchNorm(momentum, epsilon, scale, shift)` | `batchNorm`: `momentum`, `epsilon`, `scale`, `shift`, `learns` | Brings every number to the mean and spread of the rows it was trained on, then scales and shifts it by numbers it learns — unless `scale` or `shift` is false, which leaves that one out. |
+| `.LayerNorm(epsilon, scale, shift)` | `layerNorm`: `epsilon`, `scale`, `shift`, `learns` | Brings every number of one row to that row's own mean and spread, and scales and shifts it the same way. |
+| `.Sgd(rate, momentum)` | `sgd`: `rate`, `momentum`, `weightDecay`, `dampening`, `nesterov` | Moves every number against its gradient, carrying some of the last step's velocity. |
+| `.Adam(rate, epsilon)` | `adam`: `rate`, `firstMoment`, `secondMoment`, `epsilon`, `weightDecay`, `amsgrad` | Moves every number by a running mean of its gradients over the root of a running mean of their squares. |
+| `.AdamW(rate, weightDecay, betas, epsilon)` | `adamw`: `rate`, `firstMoment`, `secondMoment`, `epsilon`, `weightDecay`, `amsgrad` | Adam, with every number shrunk towards nought before its step, apart from its gradient. |
+| `.RmsProp(rate, alpha, momentum, epsilon)` | `rmsprop`: `rate`, `alpha`, `epsilon`, `momentum`, `weightDecay`, `centered` | Moves every number by its gradient over the root of a running mean of the squares of its gradients. PyTorch's words only. |
+| `.Nadam(rate, betas, momentumDecay, epsilon)` | `nadam`: `rate`, `firstMoment`, `secondMoment`, `epsilon`, `momentumDecay`, `weightDecay` | Adam with Nesterov's momentum, warmed up over the steps. PyTorch's words only. |
+| `.WeightDecay(decay)`, `.Dampening(share)`, `.Nesterov()`, `.AmsGrad()`, `.Centered()` | `weightDecay`, `dampening`, `nesterov`, `amsgrad`, `centered` on the optimizer | The options of PyTorch's optimizers, said before or after the optimizer and refused by an optimizer that has no such option. PyTorch's words only: `.WithTorch(…)`. Each is left out when it does nothing, and nothing is written. |
 | `.MeanSquaredError()`, `.CrossEntropy()`, `.BinaryCrossEntropy()` | `meanSquaredError`, `crossEntropy`, `binaryCrossEntropy`: nothing | What the answers are judged by: an answer that is an amount, one among several classes read through a softmax, or a chance read through a sigmoid. |
 | `.EarthMoversDistance()` | `earthMoversDistance`: nothing | An answer of shares of a whole in an order, read through a softmax: how far along the order the predicted shares have to move to be the answer's. Refused where the output is not `ordered`. |
 | `.StepDecay(every, factor)`, `.ExponentialDecay(factor)`, `.CosineDecay(epochs, minimum)`, `.WarmUp(epochs, start)` | `schedule`: `stepDecay`, `exponentialDecay`, `cosineDecay`, `linearWarmup` | How the rate changes from epoch to epoch; one schedule a declaration, the last said. Left out, the optimizer's own rate every epoch, and nothing is written. |
 | `.ClipGradients(norm)` | `clip`: a number | The most norm the gradients of a step may have together before they move the network. Left out, they are not clipped, and nothing is written. |
+| `.ClipValue(bound)` | `clipValue`: a number | The most any single gradient value may reach, either side of nothing, before the norm is clipped. Left out, no value is clipped, and nothing is written. |
+| `.StepEvery(batches)` | `stepEvery`: a whole number | How many batches' gradients are averaged into one step. Left out, a step follows every batch, and nothing is written. |
+| `.Average(share)` | `average`: a number | The share of itself an average of the weights keeps at every step, from nothing to below one. Left out, no average is kept, and nothing is written. |
 | `.StoppingAfter(patience, least, restoreBest)` | `patience`: `patience`, `least`, `best` | Stops once the validation loss has not fallen for as many passes as it waits; `least` is how far it has to fall below the best to count, and `best` whether the run ends holding the numbers of its best pass. |
 | nothing said | `never`: nothing | The run goes on to its last pass. |
 | `.Run(seed, epochs, batch)` | `seed`, `epochs`, `batch` | The number every random draw of the run is worked out from, how many times it goes over the training rows at most, and how many rows one step is worked out from. |
@@ -224,7 +231,43 @@ and `adam` alike and nothing is translated between them, and each takes the sett
 
 Every number is written down, the ones a chain names and the ones it leaves unsaid alike — `.Run(seed)` writes a
 hundred epochs and batches of thirty-two, and a chain that never says when to stop goes on to its last pass — and a
-file that leaves a setting out is refused where it is read.
+file that leaves a setting out is refused where it is read. The exception is every setting added in 0.10.0, which a table
+above marks as left out when it says nothing new: a dense layer with a bias, a normalisation with a scale and a shift, an
+optimizer with no decay, a run that clips no value, steps after every batch and keeps no average. They mean what the layer
+or the run always was, so a file that leaves them out is read as that, and a chain that says them at that meaning writes
+the file it always wrote. Said at any other meaning they are written, and the file is then one 0.9.0 refuses by its number.
+
+The same words say it all at once, in the Titanic pipeline's chain: a first layer with no bias and a small penalty on its
+weights, a normalisation after it, momentum with Nesterov's look-ahead and a weight decay, and a run that takes each step from
+four batches, clips each gradient value and keeps an average of the weights:
+
+<!-- example: titanic-options -->
+```csharp
+using DeepSharp.Learners.Networks;
+using DeepSharp.Networks;
+using DeepSharp.Pipelines;
+
+var pipeline = Pdd.Create()
+    .ReadCsv("titanic.csv")
+    .Declare(schema => schema.Integer("survived", "sibsp", "parch").Category("pclass", "sex").Optional("age", ColumnKind.Number).Number("fare"))
+    .SplitStratified("survived", train: 0.70, validation: 0.15)
+    .Target("survived")
+    .FillMissing("age", With.Median)
+    .EncodeCategories()
+    .Normalise("age", "fare", "sibsp", "parch")
+    .WithTorch(network => network                     // PyTorch's words: the options below are PyTorch's
+        .Dense(16, bias: false).L2(0.0001)            // no bias of its own, and a penalty on its weights
+        .BatchNorm()                                  // its shift makes up for the bias that is not there
+        .Relu()
+        .Dense(1)
+        .Sgd(0.05, momentum: 0.9).Nesterov().WeightDecay(0.0001)
+        .BinaryCrossEntropy()
+        .ClipValue(1).StepEvery(4).Average(0.99)      // the run: each value clipped, a step from four batches, an average
+        .Run(seed: 20260929, epochs: 100))
+    .Build();
+
+var trained = pipeline.Train();                       // the network the average of its weights ends as
+```
 
 **What the two doors write differently.** The words TensorFlow and Keras use and the words PyTorch uses name the same
 layers, optimizers and losses, and both run on the light engine and on libtorch alike: a vocabulary is a way of
@@ -261,14 +304,14 @@ package brings it.
 
 | | |
 |---|---|
-| `Dense(inputs, outputs, draws)` | Every value an example holds, weighed into each of so many. |
+| `Dense(inputs, outputs, beginning)` | Every value an example holds, weighed into each of so many, and a bias of its own added unless the beginning says there is none. `Dense(inputs, outputs, draws)` is the beginning that starts it as PyTorch starts a linear layer. |
 | `Relu`, `Tanh`, `Sigmoid` | The activations. |
 | `Dropout(rate)` | Leaves out a share of the values while training, and scales what it keeps, so evaluation lets everything through. |
-| `BatchNorm(features)` | Each feature normalised over the batch while training, and by the means and spreads it kept while evaluating; its `Momentum` is PyTorch's, the share a new batch takes. |
-| `LayerNorm(features)` | Each example normalised over its own features. |
-| `Conv1D`, `Conv2D`, `Conv3D` `(channels, window, draws)` | A window slid along each series, over each image or through each volume, channels last, as Keras keeps them; padded by the border it states, as TensorFlow's 'same', or — along a series — as Keras's 'causal'. Its `Channels` say how many it reads, how many it makes and in how many groups: one group weighs every channel into every channel, a group for every channel is a depthwise convolution. The two numbers alone, `(inChannels, outChannels, window, draws)`, mean one group. |
+| `BatchNorm(features)` | Each feature normalised over the batch while training, and by the means and spreads it kept while evaluating; its `Momentum` is PyTorch's, the share a new batch takes. Scaled and shifted by numbers it learns, unless `BatchNorm(features, new Affine { WithoutScale = true })` or `WithoutShift` leaves one out. |
+| `LayerNorm(features)` | Each example normalised over its own features, scaled and shifted the same way and left without either the same way. |
+| `Conv1D`, `Conv2D`, `Conv3D` `(channels, window, beginning)` | A window slid along each series, over each image or through each volume, channels last, as Keras keeps them; padded by the border it states, as TensorFlow's 'same', or — along a series — as Keras's 'causal'. Its `Channels` say how many it reads, how many it makes and in how many groups: one group weighs every channel into every channel, a group for every channel is a depthwise convolution. The two numbers alone, `(inChannels, outChannels, window, draws)`, mean one group. |
 | `Conv1DTranspose`, `Conv2DTranspose`, `Conv3DTranspose` `(channels, window, draws, outputPadding)` | Gives back the places an ordinary convolution takes away: each place of the example spread over a window's worth of places and added where they overlap. Its border is stated at each end — it makes the example a worked-out border would be read from — and `outputPadding` keeps so many places at the end of each axis. |
-| `Pad1D`, `Pad2D`, `Pad3D` `(border, value)` | Adds places at each end of each axis and does nothing else: nothing in them, or the value given. |
+| `Pad1D`, `Pad2D`, `Pad3D` `(border, value)` or `(border, filling)` | Adds places at each end of each axis and does nothing else: nothing in them, the value given, or — with a `Filling` — places taken from the example itself, mirrored, repeated or gone round. |
 | `AdaptiveAvgPool1D`…`3D`, `AdaptiveMaxPool1D`…`3D` `(sizes)` | Pools to a size rather than by a window: place *i* takes the stretch of the example that belongs to it, so the stretches overlap where the size does not divide the length, and the example comes out the `sizes` it is given whatever it was handed. |
 | `MaxPool1D`, `MaxPool2D`, `MaxPool3D` `(window)` | The largest of what a window covers, for each channel on its own. |
 | `AvgPool1D`, `AvgPool2D`, `AvgPool3D` `(window)` | The average of it; a border the window pads with is left out of the average unless `CountsPadding` says it counts. |
@@ -277,9 +320,121 @@ package brings it.
 | `Flatten`, `Reshape(each)` | An example laid out as one row, or in another shape holding as many values. |
 
 Each starts as PyTorch's does — weights uniform by the number of values that reach them, biases within one over its
-square root — and each forward pass and its gradients were matched against PyTorch's on the same rows. A `Sequential`'s
-`Dense(units, initialiser)` starts a layer's weights another way, an `Initialiser` of your choosing; `Dense(units)` is
-what it was.
+square root — and each forward pass and its gradients were matched against PyTorch's on the same rows. That is what a layer
+starts as when nothing is said, and it is what it was in every earlier release; the next section says how to start it
+another way, or without a bias.
+
+## How a layer starts, and leaving out its bias
+
+A layer's start can be told three things: how its weights begin, how its bias begins, and that it has no bias. They travel
+together as a `Beginning`, which takes the place the draws had in a layer's constructor — `new Beginning(draws)` is the
+start a layer always had — and, in a description, where the run supplies the draws, as `new Beginning { … }` with none.
+
+| Start | Draws the numbers | Reach for it when |
+|---|---|---|
+| `KaimingUniform` | Evenly within one over the root of the values that reach a weight: PyTorch's start for a linear layer and a convolution. | You say nothing. It is the weights' start unless told. |
+| `FanInUniform` | Evenly within one over the root of the values that reach the layer. | You say nothing about a bias. It is PyTorch's bias start, and so the bias' unless told. |
+| `GlorotUniform` | Evenly within the root of six over the values that reach a weight and those it feeds. | You are reproducing Keras's recipe, whose weights start so. |
+| `Zeros` | All nought. | You are reproducing Keras's recipe, whose bias starts so, or a bias should begin neutral. |
+| `Ones` | All one. | A number that should pass its input through at first. |
+| `Constant(value)` | All one value you give. | A bias that should begin at a small positive number, say. |
+| `Normal(deviation, mean)` | A normal draw around nought: a deviation of five hundredths unless given. | A recipe that names a normal start and its spread. |
+| `TruncatedNormal(deviation, mean)` | The same, redrawn when it falls beyond two deviations: Keras's. | A recipe that names it, for a start with no outliers. |
+| `Orthogonal(gain)` | A matrix whose columns are at right angles to each other, scaled by the gain. | A recipe that names it. Only a weight has one: a bias is a row of numbers, not a matrix. |
+
+The weights are drawn first and the bias second whatever starts them, so a layer that changes how its bias starts starts its
+weights where it did. A start never reaches a file: a file holds the numbers a layer learned, not how it began. A word of a
+declaration can name the starts that need no number of their own — `weights: InitialiserWord.GlorotUniform`,
+`biasStart: InitialiserWord.Zeros`, and `kaimingUniform`, `fanInUniform`, `ones`, `normal`, `truncatedNormal` and
+`orthogonal` — and a constant or a spread of your own is code.
+
+**Neither vocabulary changes what is left unsaid.** A dense layer in Keras's words starts as PyTorch's does, as it always
+did, because a different default would change the numbers of every network written before. Keras's own start, Glorot's
+weights and a bias of nought, is asked for:
+
+<!-- example: beginning -->
+```csharp
+using DeepSharp.Networks;
+
+var description = new Sequential()
+    .Dense(32, new Beginning { Weights = new GlorotUniform(), Bias = new Zeros() })   // Keras's start for this layer
+    .Relu()
+    .Dense(16, new Beginning { WithoutBias = true })                                  // a layer with no bias at all
+    .BatchNorm()                                                                       // whose shift makes up for it
+    .Relu()
+    .Dense(1);
+
+var stream = new RandomStream(42);
+var constant = new Dense(14, 16, new Beginning(stream.Draw("initialise:0", 0, 0)) { Bias = new Constant(0.1) });
+var bare = new Dense(14, 16, new Beginning(stream.Draw("initialise:1", 0, 0)) { WithoutBias = true });
+
+var hasBias = bare.Bias is not null;                  // false: the slot is not there, and so nothing is written for it
+```
+
+**Leaving out a bias.** A layer without a bias has one set of numbers fewer, adds nothing of its own to a sum, and writes
+`"bias": false` into the file; no slot is renamed, so every other number of the network keeps its path. Reach for it when
+a normalisation follows the layer, whose shift makes the bias redundant, when a model must pass through the origin, and when
+you are reproducing a model that was made without one (Keras's `use_bias=False`, PyTorch's `bias=False`). It costs nothing
+and changes nothing else; what it does not do is make a layer cheaper to train in any way worth measuring. The same goes
+for a normalisation: `new Affine { WithoutScale = true }` or `WithoutShift` keeps that one number out, as Keras's `scale=False`
+and `center=False` do, and leaving out both is PyTorch's `affine=False`. A bias cannot be given a start it will not use: a
+layer that has no bias and also says how its bias begins is refused, by name.
+
+A layer built with its numbers in hand — `new Dense(weights, bias)` — takes a null bias for the same thing, and a layer's
+`Bias` is null when it has none, so code that reads it asks.
+
+## Penalising, bounding and holding still
+
+Three rules can ride on a layer's numbers, each about the numbers of one slot — a dense layer's weights, a convolution's
+kernel, a normalisation's scale — and each said where Keras says it:
+
+| Rule | Say it | What it does | Reach for it when |
+|---|---|---|---|
+| A penalty, `L1` | `new SlotRules { L1 = 0.001 }`, `.L1(0.001)` | Adds that share of the sum of the absolute values of the numbers to the loss. | Many weights should go to nought exactly, and the ones that matter stand out. |
+| A penalty, `L2` | `new SlotRules { L2 = 0.0001 }`, `.L2(0.0001)` | Adds that share of the sum of their squares, with no half in it. | Weights grow large and a net memorises; a gentle pull of every weight towards nought. |
+| A bound, `MaxNorm` | `new SlotRules { MaxNorm = 3 }`, `.MaxNorm(3)` | After every step, each unit's numbers — a dense layer's column, a convolution's filter — are scaled back when their norm is over the bound. | No unit should be allowed to grow without limit. |
+| A hold, `Held` | `layer.Hold()`, `.Held()`, `new SlotRules { Held = true }` | The numbers are moved by nothing: no gradient is worked out for them and the optimizer remembers nothing of them. | A layer read from another framework whose numbers should stay while the layers after it learn, or a normalisation that should only apply what it kept. |
+
+<!-- example: rules -->
+```csharp
+using DeepSharp.Networks;
+
+var description = new Sequential()
+    .Dense(32).Ruled(new SlotRules { L2 = 0.0001, MaxNorm = 3 })    // a penalty and a bound on this layer's weights
+    .Relu()
+    .Dense(16, new Beginning { WithoutBias = true })
+    .Ruled(new SlotRules { L1 = 0.001 })                             // a penalty on the weights of the last layer written
+    .Relu()
+    .Dense(1);
+
+// A network written as code puts the same rules on the parameters themselves, and holds a layer still with Hold().
+var stream = new RandomStream(42);
+var first = new Dense(14, 16, stream.Draw("initialise:0", 0, 0));
+var last = new Dense(16, 1, stream.Draw("initialise:2", 0, 0));
+var network = new LayerStack(first, new Relu(), last);
+
+first.Hold();                                                        // nothing moves its numbers
+last.Weight.Rules = new SlotRules { L2 = 0.0001, MaxNorm = 3 };      // a penalty and a bound on the weights of the last
+```
+
+**A penalty or a weight decay.** They look alike and are two things. A penalty is Keras's regularizer: it is added to the
+loss, so the loss a run reports includes it — in training and in validation, so early stopping compares losses that include
+it — and it is said for the weights of a layer or for its bias alone. A weight decay is PyTorch's: the optimizer adds a share
+of every number it moves to that number's gradient, which the loss never sees, and it reaches every number the optimizer
+moves, scales and biases too. Plain Sgd under a decay of twice an `L2` moves the same way. Reach for a penalty when you want
+the pull in the reported loss or on one slot; for a decay when you reproduce a PyTorch recipe or want it on all of them.
+
+**What a hold costs and does.** A held layer is excluded from the loop altogether — no gradient is worked out for it — and a
+normalisation all of whose numbers are held reads its running statistics while training too, so a frozen normalisation
+behaves as it does when serving. The held layers are part of a run: a checkpoint records them, and a run that goes on from
+it with another set held is refused, naming the layer. Letting a held layer learn again is a new fit, whose optimizer starts
+with nothing remembered for it, as in PyTorch. A file records `"learns": false` beside the slot.
+
+What the rules do not do: a bound by unit is not defined on a transposed convolution's kernel — it is laid out by the
+channels it takes, not by each unit it makes — and is refused there, by name. Nothing penalises what a layer makes (Keras's
+activity regularizer), and no constraint but the largest norm is built. A declared dense layer takes `l1`, `l2`, `maxNorm` and
+`learns` for its weights, and the chain has `.L1(…)`, `.L2(…)`, `.MaxNorm(…)` and `.Held()` for the layer written last, in both
+vocabularies; a declared normalisation takes `learns`.
 
 ## A series, an image, a volume
 
@@ -342,6 +497,45 @@ in groups, a pooling that rounds its number of places up (`ceil_mode`), a poolin
 separable convolution, and a layer that only pads — is built, each with its values and its gradient matched to the
 framework that has it, on every engine.
 
+**Borders taken from the example.** A padding can fill the places it adds from the example itself, which a border of
+noughts cannot: `Pad1D(sides, Filling.Mirror)`, `Pad2D(margins, Filling.Repeat)`, `Pad3D(margins, Filling.Wrap)`.
+
+| Filling | A place is filled with | PyTorch's | Reach for it when | Limit |
+|---|---|---|---|---|
+| `Constant` | Nought, or the value given. | `constant` | The usual: an edge that reads as nothing. | None. |
+| `Mirror` | The example reflected at its edge, the edge not repeated. | `reflect` | A hard edge of noughts would be a feature the network learns, as at the border of a picture or a signal. | The padding is at most the length less one. |
+| `Repeat` | The edge value, again and again. | `replicate` | A series continues at its last value. | None. |
+| `Wrap` | The other end of the example. | `circular` | The signal goes round: an hour of the day, an angle. | The padding is at most the length. |
+
+<!-- example: filling -->
+```csharp
+using DeepSharp.Networks;
+using DeepSharp.Tensors;
+
+// A series of 64 steps of 3 channels, padded by two places at each end with the series itself, mirrored, before a window of five.
+var description = new Sequential()
+    .Input(new Shape(64, 3))
+    .Pad1D(new Sides(2, 2), Filling.Mirror)
+    .Conv1D(16, new Window1D(5))
+    .Relu()
+    .GlobalMaxPool1D()
+    .Dense(1);
+
+var images = new Sequential()
+    .Input(new Shape(28, 28, 1))
+    .Pad2D(new Margins(new Sides(1, 1), new Sides(1, 1)), Filling.Wrap)   // a picture that wraps round its edges
+    .Conv2D(8, new Window(3, 3))
+    .Relu()
+    .Flatten()
+    .Dense(10);
+```
+
+Every value is the example's own, copied, and the gradient of a place copied twice is the sum of what its copies did; the
+three were matched to PyTorch's values and gradients on every engine. A padding that asks for more than the example can
+give — a mirror of the length or more — is refused by name when the layer is shown an example, and a value beside a filling
+other than the constant is refused. A padding with a filling is written to the file as `"border"`; a constant padding is
+written as it always was. ONNX's `Pad` is read as these: `reflect`, `edge` and `wrap` (from opset 19).
+
 ## Losses, optimizers and schedules
 
 | | |
@@ -350,11 +544,11 @@ framework that has it, on every engine.
 | `CrossEntropy` | For shares of a whole: the numbers through a softmax. |
 | `BinaryCrossEntropy` | For chances: each number through a sigmoid. |
 | `EarthMoversDistance` | For shares of a whole in an order, as bands of weight are: the numbers through a softmax, and how far, along the order, the predicted shares have to move to be the answer's. |
-| `Sgd(rate) { Momentum }` | PyTorch's stochastic gradient descent. |
-| `Adam(rate) { Betas, Epsilon }` | PyTorch's Adam. |
-| `AdamW(rate) { Betas, Epsilon, WeightDecay }` | PyTorch's AdamW: every number is shrunk by the rate times the decay before Adam's step, apart from its gradient. |
-| `RmsProp(rate) { Alpha, Epsilon, Momentum }` | PyTorch's RMSprop, without centring or decay. |
-| `Nadam(rate) { Betas, Epsilon, MomentumDecay }` | PyTorch's NAdam. |
+| `Sgd(rate) { Momentum, WeightDecay, Dampening, Nesterov }` | PyTorch's stochastic gradient descent. |
+| `Adam(rate) { Betas, Epsilon, WeightDecay, AmsGrad }` | PyTorch's Adam. |
+| `AdamW(rate) { Betas, Epsilon, WeightDecay, AmsGrad }` | PyTorch's AdamW: every number is shrunk by the rate times the decay before Adam's step, apart from its gradient. |
+| `RmsProp(rate) { Alpha, Epsilon, Momentum, WeightDecay, Centered }` | PyTorch's RMSprop. |
+| `Nadam(rate) { Betas, Epsilon, MomentumDecay, WeightDecay }` | PyTorch's NAdam. |
 | `ConstantRate`, `StepDecay`, `ExponentialDecay`, `CosineDecay`, `LinearWarmup` | How the rate changes from epoch to epoch; a warm-up rises in a straight line from a share of the rate to the whole of it, and may hand over to another schedule. |
 
 A loss takes the network's raw numbers and says how they are read, so there is no softmax layer to forget or to apply
@@ -376,6 +570,23 @@ each remembers its slots by parameter under PyTorch's names — `exp_avg`, `exp_
 and the steps — so a checkpoint carries them. Where a vocabulary cannot name one honestly the door refuses: RMSprop and
 Nadam are declared in PyTorch's words only, because Keras's differ in arithmetic, and `AdamW` in Keras's words writes
 PyTorch's numbers.
+
+**Which option, when.** Each does nothing unless you ask, as in PyTorch, each is held to torch's own numbers step by step on
+every engine, and each is remembered in a checkpoint under PyTorch's name for it.
+
+| Option | On | What it does | Reach for it when | What it costs or does not do |
+|---|---|---|---|---|
+| `WeightDecay` | `Sgd`, `Adam`, `RmsProp`, `Nadam` | Adds that share of every number to its gradient before the step, once, whichever optimizer. | You reproduce a PyTorch recipe that says `weight_decay`, or want a pull towards nought on every number. | Not AdamW's decay, which shrinks apart from the gradient and is `AdamW`'s own `WeightDecay`; not a penalty, which sits in the loss. |
+| `Dampening` | `Sgd` | Lets the velocity take in less of each new gradient, by that share; the first gradient is taken whole. | A recipe that says so. | Needs a momentum; refused beside `Nesterov`. |
+| `Nesterov` | `Sgd` | Takes the step from the gradient plus the momentum times the velocity. | Momentum training where looking ahead helps, or a recipe that says so. | Needs a momentum above nothing and no dampening; refused otherwise, by name, wherever the optimizer is made. |
+| `AmsGrad` | `Adam`, `AdamW` | Takes the step over the largest mean of squares there has been. | An Adam run that fails to settle where a smaller step later would have helped. | One more tensor for every number in the optimizer's memory. |
+| `Centered` | `RmsProp` | Divides by the root of the mean of the squares less the square of the mean gradient. | A recipe that says `centered`. | One more tensor for every number in the optimizer's memory. |
+
+These are PyTorch's options, and they are declared in PyTorch's words — `.WithTorch(…)`. A network declared in Keras's words is
+refused them by name, saying why: Keras's `weight_decay` shrinks the number itself, its SGD has no dampening, and its AMSGrad
+places its epsilon otherwise. An option an optimizer does not have is refused by that optimizer. A checkpoint now also refuses
+a tensor its optimizer does not keep, as it already refused one it lacks, so a checkpoint of one optimizer is not gone on
+from under another.
 
 **An optimizer of your own.** `Optimizer` is open: a subclass says what it remembers of each parameter with `MemoryOf`
 and takes it back with `Recall`, which hand and take a `SlotMemory`, and registered with a catalog by name it goes through
@@ -400,16 +611,43 @@ why it stopped.
 
 **Clipping, watching and stopping.** `GradientClip` in the options — `new FitOptions(seed) { GradientClip = new
 GradientClip(1.0) }` — scales a step's gradients down to a norm together when they are over it, as PyTorch's
-`clip_grad_norm_` does, and passes them untouched, to the last bit, when they are under; value by value clipping is not
-built. `OnEpoch` is handed each epoch as it ends, in order, on the training thread, and `Cancellation` stops the run before
+`clip_grad_norm_` does, and passes them untouched, to the last bit, when they are under; `ClipValue`, below, clips each value on its own. `OnEpoch` is handed each epoch as it ends, in order, on the training thread, and `Cancellation` stops the run before
 its next batch or its next look at the validation rows by throwing an `OperationCanceledException` and returning nothing —
 no history, no best epoch put back. The network then holds what the last finished batch left it, so fitting it again goes
 on from there, and a checkpoint taken before is as it was. A run that neither stops is the run without them, bit for bit.
 
+**Clipping each value, stepping once every several batches, averaging the weights.** Three more things a run can be told, all
+off unless asked, and all of them part of what a checkpoint records:
+
+| Option | Say it | What it does | Reach for it when | What it costs or does not do |
+|---|---|---|---|---|
+| `ClipValue` | `ClipValue = 1`, `.ClipValue(1)` | Brings each gradient value to within the bound either side of nothing, before the norm is clipped. | A few spikes in a gradient should not move a number far, or a recipe clips by value. | A value inside the bound passes unchanged. A gradient that holds a value that is not a finite number is refused by name rather than clipped. |
+| `StepEvery` | `StepEvery = 4`, `.StepEvery(4)` | Takes one step from the mean of the gradients of that many batches. | The batch you want does not fit in memory, or a step should come from more rows than a batch holds. | A window never goes across the end of an epoch: the last batches of one are stepped as a window of however many are left. A normalisation still counts each batch on its own, so it is not the run of a batch that many times larger. |
+| `Average` | `Average = 0.99`, `.Average(0.99)` | Keeps an exponential moving average of the weights; when the run has finished, the network holds the averages. | The last steps' weights are noisy and a smoother end serves better. | A copy of the weights. Every epoch is still judged by the weights as they are, and it is refused beside `RestoreBest`, since both would say what the run ends holding. |
+
+<!-- example: run-options -->
+```csharp
+using DeepSharp.Networks;
+
+var options = new FitOptions(seed: 7)
+{
+    Epochs = 50,
+    ClipValue = 1,                           // no single gradient value beyond one, clipped first
+    GradientClip = new GradientClip(5.0),    // then the norm of all of them together, if over five
+    StepEvery = 4,                           // a step from the mean of four batches' gradients
+    Average = 0.99,                          // and an average of the weights, which the network holds at the end
+};
+```
+
+In a step the order is always the same: the gradients of the window are averaged, each value is clipped, the norm is clipped,
+the optimizer steps, and the average takes in the new weights. The average is part of a checkpoint, so a run goes on from one
+with it to the bit; no window is open across an epoch, so a checkpoint holds none.
+
 **Checkpoints** are taken every epoch, or only when the validation loss improves, and a run goes on from one exactly as
 if it had never stopped — on the engine it was taken on, bit for bit. A checkpoint records what its run went under: the
-seed, the batch size, the early stopping, the clip and the engine, with the version and the device an engine that implements
-`INamesItsVersionAndDevice` names. Handed another engine — or another seed, batch size, early stopping or clip — a run going on
+seed, the batch size, the early stopping, the clip, the clip of each value, the window of batches, the average, the layers that
+were held and the engine, with the version and the device an engine that implements
+`INamesItsVersionAndDevice` names. Handed another engine — or another seed, batch size, early stopping, clip, window of batches, average or set of held layers — a run going on
 from it is refused, naming each difference, before anything is put back, since it would be another run under the same
 seed: gone on from on libtorch, the networks sample's Titanic run ended with weights up to 3.0e−7 from those of the run
 it was taken of. The epochs are not among them, since going on to more of them is what a resume is for:
@@ -531,6 +769,14 @@ once, each at its line and column:
 (17,9): '0.weight' is a 4x1 slot here, and is written as 2x4x1.
 ```
 
+A part is written as the oldest version that says what it holds. A layer without a bias writes `"bias": false`, a normalisation
+without a scale or a shift `"scale": false` or `"shift": false`, a padding that fills from the example `"border"`, a number with
+a penalty, a bound or a hold `l1`, `l2`, `maxNorm` or `"learns": false` beside its values, an optimizer with an option
+`weightDecay`, `dampening`, `nesterov`, `amsgrad` or `centered`, and a run `clipValue`, `stepEvery`, `average` and the
+`averaged` numbers — each only when it says something, and each makes its part the fifth version, which 0.9.0 refuses by its
+number. A network and a run that say none of them are written as they always were, and the repository holds files the
+published 0.9.0 packages wrote, which every release reads, writes again and serves.
+
 Numbers trained somewhere else go into a network the same way: `network.Load(entries)` puts each into the slot its path
 names, all of them or none, as PyTorch's `load_state_dict` does with `strict=True`, and refuses a missing, extra or
 misshapen slot in the same words as the file does. A model PyTorch, Keras or an ONNX exporter saved is read so, into a
@@ -540,10 +786,12 @@ network written here or one its file describes — [[Importing a model]] has eac
 
 - **A schedule that watches the validation loss.** The rows a model is chosen on would then shape the weights it is
   chosen for.
-- **Weight decay on Sgd or Adam, Nesterov momentum, AMSGrad.** Each does nothing by default in PyTorch, and nothing asks
-  for one; AdamW's decoupled decay is built.
-- **Clipping each gradient value.** Nothing asks for it, and an exact clamp would be a second new member of the tensor seam in
-  one release, which an engine written outside the library would have to write; the norm is clipped instead.
+- **Every regularizer and constraint Keras has.** A penalty is L1, L2 or both, and a bound is a largest norm for each unit.
+  An orthogonal regularizer, a unit norm, a non-negative constraint and a penalty on what a layer makes are refused by name
+  where a Keras file says one, rather than read as something they are not.
+- **A norm clipped tensor by tensor.** The norm of all the gradients together is PyTorch's `clip_grad_norm_`, and each value
+  can be clipped on its own; nothing else says a clip.
+- **A start in a file.** A file holds the numbers a layer learned, never how they began.
 - **A word of your own for a loss or an optimizer in a pipeline's file.** Yours is code: compile and fit it by hand.
 - **Hand-written GPU code.** A graphics card is reached through an engine that already reaches one: libtorch, through
   the [[TorchSharp backend]].

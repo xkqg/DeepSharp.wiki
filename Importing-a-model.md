@@ -94,6 +94,13 @@ window's axes there — one for a series, two for an image, three for a volume �
 channels out here; biases and what a normalisation keeps are alike; and
 `num_batches_tracked`, which PyTorch keeps beside a batch normalisation's statistics, is left out by its name.
 
+**Layers made without a bias.** A linear layer or a convolution made with `bias=False` has no `bias` in the state dictionary,
+and a normalisation made without its scale or its shift has no `weight` or no `bias` there. The network handed to the reader
+says the same — `new Beginning { WithoutBias = true }` for a layer, `new Affine { WithoutScale = true }` for a normalisation
+— and the slots a layer lists decide what the reader expects of the file, so a layer without a bias expects none. A file that
+holds a number the layer has no slot for, or lacks one it has, is refused by name, as any file is. This needed no new code in
+the reader: it was held to files PyTorch made for rows, images, series and a volume, as safetensors and as `.pt`.
+
 **A flatten.** PyTorch lays a series, an image or a volume out channel by channel and DeepSharp place by place, so the
 rows a flatten makes of them are in another order there, and every number the next linear layer — and any normalisation
 before it — keeps for them is put in its place here. That takes knowing what the flatten is handed: an `Example` the
@@ -195,14 +202,26 @@ activations. A pooling that says no `strides` strides by its pool size, as Keras
 axis, a convolution along a series may pad as `'causal'`, and `keepdims` of a global pooling is `KeepsAxes`. A stride of
 its own for each axis, a dilated window and a convolution's `groups` are read as the window's own settings. A depthwise
 kernel is Keras's — the channels it is handed by the channels it makes of each — and a transposed kernel is Keras's the
-other way round; a separable convolution is two layers here, and since Keras adds its one bias after both, the first is
-given a bias of noughts. A transposed convolution padded as `'same'` states no border in the file, so the border is worked
+other way round; a separable convolution is two layers here, and since Keras adds its one bias after both, the first has none and the second carries it. A transposed convolution padded as `'same'` states no border in the file, so the border is worked
 out from the sizes Keras itself makes. `ZeroPadding1D` writes its two ends as the pair itself, where `ZeroPadding2D` and
 `ZeroPadding3D` write a number or a pair for each axis. What no network here is built of is refused at the layer that says
 it, every such layer at once: any other kind of layer or activation, and the refusal names every kind that is read;
-channels first; a layer without a bias; a normalisation over another axis than the last; a transposed convolution that pads
+channels first; a normalisation over another axis than the last; an activity regularizer; a regularizer other than L1, L2 and L1L2; a constraint other than MaxNorm, or a MaxNorm over other axes than a unit's numbers lie along; a transposed convolution that pads
 as `'same'` and also states how many places to keep at the end, since Keras reads the first of those and leaves the second;
 and a model of another kind than a Sequential, in another precision, or saved without its loss.
+
+**Without a bias, and with rules.** A layer made with `use_bias=False`, and a normalisation made with `scale=False` or
+`center=False`, is read as the layer without it: the file holds no numbers for what is not there, and a description that says
+a bias the file has no numbers for, or the other way round, is refused at the number. A layer's regularizers — `kernel_`,
+`bias_`, and `gamma_` and `beta_` for a normalisation, `depthwise_` and `pointwise_` for the separable kind — of L1, L2 and
+L1L2 are read as the penalty its numbers carry, with Keras's own default where the class names no number. A `MaxNorm`
+constraint is read as the bound for each unit, but only over the axes a unit's numbers lie along — a dense kernel's first
+axis, a convolution's kernel over everything but its channels out, a depthwise kernel over the window's axes, a bias's only
+axis — because a bound over any other axis is not the bound the layer applies, and a different bound is not read as the same
+one. `trainable=False` is read as the layer held still. [[Networks]] says what each does. Refused by name, at the layer that
+says it: any other regularizer or constraint, a `MaxNorm` over other axes, a bound on a transposed convolution's kernel, and an
+`activity_regularizer`, which penalises what a layer makes rather than its numbers. Keras's initialisers are not read: a model
+that was read starts from its own numbers, so there is nothing for an initialiser to start.
 
 **Measured.** The networks sample's Titanic network, trained in Keras 3 on the pipeline's training rows and saved both
 ways, answers the 135 test passengers within five roundings of Keras's chances — 68 of them to the bit — and the two
@@ -229,7 +248,8 @@ ONNX — `python -m tf2onnx.convert --saved-model`. Read the graph from its file
 numbers in a file beside the graph, and they are read from beside the graph's own file.
 
 The graph is read once and lowered onto the layers it is, never kept beside them: a Gemm, or a MatMul and the Add of its
-bias, is a dense layer; a Conv, along one, two or three axes, a convolution; a MaxPool or an AveragePool a pooling; a
+bias, is a dense layer — one without a bias where the Gemm names no `C`, or no Add comes after the MatMul, which is how the
+TorchScript exporter writes a linear layer that has none; a Conv, along one, two or three axes, a convolution; a MaxPool or an AveragePool a pooling; a
 GlobalAveragePool or a GlobalMaxPool a global pooling that keeps its axes, and so is the ReduceMean or ReduceMax over every
 place of each channel that PyTorch's default exporter writes an adaptive pooling to one place as; a BatchNormalization a
 batch normalisation, with ONNX's momentum, which is Keras's; a LayerNormalization; a Flatten, or a Reshape that flattens
@@ -249,9 +269,11 @@ Numbers of half precision or bfloat16 are widened exactly, numbers of double pre
 one.
 
 A `ceil_mode`, `dilations`, a stride of its own for each axis and a `group` are read as the window's own settings, and so
-are `ConvTranspose`, with its `output_padding` as the places kept at the end, and `Pad` of a constant, of the value the
-graph gives it. A node that says the `output_shape` a transposed convolution makes is refused naming `output_padding`
-instead; a `Pad` that mirrors or repeats, or that pads the batch's own axis or its channels, is refused saying so. A border
+are `ConvTranspose`, with its `output_padding` as the places kept at the end, and `Pad`: in `constant` mode with the value the graph gives it, and in `reflect`, `edge` or `wrap` mode as a padding that
+mirrors, repeats or goes round (`wrap` from opset 19, where ONNX has it). A node that says the `output_shape` a transposed convolution makes is refused naming `output_padding`
+instead; a `Pad` of any other mode than those four, or that pads the batch's own axis or its channels, is refused saying so. A `Conv`,
+a `ConvTranspose` and a `LayerNormalization` that name no bias are read as the layer without one, which is how PyTorch
+exports a layer made without it. A border
 written out one side at a time is read as 'same' where it is the border 'same' gives, and as a stated border otherwise.
 
 What is refused, at its node and every such node at once: a branch — a node taking another value than the one the node
@@ -308,6 +330,25 @@ File.WriteAllText("titanic.network.json", trained.ToJson());
 This is the door to take when the network is not yours to write: a declaration names a network by its words, and the
 numbers of an imported one come from a file, so the pipeline is only run and the network it already is, is fitted
 behind it. What comes out is the same `TrainedNetwork` a declared run gives, kept with its pipeline as one file.
+
+**Keeping what was read still.** A model read from elsewhere learns on everywhere, at one rate, unless a layer is held. A
+Keras layer saved with `trainable=False` arrives already held, and any layer can be held by hand, so the layers that carry
+what was learned stay as they are while the ones after them are trained here; the held layers are part of the run, so a
+checkpoint records them and refuses a run that goes on with others held.
+
+<!-- example: held-import -->
+```csharp
+using DeepSharp.Import.Keras;
+using DeepSharp.Networks;
+
+using var file = File.OpenRead("titanic.keras");
+var saved = new KerasFile().Read(file);
+
+// The first dense layer keeps what Keras learned; every layer after it is trained here.
+saved.Network.HeldLayers().Select(each => each.Layer).OfType<Dense>().First().Hold();
+
+var compiled = saved.Network.Compile(new Adam(0.001), saved.Loss);
+```
 
 The networks sample's Titanic network Keras trained, fitted one epoch further behind this pipeline, was read back from
 its file holding the same numbers to the bit and giving the passengers the same chances. Served without a fit, an import

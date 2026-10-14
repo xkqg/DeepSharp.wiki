@@ -74,6 +74,16 @@ its inputs a little either way and watching the loss. A run resumed from a check
 stopped, bit for bit on the engine it was taken on; a network through Keras's words to the same network written as
 code; and a network a pipeline declares to the same one written beside that pipeline and fitted by hand.
 
+What the parts can be told is held the same way. The larger, the smaller and a value held between two bounds are made of the
+seam's own operations and match PyTorch's `maximum`, `minimum` and `clamp` to the bit, over 3444 pairs of values against four
+bounds; each optimizer option is matched to torch step by step over twelve walks; the clip of each value, the window of
+batches and the average of the weights, to PyTorch's own clipping, accumulation and averaging; the three fillings of a
+padding to `reflect`, `replicate` and `circular`, values and gradients, over a series, an image and a volume; and a penalty
+and a bound to the same arithmetic worked out in PyTorch. A layer without a bias, a scale or a shift, a Keras layer with
+rules and an ONNX pad are held to the answers of the framework that made the file. And each release is held to the files the
+ones before it wrote: the pipelines, networks and checkpoints that published packages wrote are read, written again and
+served by the release being built, and a part that says nothing added since is written as it always was.
+
 Every engine is held to one contract, written once against what the library publishes and run on each: the light
 engine, an engine of the tests' own on memory allocated outside .NET, and libtorch on the processor and on a card —
 each total within three roundings of the size of its terms, per operation and per training step. A model read from

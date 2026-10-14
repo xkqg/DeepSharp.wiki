@@ -57,6 +57,34 @@ Console.WriteLine($"{best.Epochs} epochs, accuracy {onTest.Values[0].Value:0.000
 **A candidate is a point of a space, and the network it declares is written by you.** The space names what may vary — a number
 between two bounds (`NumberRange`), a number that spreads across decades (`LogRange`), a whole number (`WholeRange`), one of a
 few words (`Choices`) — and the lambda turns the values a trial drew into the network, in the same chain `.WithTorch(…)` uses.
+
+Anything a chain can say can vary. The lambda declares the network in PyTorch's words unless the study's `Words` says Keras's,
+so what 0.10.0 added is a point of the space like any other number: a penalty on a layer's weights, a weight decay, whether
+a layer has a bias, how many batches go into a step.
+
+<!-- example: study-options -->
+```csharp
+using DeepSharp.Learners.Networks;
+
+var space = new SearchSpace(
+[
+    new LogRange("l2", 1e-6, 1e-2),
+    new LogRange("decay", 1e-6, 1e-2),
+    new WholeRange("every", 1, 8),
+    new Choices("bias", ["with", "without"]),
+]);
+
+var study = new Study(space, (candidate, network) => network
+    .Dense(16, bias: candidate.Choice("bias") == "with").L2(candidate.Number("l2")).Relu()   // a penalty on this layer's weights
+    .Dense(1)
+    .Sgd(0.05, momentum: 0.9).WeightDecay(candidate.Number("decay"))                       // and a decay on every number
+    .BinaryCrossEntropy()
+    .StepEvery(candidate.Whole("every"))                                                   // a step from so many batches
+    .Run(seed: 20260929, epochs: 10));
+```
+
+What a trial chose at the meaning of leaving it out is not written into the winner's declaration, so a winner that kept
+the defaults is the file it always was.
 Nothing about the network's shape is fixed by the study: a layer you add when `units` is above sixteen is only code. A
 network of your own, written as a step, is a candidate too: give the study a function from a candidate to a `LearnNetworkStep`.
 

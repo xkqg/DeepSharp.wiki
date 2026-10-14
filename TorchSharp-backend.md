@@ -69,6 +69,12 @@ whose totals are single precision, and this one, on the processor and on a card.
 
 On an RTX 5070 Ti, with libtorch built for CUDA 12.8, every contract held as well.
 
+The options a network can be told since 0.10.0 — how a layer begins and a layer without a bias, a padding filled from the
+example, a penalty, a bound and a hold, the optimizer's options, and the clip of each value, the window of batches and the
+average of a run — are held to the light engine by contracts written once and run on each engine, libtorch on the processor
+among them and on a card wherever libtorch finds one. None of them added an operation to the seam, so nothing new is asked of
+the engine: they are made of the operations it already has.
+
 The promise is per step, not per run. Two engines that add up in another order drift apart over many steps, as any two
 float engines do. The networks sample's Titanic run went the same way on libtorch's processor build as on the light
 engine — forty-six epochs, the thirty-sixth kept, 0.815 of the test passengers right — and ended with its weights up to

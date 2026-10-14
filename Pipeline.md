@@ -789,7 +789,11 @@ from the sixth, and a file of an earlier version that names it is refused at tha
 learner a declaration can name, `learn.ml`, and the same holds for it. The eighth came with `read.join`, `target.numbers`
 and `feature.cycle`, which hold in the same way, and with the optional keys on verbs that existed — `ordered` and `remainder`,
 `testSeed`, `id`, `coefficient`, `rankAbove`, `schedule` and `clip` — each of which means what the file meant by not having
-it and is not written when it holds that meaning; 0.8.0 refuses a file of the eighth whole. A file 0.5.0 wrote is read as it
+it and is not written when it holds that meaning; 0.8.0 refuses a file of the eighth whole. The ninth came with the optional
+settings of the parts a declared network is made of — a dense layer's `bias`, `weights`, `biasStart` and rules, a
+normalisation's `scale` and `shift`, an optimizer's options, and the `clipValue`, `stepEvery` and `average` of the step — each
+of which means what the part meant by not having it and is not written when it holds that meaning; 0.9.0 refuses a file of the
+ninth whole. A file 0.5.0 wrote is read as it
 always was, and a network's file is held to the pipeline it
 carries by the digest of that pipeline's text, which leaves the version out, so a model trained behind a 0.4.0 or
 0.5.0 pipeline loads and serves unchanged.
@@ -989,10 +993,16 @@ Every setting a name takes is written down, and a file that leaves one out is re
 is replayed from what it says, and a number nobody wrote would make two runs of one file differ as soon as a default
 moved. The layers are a list, from the one the rows reach first; the optimizer, the loss and the stopping are one part
 each, written as itself; and `engine` is only a name, `light` unless said, which engine it stands for being the
-application's to say. Two keys stand beside them only when they are said, new in the eighth version: `schedule`, a part that
-says how the rate changes from epoch to epoch (`constant`, `stepDecay`, `exponentialDecay`, `cosineDecay` or
-`linearWarmup`), and `clip`, the most norm the gradients of a step may have together. Left out they mean a constant rate and
-no clipping, and they are not written.
+application's to say. Five keys stand beside them only when they are said. `schedule`, a part that says how the rate changes from epoch to epoch
+(`constant`, `stepDecay`, `exponentialDecay`, `cosineDecay` or `linearWarmup`), and `clip`, the most norm the gradients of a
+step may have together, are new in the eighth version; `clipValue`, the most any gradient value may reach, `stepEvery`, how
+many batches go into a step, and `average`, the share an average of the weights keeps, are new in the ninth. Left out they mean
+a constant rate, no clipping, a step after every batch and no average, and they are not written. The settings the ninth
+version added to the parts are optional in the same way: a `dense` layer's `bias`, `weights`, `biasStart`, `l1`, `l2`,
+`maxNorm` and `learns`, a `batchNorm` or `layerNorm`'s `scale`, `shift` and `learns`, and an optimizer's `weightDecay`,
+`dampening`, `nesterov`, `amsgrad` and `centered`. Each left out means what the part always meant, and is not written when it
+holds that meaning — which is why a declaration that says none of them writes the file it always wrote. [[Networks]] has what
+each does and when to reach for it.
 
 A declaration has one learner at most, and it stands below the output it learns to answer: a learner with no output,
 or above it, or a second one, is refused with the step it is at, as every rule on this page is. The step changes no
