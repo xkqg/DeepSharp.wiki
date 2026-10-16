@@ -1,9 +1,30 @@
 # Step 10 — Saving and replaying
 
-A pipeline is saved as one file with two halves, because they have two different authors: the **declaration**, which is
-what you wrote, and the **fitted** half, which is what the fit learned. Keeping them apart is what lets the same
-declaration be fitted again on fresh data, two runs be compared by diffing the declaration alone, and a serving process
-load the file without ever knowing a builder existed.
+## In short
+
+A pipeline is saved as one file with two halves: the **declaration**, which is what you wrote, and the **fitted** half,
+which is what the fit learned. Reading it back needs no data, and replaying it walks the same steps over new rows with the
+numbers the training rows produced. The one rule to remember: replaying is not re-fitting — nothing is learned again.
+
+| You want to… | Write |
+|---|---|
+| write both halves as text | `prepared.ToJson()` |
+| read both halves back, anywhere, with no data | `PreparedData.FromJson(text, StepCatalog.BuiltIn())` |
+| read the person's half alone | `PipelineDeclaration.FromJson(text, StepCatalog.BuiltIn())` |
+| see which version of the file this library writes | `PipelineDeclaration.Version` |
+| walk the fitted steps over rows nobody had seen | `prepared.Replay(rows)` |
+| hand over rows without an answer, to predict on | `prepared.Served(rows)` |
+| put predictions back in your own units | `prepared.BackToOriginal(predictions)` |
+
+The rest of this page explains each one.
+
+## Two halves, two authors
+
+The two halves have two different authors, and keeping them apart is what lets:
+
+- the same declaration be fitted again on fresh data;
+- two runs be compared by diffing the declaration alone;
+- a serving process load the file without ever knowing a builder existed.
 
 ```csharp
 using DeepSharp.Pipelines;
@@ -25,33 +46,58 @@ var declared = PipelineDeclaration.FromJson(text, StepCatalog.BuiltIn());   // t
 Console.WriteLine($"{declared.Steps.Count} steps, version {PipelineDeclaration.Version}");
 ```
 
-**A fit is tied to the steps it was fitted behind.** Every fitted entry carries a key made from its own step and every step
-above it, so a fit is never used under steps that changed after it was learned. Read back by position instead, a fit spliced
-under another declaration once served a price of 135.7 where 0.9048 was meant — which is why it is keyed by content and not
-by place.
+## A fit is tied to the steps it was fitted behind
 
-**Replaying is not re-fitting.** `Replay(rows)` walks the same steps over rows nobody had seen, with the numbers the
-training rows produced and nothing fitted again — it puts the rows in order and drops the warm-up rows exactly as the run
-did. `Served(rows)` hands rows over without an answer, because a served row *is* the question, and says which handed-in row
-each one is so a prediction finds its way back. `BackToOriginal(…)` puts the predictions back in your own units.
+Every fitted entry carries a key made from its own step and every step above it, so a fit is never used under steps that
+changed after it was learned.
 
-**A file from an older DeepSharp still reads.** The file names its version, and each verb the version from which it means
-what it says now. A file newer than the library is refused whole rather than half-understood. A model's own file carries
-its pipeline's text exactly as that text was written and is tied to it by a digest over that text, so the version the text
-names never changes and a model trained behind an older pipeline keeps loading and keeps serving. Two pipelines are
-compared fit for fit by a second digest, and that is the one that leaves the version out.
+Read back by position instead, a fit spliced under another declaration once served a price of 135.7 where 0.9048 was
+meant — which is why it is keyed by content and not by place.
 
-**A network's file says only what it holds.** The parts of a network's own file — the network, a run's training — have a
-version of their own, and each is written as the oldest one that says what it holds. A layer without a bias, a padding that
-fills from the example, a number with a penalty, a bound or a hold, an optimizer with one of the options added in 0.10.0 and a
-run with a clip of each value, a window of batches or an average are written as the fifth version, which 0.9.0 refuses by its
-number; everything else is written as it was, so a file an earlier release wrote is read, written again and served as it
-always was.
+## Replaying is not re-fitting
 
-**A model from another library says more.** A trainer from ML.NET produces that library's own archive, which only it
-opens, so the file carrying it also names the version of ML.NET that wrote it and the processor it was written on — a
-reader that cannot open the archive can then say which package and which version would. Its bytes are never what ties the
-file to anything: they carry the clock they were saved at, so two saves of one model differ while the model does not.
+- `Replay(rows)` walks the same steps over rows nobody had seen, with the numbers the training rows produced and nothing
+  fitted again. It puts the rows in order and drops the warm-up rows exactly as the run did.
+- `Served(rows)` hands rows over without an answer, because a served row *is* the question, and says which handed-in row
+  each one is so a prediction finds its way back.
+- `BackToOriginal(…)` puts the predictions back in your own units.
 
-**Where to go next.** The same pipeline written as a notebook, one block per step, with the data and a profile at any
-block: [[Notebook]]. Every verb in the order you write them: [[Pipeline]]. Why the course is shaped this way: [[PDD]].
+## A file from an older DeepSharp still reads
+
+The file names its version, and each verb the version from which it means what it says now. A file newer than the library
+is refused whole rather than half-understood.
+
+A model's own file carries its pipeline's text exactly as that text was written, and is tied to it by a digest over that
+text. So the version the text names never changes, and a model trained behind an older pipeline keeps loading and keeps
+serving.
+
+Two pipelines are compared fit for fit by a second digest, and that is the one that leaves the version out.
+
+## A network's file says only what it holds
+
+The parts of a network's own file — the network, a run's training — have a version of their own, and each is written as
+the oldest one that says what it holds:
+
+| What the part holds | Written as | An older library |
+|---|---|---|
+| a layer without a bias, a padding that fills from the example, a number with a penalty, a bound or a hold, an optimizer with one of the options added in 0.10.0, or a run with a clip of each value, a window of batches or an average | the fifth version | 0.9.0 refuses it by its number |
+| a cross-entropy that softens its labels, or a run judged by the average of its weights | the sixth version | 0.10.0 refuses it by its number |
+| a new kind of layer or loss | the second version | refuses it by its name |
+| everything else | as it was | reads it |
+
+So a file an earlier release wrote is read, written again and served as it always was.
+
+## A model from another library says more
+
+A trainer from ML.NET produces that library's own archive, which only it opens. So the file carrying it also names the
+version of ML.NET that wrote it and the processor it was written on — a reader that cannot open the archive can then say
+which package and which version would.
+
+Its bytes are never what ties the file to anything: they carry the clock they were saved at, so two saves of one model
+differ while the model does not.
+
+## Where to go next
+
+- The same pipeline written as a notebook, one block per step, with the data and a profile at any block: [[Notebook]].
+- Every verb in the order you write them: [[Pipeline]].
+- Why the course is shaped this way: [[PDD]].

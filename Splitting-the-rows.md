@@ -1,7 +1,27 @@
 # Step 5 — Splitting the rows
 
-The split is the line the library is built around. Above it: everything that is the same for every row, whoever reads it.
-Below it: everything learned from data, and *only the training rows may teach it*.
+## In short
+
+The split is the line the library is built around. Above it stands everything that is the same for every row, whoever
+reads it; below it, everything learned from data. The one rule to remember: *only the training rows may teach what is
+learned*, and no row is taken out below the split.
+
+| You want to… | Write |
+|---|---|
+| keep the shares of a rare answer the same in every part | `.SplitStratified("survived", train: 0.70, validation: 0.15)` |
+| learn from the earliest rows and measure on the latest | `.SplitByTime("dteday", train: 0.70, validation: 0.15)` |
+| keep a gap of moments between the parts of a series in time | `.SplitByTime("Date", train: 0.70, validation: 0.15, gap: 5)` |
+| divide rows that do not depend on one another at random | `.SplitAtRandom(0.70, 0.15)` |
+| mix a file written in an order before it is divided | `.Shuffle(seed)` above the split |
+| put a series in time in its order | `.OrderBy("Date")` above the split |
+| ask how many rows a part holds | `prepared.CountIn(Part.Train)` |
+
+The rest of this page explains each one.
+
+## What the step looks like
+
+The passenger list is divided with the share of survivors kept the same in every part, and the line in the code marks
+where learning begins.
 
 ```csharp
 using DeepSharp.Pipelines;
@@ -20,31 +40,62 @@ var passengers = Pdd.Create()
 Console.WriteLine($"{passengers.CountIn(Part.Train)} train, {passengers.CountIn(Part.Validation)} validation, {passengers.CountIn(Part.Test)} test");
 ```
 
-**Seventy to learn from, fifteen to choose with, and what is measured on is never written down — it is what is left.**
-Naming the test share as well is allowed and says the same thing twice; nothing can ask for more rows than there are.
+## Seventy, fifteen, and what is left
 
-**A share is what the split aims for; the parts hold what it achieved.** Rows that belong together are never pulled
-apart: the same row twice goes to one part, and a split by time keeps every row of one moment together, so a moment with
-many rows — a day with a row for each flock — lands whole in one part, and a gap takes whole moments as well. The parts are
-then as near the shares as whole moments allow, not exactly them. What each part really holds is written down: ask the run
-with `CountIn(Part.Train)`, or read `rows.train`, `rows.validation`, `rows.test` and `rows.gap` in the fitted file, and for a
-split by time `moments.train`, `moments.validation` and `moments.test` give the first and the last moment of each part.
+Seventy to learn from, fifteen to choose with, and what is measured on is never written down — it is what is left.
 
-**Which split, and why it matters more than it looks.** A stratified split keeps the shares of an answer the same in every
-part, which is what you want when one answer is rare. A split by time gives the earliest rows to learn from and the latest
-to be measured on, and takes a gap of days between the parts so that a row just before the boundary cannot leak into the
-part just after it through a feature that looks ahead. Using a random split on a series in time is the most common way to
-get a wonderful validation number and a worthless model.
+There is no test share to name: the pipeline's file writes it down, as what is left, so nothing can ask for more rows than
+there are.
 
-**What the split writes down.** How many rows went to each part, and a digest of the rows it divided that does not depend
-on the order they arrived in — so what a fit saw travels with what it learned, and a replay can be held to it.
+## A share is an aim; the parts hold what was achieved
 
-**A file's own order is not a mixture.** Rows written every survivor first, or every month in turn, give parts that are
-not alike. `.Shuffle(seed)` above the split puts them in an order drawn from that seed so each part holds the same
-mixture; without it they keep the order they were read in. A series in time is the exception that proves it: there you
-write `.OrderBy`, and the split by time wants exactly that order.
+Rows that belong together are never pulled apart:
 
-**Rows are divided here and never taken out below.** Dropping a row below the split would quietly change how many each
-part holds, which is the one thing the split promised. That is why every verb that removes rows stands above it.
+- the same row twice goes to one part;
+- a split by time keeps every row of one moment together, so a moment with many rows — a day with a row for each flock —
+  lands whole in one part;
+- a gap takes whole moments as well.
+
+The parts are then as near the shares as whole moments allow, not exactly them.
+
+What each part really holds is written down:
+
+- ask the run with `CountIn(Part.Train)`;
+- or read `rows.train`, `rows.validation`, `rows.test` and `rows.gap` in the fitted file;
+- for a split by time, `moments.train`, `moments.validation` and `moments.test` give the first and the last moment of each
+  part.
+
+## Which split, and why it matters more than it looks
+
+| Split | What it does | When |
+|---|---|---|
+| stratified | keeps the shares of an answer the same in every part | one answer is rare |
+| by time | gives the earliest rows to learn from and the latest to be measured on, with a gap of days between the parts | a series in time |
+| at random | deals the rows by a seed | rows that do not depend on one another |
+
+The gap of a split by time is there so that a row just before the boundary cannot leak into the part just after it
+through a feature that looks ahead.
+
+Using a random split on a series in time is the most common way to get a wonderful validation number and a worthless
+model.
+
+## What the split writes down
+
+How many rows went to each part, and a digest of the rows it divided that does not depend on the order they arrived in.
+So what a fit saw travels with what it learned, and a replay can be held to it.
+
+## A file's own order is not a mixture
+
+Rows written every survivor first, or every month in turn, give parts that are not alike. `.Shuffle(seed)` above the
+split puts them in an order drawn from that seed so each part holds the same mixture; without it they keep the order they
+were read in.
+
+A series in time is the exception that proves it: there you write `.OrderBy`, and the split by time wants exactly that
+order.
+
+## Rows are divided here and never taken out below
+
+Dropping a row below the split would quietly change how many each part holds, which is the one thing the split promised.
+That is why every verb that removes rows stands above it.
 
 **Next:** [[Naming the answer]] · All three splits and the predict share: [[Pipeline]]
