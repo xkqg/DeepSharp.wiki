@@ -103,7 +103,7 @@ Each package does one thing. Add the ones you use.
 | `DeepSharp.Verso.Api` | Host that notebook in an application of your own. |
 | `DeepSharp.Verso.Serve` | `deepsharp-serve`, a .NET tool that shows a notebook in your browser with nothing else to install. |
 
-## Where this stands — version 0.11.0
+## Where this stands — version 0.12.0
 
 What is here works and is tested. Each release added one layer:
 
@@ -120,6 +120,7 @@ What is here works and is tested. Each release added one layer:
 | 0.9 | Everything a window can be: strides per axis, dilation, groups, depthwise and transposed convolutions, adaptive pooling. |
 | 0.10 | Everything the parts can be told: no bias, initialisers, borders, penalties, held layers, and the optimizers' options. |
 | 0.11 | Bins and periodic embeddings of a number, how alike the parts of a split are, a study that prunes and resumes, a running statistic per key; and the smooth activations, the group, instance and RMS normalisations, embeddings, new losses, and F1, AUC, MAPE and the Brier score. |
+| 0.12 | A model watched after it ships: the training rows kept as counts, and windows of served rows measured against them — [examples](Examples#0120). |
 
 What is still to come, and what is left out on purpose, is on the [[Roadmap]]. The
 [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) records exactly what each release added and why

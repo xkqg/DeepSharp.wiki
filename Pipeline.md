@@ -906,7 +906,9 @@ The profile and the correlation are measured on the rows the split trains on —
 above — because a profile over every row lets the rows a model is measured on shape what it is shown.
 
 `.Likeness(warnAbove)`, below the split, is the one kind that reads every part: how far apart training, validation and
-test are, column by column — see [[Measuring and drawing]].
+test are, column by column — see [[Measuring and drawing]]. `.Watch(warnAbove)` is no evidence but stands beside it: below
+the split, it keeps the training rows themselves, counted, so the rows a served model meets can be measured against them
+long after the run.
 
 ### A profile
 
@@ -1185,6 +1187,8 @@ The file names its version, and every verb the version from which it means what 
 - **The tenth** came with `encode.piecewise`, `history` and `evidence.likeness`, which hold as every new verb holds,
   with the new words of a declared network and the new measures of a report, and with `judgedByAverage` on the step and
   `smoothing` on the two cross-entropies, each optional in the same way. 0.10.0 refuses a file of the tenth whole.
+- **The eleventh** came with `watch.reference`, which holds as every new verb holds. 0.11.0 refuses a file of the eleventh
+  whole, and this library writes every file as the eleventh, whatever its steps say.
 
 A file 0.5.0 wrote is read as it always was. A network's file is held to the pipeline it carries by the digest of that
 pipeline's text, which leaves the version out, so a model trained behind a 0.4.0 or 0.5.0 pipeline loads and serves

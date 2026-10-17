@@ -18,6 +18,9 @@ run, and never tune against the test rows' numbers.
 | write the report as a page | `trained.Measures!.Report().ToHtml()` |
 | draw the loss curve | `trained.History!.LossCurve()` |
 | see how alike the parts are | `.Likeness(warnAbove)` below the split |
+| keep the training rows a served model is watched against | `.Watch(warnAbove)` below the split |
+| measure a window of served rows against them | `prepared.Watched(window)` |
+| draw the windows one beside another | `windows.Distances()` |
 | show a correlation as numbers or a picture | `.Correlation(columns, Shown.Numbers, Coefficient.Spearman)` |
 
 The rest of this page explains each one.
@@ -72,6 +75,7 @@ also what a notebook block shows when you ask it for the report.
 - the residuals
 - the measures as bars
 - the reliability curve
+- the windows a served model met, each column's distance from the training rows
 
 All are SVG, with no viewer to start and nothing recomputed. That is `DeepSharp.Charts`, which draws with MatPlotLibNet
 and is a package of its own: a project that serves a model and draws nothing never carries it.
@@ -124,6 +128,52 @@ It reads the features of every part and never the answer, and it warns and never
 - a test part unlike them explains a measurement that disappoints.
 
 A notebook draws it as a table.
+
+## A served model is watched against the rows it learned from
+
+The likeness of the parts is measured once, while every row is there. A model that ships meets rows nobody had then, and
+the pipeline it serves behind is read from its file, which keeps what the steps learned and not the rows they learned it
+from. `.Watch(warnAbove)` below the split is the step that keeps them: the training rows of every column it watches, each
+value once with how many rows hold it. It changes nothing a replay does.
+
+`prepared.Watched(window)` then measures a window of served rows — a day of them, an hour, as you group them — against
+those rows, by the same two distances and the same rule as the likeness of the parts:
+
+```csharp
+using DeepSharp.Charts;
+using DeepSharp.Pipelines;
+
+// The pipeline a model serves behind, read from its file: it declared .Watch(0.1) below its split.
+var prepared = PreparedData.FromJson(File.ReadAllText("flocks.pipeline.json"), StepCatalog.BuiltIn());
+var windows = new List<WindowLikeness>();
+
+foreach (var day in Directory.GetFiles("served", "*.csv").Order(StringComparer.Ordinal))
+{
+    var window = prepared.Watched(new CsvRowSource(day));
+
+    foreach (var column in window.Columns.Where(column => column.Above))
+    {
+        Console.WriteLine($"{window.From:yyyy-MM-dd}: {column.Column} is {column.Apart:0.00} away, over {column.WindowRows} rows");
+    }
+
+    windows.Add(window);
+}
+
+File.WriteAllText("watched.svg", windows.Distances());
+```
+
+- Each column says its distance, whether it is above the bound, and how many rows of the window and of the training rows
+  it was worked out from; the window says the first and last moment it holds in the column its rows are ordered by.
+- The window is replayed to where the watch stands, so a category the training rows never held is measured there, not
+  refused.
+- Nothing is learned from a window, and none is kept between calls: the series is yours, and `windows.Distances()` draws
+  it — a line to each column, under the bound.
+- There is no least window. A distance over a few rows is noise as much as anything, which the rows beside it say.
+
+Left unnamed, the watch keeps every column but the id, the answer and the columns the rows are ordered or divided in time
+by, which every window holds otherwise than the training rows. The counts are exact, so a column of numbers with every
+digit keeps a number for every training row: name the columns to keep the file small. A model trained before its pipeline
+kept the rows is watched once the pipeline is fitted again with the watch and the model trained behind that fit.
 
 ## An answer that is a distribution is measured along its order
 

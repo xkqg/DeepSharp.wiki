@@ -37,7 +37,7 @@ below, under its own name.
 | **Done** | Everything the parts can be told | Every layer and optimizer setting that used to be refused, built. |
 | **Done** | What the flock team asked for a third time | Bins, a periodic embedding, how alike the splits are, a better search, averaged weights, a per-key history. |
 | **Done** | The vocabulary a model is written in | The activations, normalisations, losses and measures other libraries write. |
-| **Later** | A model watched after it ships | The rows a served model meets, measured against the rows it learned from, as they arrive. |
+| **Done** | A model watched after it ships | The rows a served model meets, measured window by window against the training rows its pipeline keeps. |
 | **Later** | Data that is not a table | Images, sound and text read in as rows, varied while training only, and text cut into tokens. |
 | **Later** | Several networks, one answer | Networks trained apart — a study's best, or one design under other seeds — answering together. |
 | **Later** | The answer and what it is worth | Splits that cut more than once, an interval around the answer, and why a model answers as it does. |
@@ -340,21 +340,25 @@ each in for older sets — and the framework that has it to hold the numbers to.
 The seam gained the sine and the error function for it and nothing more. See [[Networks]], [[Importing a model]] and
 [[Measuring and drawing]].
 
-## What is still to come
-
 ### A model watched after it ships
 
-The likeness of the parts measures how far training, validation and test lie apart, and a served row already names the
-features it holds that the network learned nothing about. Nothing yet watches the rows a model meets once it is served,
-so a model whose world has moved on goes on answering as if it had not.
+The likeness of the parts measured how far training, validation and test lie apart, once, while every row was there; and
+a pipeline read from its file keeps what its steps learned, not the rows they learned it from. So nothing watched the rows
+a model met once it was served, and a model whose world had moved on went on answering as if it had not.
 
-What it takes is the same measurement turned the other way:
+It is the same measurement turned the other way:
 
-- the rows served, column by column, against the training rows the pipeline already keeps;
-- the same two distances, the same bound to warn above, and a result that says when and over how many rows;
-- nothing learned from the served rows themselves, so the reference stays the one the model was fitted on.
+- **`watch.reference`** (`.Watch(warnAbove, columns…)`), below the split, keeps the training rows of the columns it
+  watches as counts — each value once with how many rows hold it — and changes nothing a replay does;
+- **`prepared.Watched(window)`** measures a window of served rows against them, column by column, by the same two
+  distances the likeness of the parts takes, flagged above the watch's bound, each beside how many rows it was worked out
+  from, and says when the window was;
+- nothing is learned from the served rows, so the reference stays the one the model was fitted on, and the windows are the
+  caller's — `DeepSharp.Charts` draws them one beside another.
 
-It comes first because everything it needs is built, and a model that is served is the one whose drift costs most.
+A model trained before its pipeline kept the rows is watched once both are made again. See [[Measuring and drawing]].
+
+## What is still to come
 
 ### Data that is not a table
 

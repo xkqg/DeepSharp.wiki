@@ -15,6 +15,7 @@ numbers the training rows produced. The one rule to remember: replaying is not r
 | walk the fitted steps over rows nobody had seen | `prepared.Replay(rows)` |
 | hand over rows without an answer, to predict on | `prepared.Served(rows)` |
 | put predictions back in your own units | `prepared.BackToOriginal(predictions)` |
+| measure a window of served rows against the training rows the file keeps | `prepared.Watched(window)` |
 
 The rest of this page explains each one.
 
@@ -72,6 +73,12 @@ text. So the version the text names never changes, and a model trained behind an
 serving.
 
 Two pipelines are compared fit for fit by a second digest, and that is the one that leaves the version out.
+
+This library writes the eleventh version, which adds `watch.reference`; 0.11.0 refuses a file of it whole, naming the
+version. A file names the version of the library that wrote it, never the oldest one its steps would need, so a pipeline
+that declares nothing new is still written as the eleventh. A pipeline fitted by 0.11.0 keeps reading and its model keeps
+serving, but it keeps no training rows, so a window of served rows has nothing to be measured against until the pipeline
+is fitted again with the watch and the model trained behind that fit — see [[Measuring and drawing]].
 
 ## A network's file says only what it holds
 

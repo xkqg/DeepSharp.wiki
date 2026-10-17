@@ -205,6 +205,10 @@ public sealed record CentredStep : IPipelineStep<CentredStep>, IFittedStep, IDes
   written into the fitted half of the file under the step's key.
 - `ApplyTo` is given every row and what was learned, and learns nothing more. So validation, test and a row that arrives in
   production next year are all treated with the same number.
+- What `ApplyTo` reads is written with `Learned` — a number, a word, a list of words or a run of numbers — or `Decided`, for
+  a choice. What a person should see and no replay reads — how many gaps there were, or the training rows themselves,
+  counted, as `watch.reference` keeps them — is written with `Saw`: a count, a list of words or a run of numbers. A test of your own can hold a replay to
+  never reading it, as the steps that ship are held.
 
 A step that some learners do without can say so as well, by [[Pipeline]]'s `IMeetsANeed`.
 

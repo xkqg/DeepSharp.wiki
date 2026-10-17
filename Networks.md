@@ -1049,7 +1049,8 @@ The network's part says what it was trained on:
 
 The same names are not the same fit: fitted again on a few more rows, a pipeline keeps every feature's name and moves the
 numbers it learned. So the network is read only beside the very fit it was trained behind, and refused beside any other,
-when it is loaded and when a run goes on.
+when it is loaded and when a run goes on. A pipeline fitted again to keep its training rows for a watch is another fit
+too, so a network trained before it is trained again behind it — see [[Measuring and drawing]].
 
 A checkpoint is the same file with what the run needs to go on, and serves as a trained network too. The file names no
 engine, so a network trained on one engine is read back and served on another, and every line of it ends with a line feed,
