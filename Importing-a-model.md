@@ -462,7 +462,7 @@ The graph is read once and lowered onto the layers it is, never kept beside them
 | a ReduceMean or ReduceMax over every place of each channel | the same global pooling — this is how PyTorch's default exporter writes an adaptive pooling to one place |
 | a BatchNormalization | a batch normalisation, with ONNX's momentum, which is Keras's |
 | a LayerNormalization | a layer normalisation |
-| an InstanceNormalization, a GroupNormalization from opset 21, an RMSNormalization | those normalisations |
+| an InstanceNormalization, a GroupNormalization as opset 21 has it (a scale and a shift per channel; opsets 18 to 20 keep them per group and are refused), an RMSNormalization | those normalisations |
 | a Flatten, or a Reshape that flattens each example | a flatten |
 | a Relu, a Tanh, a Sigmoid, a Gelu, a LeakyRelu, a PRelu, an Elu, a Selu or a Mish | that activation |
 | a Softmax | a layer between others |

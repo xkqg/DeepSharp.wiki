@@ -37,6 +37,9 @@ below, under its own name.
 | **Done** | Everything the parts can be told | Every layer and optimizer setting that used to be refused, built. |
 | **Done** | What the flock team asked for a third time | Bins, a periodic embedding, how alike the splits are, a better search, averaged weights, a per-key history. |
 | **Done** | The vocabulary a model is written in | The activations, normalisations, losses and measures other libraries write. |
+| **Later** | A model watched after it ships | The rows a served model meets, measured against the rows it learned from, as they arrive. |
+| **Later** | Data that is not a table | Images, sound and text read in as rows, varied while training only, and text cut into tokens. |
+| **Later** | Several networks, one answer | Networks trained apart — a study's best, or one design under other seeds — answering together. |
 | **Later** | The answer and what it is worth | Splits that cut more than once, an interval around the answer, and why a model answers as it does. |
 | **Later** | Training further from what was read | A rate of its own for a group of layers, and the low-rank pair beside a frozen layer. |
 | **Later** | A network that is not a straight line | Branches, so a residual block, a U-shaped network or two inputs can be written, read and saved. |
@@ -45,6 +48,8 @@ below, under its own name.
 | **Later** | Writing what others can read | Writing a model in the graph format every runtime reads. |
 | **Later** | A table of its own | A model that reads a table a column at a time, measured against ML.NET's trees. |
 | **Later** | The engine's own arithmetic | Half-width numbers, a scaled loss and larger batches in the same memory, behind the seam. |
+| **Later** | More than one graphics card | One run spread over several cards, by an engine behind the seam that already does it. |
+| **Later** | Smaller numbers to serve with | A trained model kept in whole numbers of eight bits, so it answers in less memory and time. |
 
 ## What is done
 
@@ -337,6 +342,50 @@ The seam gained the sine and the error function for it and nothing more. See [[N
 
 ## What is still to come
 
+### A model watched after it ships
+
+The likeness of the parts measures how far training, validation and test lie apart, and a served row already names the
+features it holds that the network learned nothing about. Nothing yet watches the rows a model meets once it is served,
+so a model whose world has moved on goes on answering as if it had not.
+
+What it takes is the same measurement turned the other way:
+
+- the rows served, column by column, against the training rows the pipeline already keeps;
+- the same two distances, the same bound to warn above, and a result that says when and over how many rows;
+- nothing learned from the served rows themselves, so the reference stays the one the model was fitted on.
+
+It comes first because everything it needs is built, and a model that is served is the one whose drift costs most.
+
+### Data that is not a table
+
+There are convolutions over images and volumes, embeddings and the activations a transformer is made of, and still every
+row has to arrive as a table: whoever has a folder of pictures turns the pixels into columns by hand first.
+
+What it takes:
+
+- a source that reads images, sound and text as rows of numbers, beside the files a pipeline reads today;
+- a variation of the training rows only — a flip, a crop, noise — declared in the pipeline and drawn from a seed of its
+  own, so validation and test are never varied and a run can be replayed;
+- a tokenizer that cuts text into the ids an embedding takes, learned from the training rows alone.
+
+It stands here because the layers are built and the way in is not, and because it is what a reader with anything but a
+table meets first.
+
+### Several networks, one answer
+
+A study tries many networks and keeps one; a comparison says whether a change helped. Neither lets several trained
+networks answer together, which is often steadier than any one of them. The average a run keeps is of one network's
+weights over its own steps, not of several networks' answers.
+
+What it takes:
+
+- networks trained apart on the rows one pipeline prepared — the best few of a study, or one design under other seeds;
+- their answers averaged, or for classes their chances averaged or their votes counted, in the answer's own units;
+- measured by the same report on the same rows as each of its members, so what the ensemble adds is a number;
+- kept as one file with the pipeline, refusing any other fit of it, as a single network is.
+
+It stands here because a study and its trained networks are built, and the rest is the answer they give together.
+
 ### The answer and what it is worth
 
 Three things that are one piece of work — they all touch the split, the report and nothing else — and they are what a
@@ -449,6 +498,18 @@ which is why it is not higher.
 All of it belongs behind the seam, on the engine that already has it, and none of it is hand-written GPU code — which is
 not on this list and does not become so here. It is last because nothing above it needs it and nobody meets it until a
 run is large enough to be slow.
+
+### More than one graphics card
+
+One run spread over several cards — each a share of the batch, the gradients added together. It belongs behind the seam,
+on an engine that already does it, as the GPU training host this library may reach does; nothing of it is written here.
+It is late because one card answers every run this library sees today.
+
+### Smaller numbers to serve with
+
+A trained model kept in whole numbers of eight bits rather than in single precision, so it answers in less memory and
+time — measured, as everything here, against the answers it gave before. It asks for arithmetic the seam does not have, so
+it comes after the rows that use the seam as it is.
 
 ## What is not on this list
 
