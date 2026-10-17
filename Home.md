@@ -105,7 +105,8 @@ Each package does one thing. Add the ones you use.
 
 ## Where this stands — version 0.12.0
 
-What is here works and is tested. Each release added one layer:
+What is here works and is tested. Each release added one layer, and every release that brought something to call has its own
+examples — what is new and what was improved, in code you can copy — on the [[Examples]] page:
 
 | Release | What it added |
 |---|---|
