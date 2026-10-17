@@ -92,9 +92,10 @@ as many rows each, the chance said in a bin against how often its rows held the 
 
 All three are scikit-learn's, held to it to twelve places. What they refuse:
 
-- A part in which every row holds a class, or none does, has no area under the curve and is refused, as scikit-learn
-  refuses it.
-- Labels of which a row holds any number have no Brier score in scikit-learn, and are refused here.
+- A part in which every row holds a class, or none does, has no area under the curve and is refused; scikit-learn says the
+  area is not defined there and gives no number.
+- Labels of which a row holds any number are refused for the Brier score: scikit-learn takes each row for one class of many,
+  warns that the chances do not add up to one, and gives a number that measures nothing these labels mean.
 
 The expected calibration error is not built: binned, it misjudges most the models that are best calibrated, and the Brier
 score bins nothing.
