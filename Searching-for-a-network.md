@@ -197,7 +197,7 @@ var prepared = pipeline.RunFor(step.Needs);
 // One declaration under three seeds; from a study, prepared.TrainEnsemble(found.Top(3)) takes its best three.
 var ensemble = prepared.TrainEnsemble([step, step with { Seed = 2 }, step with { Seed = 3 }], new EnsembleOptions { Blend = Blend.Average });
 
-var answers = ensemble.Predict(new CsvRowSource("passengers.csv")).Answers;
+var answers = ensemble.Predict(new CsvRowSource("titanic.csv")).Answers;
 File.WriteAllText("survival.ensemble.json", ensemble.ToJson());
 File.WriteAllText("members.svg", ensemble.Measures!.BarsWithMembers());
 var read = TrainedEnsemble.FromJson(File.ReadAllText("survival.ensemble.json"), NetworkCatalog.BuiltIn(), StepCatalog.BuiltIn().WithNetworks());

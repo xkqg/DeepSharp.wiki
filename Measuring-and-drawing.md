@@ -288,7 +288,7 @@ var trained = Pdd.Create()
     .Train()
     .WithInterval(0.10);                                      // nine rows in ten land within the margin
 
-var answers = trained.Predict(new CsvRowSource("new-passengers.csv"));
+var answers = trained.Predict(new CsvRowSource("titanic.csv"));
 
 Console.WriteLine($"{answers.Answers[0][0]:0.00} between {answers.Lower![0][0]:0.00} and {answers.Upper![0][0]:0.00}");
 ```

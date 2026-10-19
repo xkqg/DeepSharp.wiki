@@ -136,7 +136,7 @@ var trained = Pdd.Create()
     .Train()
     .WithInterval(0.10);
 
-var answers = trained.Predict(new CsvRowSource("new-passengers.csv"));
+var answers = trained.Predict(new CsvRowSource("titanic.csv"));
 ```
 
 **Answer with several networks at once.** The best few networks of a study, or one declaration under several seeds, are trained
