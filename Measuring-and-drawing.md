@@ -22,6 +22,9 @@ run, and never tune against the test rows' numbers.
 | measure a window of served rows against them | `prepared.Watched(window)` |
 | draw the windows one beside another | `windows.Distances()` |
 | measure an ensemble beside each member | `ensemble.Measures!.BarsWithMembers()` |
+| see which columns the answers lean on | `trained.Leaning(rows, new Redraws(seed: 1, repeats: 5))` |
+| see what the answers do as a column moves | `trained.Curve(rows, new Moving("age", 10))` |
+| see what one row's answer is made of | `trained.MakeUp(rows, row: 0, new Redraws(1, 100))` |
 | give an answer the width it is worth | `trained.WithInterval(0.1)` |
 | measure how often the answer lands within it | `Metric.Coverage`, `Metric.Width` |
 | lay what the folds measured beside one another | `MeasuresAcross.Of(measures)` · `across.AcrossFolds()` |
@@ -264,6 +267,53 @@ The spread is the sample standard deviation of the folds' values. It gives no ve
 person who reads it. `AcrossFolds()` draws a panel to each measure, the mean of each part with its spread as a bar and the
 average of the training rows beside it — a model that beats the average by less than its folds differ by is a bar that
 reaches across it.
+
+## Why a model answers as it does
+
+Three questions, asked of the rows as they were read — a category is one value, and a log is undone — by perturbing them and serving
+them through the model's own pipeline. Nothing is fitted, and every draw comes from a seed you name.
+
+```csharp
+using DeepSharp.Charts;
+using DeepSharp.Learners.Networks;
+using DeepSharp.Pipelines;
+
+var pipeline = Pdd.Create()
+    .ReadCsv("titanic.csv")
+    .Declare(schema => schema.Integer("survived", "sibsp", "parch").Category("sex").Optional("age", ColumnKind.Number).Number("fare"))
+    .SplitAtRandom(0.70, 0.15, seed: 100, testSeed: 7)
+    .Target("survived")
+    .FillMissing("age", With.Median)
+    .EncodeCategories()
+    .Normalise("age", Scale.MidRange)
+    .Normalise("fare", Scale.MidRange)
+    .Normalise("sibsp", Scale.MidRange)
+    .Normalise("parch", Scale.MidRange)
+    .WithTorch(network => network.Dense(8).Relu().Dense(1).Adam(0.01).BinaryCrossEntropy().Run(seed: 1, epochs: 20))
+    .Build();
+var trained = pipeline.Train();
+var rows = new CsvRowSource("titanic.csv");
+
+var leaning = trained.Leaning(rows, new Redraws(seed: 1, repeats: 5));              // which columns the answers lean on
+var curve = trained.Curve(rows, new Moving("age", 10));                              // what they do as age moves from youngest to oldest
+var makeUp = trained.MakeUp(rows, row: 0, new Redraws(seed: 1, repeats: 100));       // what the first passenger's answer is made of
+
+File.WriteAllText("leaning.svg", leaning.Leaning());
+File.WriteAllText("curve.svg", curve.Curve());
+File.WriteAllText("make-up.svg", makeUp.Parts());
+```
+
+- **`Leaning`**: how far the answers move, in their own units, when a column's values are shuffled among the rows — column by column, the
+  one the answers move most with first, with the spread over the shuffles. A column the model ignores moves nothing. It needs no answer to
+  compare with, so it is asked of rows whose answers are yet to come; scikit-learn's permutation importance measures a rise in error and
+  needs every answer.
+- **`Curve`**: what the answers do as one column moves with the rest of each row as it was. A number moves from the smallest to the largest
+  of the rows handed in, at the places you name; a category goes to every value the training rows held, even one the rows handed in lack.
+- **`MakeUp`**: what each column adds to one row's answer, the mean of sampled Shapley values; they add up to the answer less the background.
+- **Neither seed nor draws has a default**: an explanation drawn from a number nobody chose cannot be drawn again, and one drawn once
+  says nothing of how much it owes to that draw.
+- **A network, an ensemble and a tree are asked alike** (`TrainedMLModel` now serves rows that have arrived), so they can be laid side by side.
+- **Cost**: every question replays the rows it perturbs — `rows × draws × columns` for the leaning — so hand in a few hundred rows.
 
 ## An answer and the width it is worth
 

@@ -115,6 +115,34 @@ var across = MeasuresAcross.Of(folds);
 File.WriteAllText("folds.svg", across.AcrossFolds());
 ```
 
+**Ask why a model answers as it does.** Which columns the answers lean on, what they do as one column moves, and what one row's answer
+is made of — asked of the columns the rows were read with, from a seed you name.
+
+```csharp
+using DeepSharp.Charts;
+using DeepSharp.Learners.Networks;
+using DeepSharp.Pipelines;
+
+var trained = Pdd.Create()
+    .ReadCsv("titanic.csv")
+    .Declare(schema => schema.Integer("survived", "sibsp", "parch").Category("sex").Optional("age", ColumnKind.Number).Number("fare"))
+    .SplitAtRandom(0.70, 0.15, seed: 100, testSeed: 7)
+    .Target("survived")
+    .FillMissing("age", With.Median)
+    .EncodeCategories()
+    .Normalise("age", Scale.MidRange)
+    .Normalise("fare", Scale.MidRange)
+    .Normalise("sibsp", Scale.MidRange)
+    .Normalise("parch", Scale.MidRange)
+    .WithTorch(network => network.Dense(8).Relu().Dense(1).Adam(0.01).BinaryCrossEntropy().Run(seed: 1, epochs: 20))
+    .Build()
+    .Train();
+
+var leaning = trained.Leaning(new CsvRowSource("titanic.csv"), new Redraws(seed: 1, repeats: 5));
+
+File.WriteAllText("leaning.svg", leaning.Leaning());
+```
+
 **Give an answer the width it is worth.** Set rows aside to calibrate on, train, and ask for an interval at a level: every answer then comes
 with a lower and an upper end, and the report measures how often the rows land within them.
 
