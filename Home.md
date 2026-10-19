@@ -123,7 +123,7 @@ examples — what is new and what was improved, in code you can copy — on the 
 | 0.10 | Everything the parts can be told: no bias, initialisers, borders, penalties, held layers, and the optimizers' options. |
 | 0.11 | Bins and periodic embeddings of a number, how alike the parts of a split are, a study that prunes and resumes, a running statistic per key; and the smooth activations, the group, instance and RMS normalisations, embeddings, new losses, and F1, AUC, MAPE and the Brier score. |
 | 0.12 | A model watched after it ships: the training rows kept as counts, and windows of served rows measured against them — [examples](Examples#0120). |
-| 0.13 | What a model is worth, and more ways to train it: a rate of its own for a part of a network and a low-rank pair beside a held kernel, with more to follow in this release — [examples](Examples#0130). |
+| 0.13 | What a model is worth, and more ways to train it: folds and origins, an interval and a reason with every answer, networks that answer together, pictures, recordings and texts read as rows, and a rate of its own for a part of a network — [examples](Examples#0130). |
 
 What is still to come, and what is left out on purpose, is on the [[Roadmap]]. The
 [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) records exactly what each release added and why
