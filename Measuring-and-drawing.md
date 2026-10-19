@@ -22,6 +22,8 @@ run, and never tune against the test rows' numbers.
 | measure a window of served rows against them | `prepared.Watched(window)` |
 | draw the windows one beside another | `windows.Distances()` |
 | measure an ensemble beside each member | `ensemble.Measures!.BarsWithMembers()` |
+| give an answer the width it is worth | `trained.WithInterval(0.1)` |
+| measure how often the answer lands within it | `Metric.Coverage`, `Metric.Width` |
 | lay what the folds measured beside one another | `MeasuresAcross.Of(measures)` · `across.AcrossFolds()` |
 | show a correlation as numbers or a picture | `.Correlation(columns, Shown.Numbers, Coefficient.Spearman)` |
 
@@ -262,6 +264,45 @@ The spread is the sample standard deviation of the folds' values. It gives no ve
 person who reads it. `AcrossFolds()` draws a panel to each measure, the mean of each part with its spread as a bar and the
 average of the training rows beside it — a model that beats the average by less than its folds differ by is a bar that
 reaches across it.
+
+## An answer and the width it is worth
+
+A number comes with a margin on either side of it: set rows aside with `Calibrate` ([[Splitting the rows]]), train, and give the model its
+interval at a level you name.
+
+```csharp
+using DeepSharp.Learners.Networks;
+using DeepSharp.Pipelines;
+
+var trained = Pdd.Create()
+    .ReadCsv("titanic.csv")
+    .Declare(schema => schema.Number("fare", "age").Integer("sibsp"))
+    .Calibrate(0.20)
+    .SplitAtRandom(0.50, 0.10, seed: 3, testSeed: 7)
+    .Target("fare")
+    .Drop("age")
+    .Normalise("sibsp", Scale.MidRange)
+    .Report(report => report.Measure(Metric.Mae, Metric.Coverage, Metric.Width).On(Part.Validation, Part.Test).As(Shown.Numbers))
+    .WithTorch(network => network.Dense(8).Relu().Dense(1).Adam(0.01).MeanSquaredError().Run(seed: 1, epochs: 20))
+    .Build()
+    .Train()
+    .WithInterval(0.10);                                      // nine rows in ten land within the margin
+
+var answers = trained.Predict(new CsvRowSource("new-passengers.csv"));
+
+Console.WriteLine($"{answers.Answers[0][0]:0.00} between {answers.Lower![0][0]:0.00} and {answers.Upper![0][0]:0.00}");
+```
+
+- **The margin is the error all but a tenth of the calibration rows stay under**, in the answer's own units: the ⌈(n+1)(1−α)⌉-th smallest.
+  It is split conformal prediction, so it wraps any model — a network, an ensemble (the margin of its combined answer), a tree — and is the
+  same on every row.
+- **The level is required**, and too few rows for it are refused, saying how many there are and how many it takes.
+- **Classes have no interval**: a class has a chance, not a width.
+- **`Metric.Coverage` and `Metric.Width` measure it on the test rows**, beside the training rows' average given the same margin. They are
+  left out of the numbers until the model has an interval.
+- **It holds on average, for rows like the calibration rows**; it says nothing of one row, and a series whose later rows differ from its
+  earlier ones breaks the promise it rests on. Training further gives a new network, which has no interval.
+- **It is kept in the model's file**, under one key, and a file without one is written exactly as before.
 
 ## An ensemble is measured beside its members
 

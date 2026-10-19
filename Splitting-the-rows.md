@@ -16,6 +16,7 @@ learned*, and no row is taken out below the split.
 | move the cut of a series forward and fit again | `.SplitByTime("Date", 0.80, new Origin(3, index))` |
 | mix a file written in an order before it is divided | `.Shuffle(seed)` above the split |
 | put a series in time in its order | `.OrderBy("Date")` above the split |
+| set rows aside to calibrate an interval on | `.Calibrate(0.2)` before the split |
 | ask how many rows a part holds | `prepared.CountIn(Part.Train)` |
 
 The rest of this page explains each one.
@@ -118,6 +119,33 @@ divided. The keys are `origins` and `origin`.
 
 What the folds measured is laid beside itself in [[Measuring and drawing]], and a study takes the folds as its deals in
 [[Searching for a network]].
+
+## Rows set aside to calibrate an interval on
+
+`Calibrate(0.2)` before a split sets a fifth of the rows aside as a part of their own. Nothing is fitted on them and nothing is chosen by
+them, so the errors a model makes there are the errors it will make on rows it has not seen — which validation cannot give, since a
+model is chosen by it, nor test, which is reported on once everything else is settled.
+
+```csharp
+using DeepSharp.Pipelines;
+
+var prepared = Pdd.Create()
+    .ReadCsv("titanic.csv")
+    .Declare(schema => schema.Number("fare", "age").Integer("sibsp"))
+    .Calibrate(0.20)                                          // a fifth of the rows, a part of their own
+    .SplitAtRandom(0.50, 0.10, seed: 3, testSeed: 7)          // the calibration rows are dealt by the test seed
+    .Target("fare")
+    .Drop("age")
+    .Build()
+    .Run();
+
+Console.WriteLine(prepared.CountIn(Part.Calibration));
+```
+
+- **A split by chance deals them by the test seed**, so they are the same rows on every deal, like the test rows.
+- **In a series they come just before the test rows**, the most recent of the rows that are not measured on.
+- **A fit writes `rows.calibration`, and a split writes `calibration`, only when rows are set aside**: a pipeline that sets none aside is the same text it always was.
+- [[Measuring and drawing]] has the interval worked out from them.
 
 ## What the split writes down
 

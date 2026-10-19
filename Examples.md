@@ -115,6 +115,30 @@ var across = MeasuresAcross.Of(folds);
 File.WriteAllText("folds.svg", across.AcrossFolds());
 ```
 
+**Give an answer the width it is worth.** Set rows aside to calibrate on, train, and ask for an interval at a level: every answer then comes
+with a lower and an upper end, and the report measures how often the rows land within them.
+
+```csharp
+using DeepSharp.Learners.Networks;
+using DeepSharp.Pipelines;
+
+var trained = Pdd.Create()
+    .ReadCsv("titanic.csv")
+    .Declare(schema => schema.Number("fare", "age").Integer("sibsp"))
+    .Calibrate(0.20)
+    .SplitAtRandom(0.50, 0.10, seed: 3, testSeed: 7)
+    .Target("fare")
+    .Drop("age")
+    .Normalise("sibsp", Scale.MidRange)
+    .Report(report => report.Measure(Metric.Mae, Metric.Coverage).On(Part.Test).As(Shown.Numbers))
+    .WithTorch(network => network.Dense(8).Relu().Dense(1).Adam(0.01).MeanSquaredError().Run(seed: 1, epochs: 20))
+    .Build()
+    .Train()
+    .WithInterval(0.10);
+
+var answers = trained.Predict(new CsvRowSource("new-passengers.csv"));
+```
+
 **Answer with several networks at once.** The best few networks of a study, or one declaration under several seeds, are trained
 behind one fit and answer as one: each member's answer comes back into the answer's own units first, and they are averaged — or
 voted for — there. The report measures the ensemble beside every member on the same rows.
