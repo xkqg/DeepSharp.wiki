@@ -180,13 +180,13 @@ var pipeline = Pdd.Create()
     .ReadCsv("titanic.csv")
     .Declare(schema => schema.Integer("survived", "sibsp", "parch").Category("sex").Optional("age", ColumnKind.Number).Number("fare"))
     .SplitAtRandom(0.70, 0.15, seed: 100, testSeed: 7)
+    .Target("survived")
     .FillMissing("age", With.Median)
     .EncodeCategories()
     .Normalise("age", Scale.MidRange)
     .Normalise("fare", Scale.MidRange)
     .Normalise("sibsp", Scale.MidRange)
     .Normalise("parch", Scale.MidRange)
-    .Target("survived")
     .Report(report => report.Measure(Metric.Accuracy, Metric.Brier).On(Part.Validation, Part.Test).As(Shown.Numbers))
     .WithTorch(network => network.Dense(8).Relu().Dense(1).Adam(0.01).BinaryCrossEntropy().Run(seed: 1, epochs: 20))
     .Build();
@@ -195,7 +195,7 @@ var step = (LearnNetworkStep)pipeline.Declaration.Learner!;
 var prepared = pipeline.RunFor(step.Needs);
 
 // One declaration under three seeds; from a study, prepared.TrainEnsemble(found.Top(3)) takes its best three.
-var ensemble = prepared.TrainEnsemble([step, step with { Seed = 2 }, step with { Seed = 3 }], Blend.Average);
+var ensemble = prepared.TrainEnsemble([step, step with { Seed = 2 }, step with { Seed = 3 }], new EnsembleOptions { Blend = Blend.Average });
 
 var answers = ensemble.Predict(new CsvRowSource("passengers.csv")).Answers;
 File.WriteAllText("survival.ensemble.json", ensemble.ToJson());

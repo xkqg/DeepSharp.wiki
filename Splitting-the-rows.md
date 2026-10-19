@@ -106,7 +106,7 @@ var prepared = Enumerable.Range(0, Folds).Select(index => FoldOf(index).Run()).T
 - **A repeated record stays in one slice**, as it stays in one part.
 - **Every fold is a pipeline of its own**, with a fit of its own: what a fill or a scaling learns, it learns from that
   fold's training rows. A network trained behind one fold is refused beside another.
-- **Shares beside folds say no validation share**: the fold says what validation is.
+- **A validation share beside folds is no use to them**: the fold says what validation is, so the share only adds to the rows that are cut. Leave it out.
 - **A file says it with two keys**, `folds` and `fold`, and a file that says only one of them is refused.
 - `SplitStratified` takes a fold as well, and each group of the column is cut into slices.
 
