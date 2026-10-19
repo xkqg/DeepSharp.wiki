@@ -12,6 +12,8 @@ learned*, and no row is taken out below the split.
 | learn from the earliest rows and measure on the latest | `.SplitByTime("dteday", train: 0.70, validation: 0.15)` |
 | keep a gap of moments between the parts of a series in time | `.SplitByTime("Date", train: 0.70, validation: 0.15, gap: 5)` |
 | divide rows that do not depend on one another at random | `.SplitAtRandom(0.70, 0.15)` |
+| make every slice of a small table validation once | `.SplitAtRandom(0.80, new Fold(5, index))` |
+| move the cut of a series forward and fit again | `.SplitByTime("Date", 0.80, new Origin(3, index))` |
 | mix a file written in an order before it is divided | `.Shuffle(seed)` above the split |
 | put a series in time in its order | `.OrderBy("Date")` above the split |
 | ask how many rows a part holds | `prepared.CountIn(Part.Train)` |
@@ -78,6 +80,44 @@ through a feature that looks ahead.
 
 Using a random split on a series in time is the most common way to get a wonderful validation number and a worthless
 model.
+
+## Folds: every slice of a small table is validation once
+
+A small table is measured by the luck of one division. A `Fold(5, index)` cuts the rows that are neither test nor predict
+into five slices of about as many rows, and makes slice `index` the validation rows and the other four the training rows:
+
+```csharp
+using DeepSharp.Pipelines;
+
+const int Folds = 5;
+
+Pipeline FoldOf(int index) => Pdd.Create()
+    .ReadCsv("titanic.csv")
+    .Declare(schema => schema.Integer("survived", "sibsp", "parch").Category("sex").Optional("age", ColumnKind.Number).Number("fare"))
+    .SplitAtRandom(0.80, new Fold(Folds, index), seed: 100, testSeed: 7)   // no validation share: the fold is validation
+    .Target("survived")
+    .FillMissing("age", With.Median)
+    .Build();
+
+var prepared = Enumerable.Range(0, Folds).Select(index => FoldOf(index).Run()).ToArray();
+```
+
+- **The test rows do not move.** They are dealt by `testSeed` alone, so every fold is measured on the same rows.
+- **A repeated record stays in one slice**, as it stays in one part.
+- **Every fold is a pipeline of its own**, with a fit of its own: what a fill or a scaling learns, it learns from that
+  fold's training rows. A network trained behind one fold is refused beside another.
+- **Shares beside folds say no validation share**: the fold says what validation is.
+- **A file says it with two keys**, `folds` and `fold`, and a file that says only one of them is refused.
+- `SplitStratified` takes a fold as well, and each group of the column is cut into slices.
+
+A series in time is not dealt again; the cut is moved. `new Origin(3, index)` cuts the rows that learn, in the order of their
+time, into four blocks. Origin `index` trains on the first `index + 1` of them and validates on the next, so what a model
+learned from always came before what it is chosen on; the blocks after validation are fitted on by nothing, and the test
+rows are one block at the end. A `gap` keeps the last moments of training and of validation apart, and a moment is never
+divided. The keys are `origins` and `origin`.
+
+What the folds measured is laid beside itself in [[Measuring and drawing]], and a study takes the folds as its deals in
+[[Searching for a network]].
 
 ## What the split writes down
 

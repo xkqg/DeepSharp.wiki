@@ -21,6 +21,7 @@ run, and never tune against the test rows' numbers.
 | keep the training rows a served model is watched against | `.Watch(warnAbove)` below the split |
 | measure a window of served rows against them | `prepared.Watched(window)` |
 | draw the windows one beside another | `windows.Distances()` |
+| lay what the folds measured beside one another | `MeasuresAcross.Of(measures)` · `across.AcrossFolds()` |
 | show a correlation as numbers or a picture | `.Correlation(columns, Shown.Numbers, Coefficient.Spearman)` |
 
 The rest of this page explains each one.
@@ -205,6 +206,61 @@ table, never nought. A profile told `.Profile(rankAbove: 0.9)` flags two columns
 The same network scores a few percent differently on two divisions of the same rows, as much as most changes move it, so
 one split cannot say. [[Searching for a network]] has the paired comparison that trains the network behind two pipelines
 on each of many deals and reports the differences with their spread.
+
+## What the folds measured, laid beside itself
+
+A small table measured on one division is measured by that division's luck. Cut the rows into folds
+([[Splitting the rows]]), train behind each, and lay what every fold measured beside the others:
+
+```csharp
+using DeepSharp.Charts;
+using DeepSharp.Learners.Networks;
+using DeepSharp.Pipelines;
+
+var space = new SearchSpace([new LogRange("rate", 1e-3, 1e-1), new WholeRange("units", 4, 32)]);
+
+var study = new Study(space, (candidate, network) => network
+    .Dense(candidate.Whole("units")).Relu().Dense(1)
+    .Adam(candidate.Number("rate"))
+    .BinaryCrossEntropy()
+    .Run(seed: 20260929, epochs: 10))
+{
+    Trials = 6,
+    Deals = 5,                                   // the five folds are the study's deals
+    Sampler = new RandomSampler(11),
+};
+
+var found = study.Run(fold => Pdd.Create()
+    .ReadCsv("titanic.csv")
+    .Declare(schema => schema.Integer("survived", "sibsp", "parch").Category("sex").Optional("age", ColumnKind.Number).Number("fare"))
+    .SplitAtRandom(0.80, new Fold(5, fold), seed: 100, testSeed: 7)
+    .Target("survived")
+    .FillMissing("age", With.Median)
+    .EncodeCategories()
+    .Normalise("age", Scale.MidRange)
+    .Normalise("fare", Scale.MidRange)
+    .Normalise("sibsp", Scale.MidRange)
+    .Normalise("parch", Scale.MidRange)
+    .Report(report => report.Measure(Metric.Accuracy, Metric.Rmse).On(Part.Validation, Part.Test).As(Shown.Numbers))
+    .Build());
+
+var across = MeasuresAcross.Of([.. found.Winner.Select(network => network.Measures!)]);
+
+foreach (var part in across.Parts)
+{
+    foreach (var measured in part.Values)
+    {
+        Console.WriteLine($"{part.Part} {measured.Metric}: {measured.Mean:0.000} ± {measured.Spread:0.000} (the average: {measured.Baseline:0.000})");
+    }
+}
+
+File.WriteAllText("folds.svg", across.AcrossFolds());
+```
+
+The spread is the sample standard deviation of the folds' values. It gives no verdict: how wide a spread may be is for the
+person who reads it. `AcrossFolds()` draws a panel to each measure, the mean of each part with its spread as a bar and the
+average of the training rows beside it — a model that beats the average by less than its folds differ by is a bar that
+reaches across it.
 
 ## A tree and a network are measured by one report
 

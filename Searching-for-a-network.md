@@ -158,6 +158,11 @@ would be chosen on rows another deal learned from. `SplitAtRandom(train, validat
 `testSeed` and lets `seed` deal the rest. With more than one deal, a study whose deals do not share one test part is refused,
 saying so.
 
+The deals can be the folds of one pipeline instead: `.SplitAtRandom(0.80, new Fold(Deals, deal), seed: 100, testSeed: 7)`
+makes deal `i` the pipeline whose validation rows are slice `i` of `Deals`, so every row is validation once, and the test
+rows are the same on every fold because the test seed deals them alone. A candidate is judged by the mean of its validation
+loss over the folds. See [[Splitting the rows]] and [[Measuring and drawing]].
+
 ## Stopping a trial that is not going anywhere
 
 `Pruner` is handed the `Progress` of each deal as it ends — the deal, the scores so far and the trials before — and stops the

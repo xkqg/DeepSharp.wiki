@@ -70,6 +70,51 @@ var description = new Sequential()
     .Dense(1);
 ```
 
+**Measure a small table on every slice of it.** A `Fold` makes one slice of the rows that learn the validation rows and the
+others the training rows, with the same test rows on every fold, so a number is not the luck of one division.
+
+```csharp
+using DeepSharp.Pipelines;
+
+var prepared = Enumerable.Range(0, 5).Select(index => Pdd.Create()
+    .ReadCsv("titanic.csv")
+    .Declare(schema => schema.Integer("survived", "pclass"))
+    .SplitAtRandom(0.80, new Fold(5, index), seed: 100, testSeed: 7)
+    .Target("survived")
+    .Build()
+    .Run()).ToArray();
+```
+
+**Move the cut of a series forward and fit again.** An `Origin` trains on the earlier blocks and validates on the next, so
+what a model learned from always came before what it is chosen on.
+
+```csharp
+using DeepSharp.Pipelines;
+
+var prepared = Enumerable.Range(0, 3).Select(index => Pdd.Create()
+    .ReadCsv("flocks.csv")
+    .Declare(schema => schema.Timestamp("day").Number("weight", "y"))
+    .OrderBy("day")
+    .SplitByTime("day", 0.80, new Origin(3, index), gap: 2)
+    .Target("y")
+    .Build()
+    .Run()).ToArray();
+```
+
+**Lay what the folds measured beside itself.** Each measure's value on every fold, their mean, their spread and the
+average beside it, and a chart of them.
+
+```csharp
+using DeepSharp.Charts;
+using DeepSharp.Pipelines;
+
+IReadOnlyList<Measures> folds = [];   // what each fold's report measured, in the order of the folds
+
+var across = MeasuresAcross.Of(folds);
+
+File.WriteAllText("folds.svg", across.AcrossFolds());
+```
+
 ## 0.12.0
 
 ### New
