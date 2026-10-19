@@ -115,6 +115,32 @@ var across = MeasuresAcross.Of(folds);
 File.WriteAllText("folds.svg", across.AcrossFolds());
 ```
 
+**Answer with several networks at once.** The best few networks of a study, or one declaration under several seeds, are trained
+behind one fit and answer as one: each member's answer comes back into the answer's own units first, and they are averaged — or
+voted for — there. The report measures the ensemble beside every member on the same rows.
+
+```csharp
+using DeepSharp.Charts;
+using DeepSharp.Learners.Networks;
+using DeepSharp.Pipelines;
+
+var pipeline = Pdd.Create()
+    .ReadCsv("titanic.csv")
+    .Declare(schema => schema.Integer("survived", "pclass").Category("sex"))
+    .SplitAtRandom(0.70, 0.15, seed: 100, testSeed: 7)
+    .EncodeCategories()
+    .Target("survived")
+    .Report(report => report.Measure(Metric.Accuracy).On(Part.Validation, Part.Test).As(Shown.Numbers))
+    .WithTorch(network => network.Dense(8).Relu().Dense(1).Adam(0.01).BinaryCrossEntropy().Run(seed: 1, epochs: 20))
+    .Build();
+
+var step = (LearnNetworkStep)pipeline.Declaration.Learner!;
+var ensemble = pipeline.RunFor(step.Needs).TrainEnsemble([step, step with { Seed = 2 }, step with { Seed = 3 }], Blend.Vote);
+
+File.WriteAllText("members.svg", ensemble.Measures!.BarsWithMembers());
+File.WriteAllText("survival.ensemble.json", ensemble.ToJson());
+```
+
 ## 0.12.0
 
 ### New

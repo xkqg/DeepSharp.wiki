@@ -20,6 +20,8 @@ question one level up: did a change to the pipeline help?
 | stop a trial that is not going anywhere | `Pruner = new MedianPruner(startup: 5, warmUp: 1).Prunes` |
 | go on from an earlier study | `study.Run(pipelineFor, earlier)` |
 | watch it, and stop it | `OnTrial = …` · `study.Run(pipelineFor, token)` |
+| answer with the best few together | `prepared.TrainEnsemble(found.Top(3))` |
+| average chances, or count votes | `Blend.Average` · `Blend.Vote` |
 | compare two pipelines | `new Comparison(network => …) { Deals = 10 }.Run(first, second)` |
 
 The rest of this page explains each one.
@@ -162,6 +164,54 @@ The deals can be the folds of one pipeline instead: `.SplitAtRandom(0.80, new Fo
 makes deal `i` the pipeline whose validation rows are slice `i` of `Deals`, so every row is validation once, and the test
 rows are the same on every fold because the test seed deals them alone. A candidate is judged by the mean of its validation
 loss over the folds. See [[Splitting the rows]] and [[Measuring and drawing]].
+
+## Several networks, one answer
+
+The best few of a study can answer together. An ensemble is networks trained behind **one** fit of the pipeline, so the rows are
+replayed and named once for all of them, each member answers them, and the answers are combined:
+
+```csharp
+using DeepSharp.Charts;
+using DeepSharp.Learners.Networks;
+using DeepSharp.Networks;
+using DeepSharp.Pipelines;
+
+var pipeline = Pdd.Create()
+    .ReadCsv("titanic.csv")
+    .Declare(schema => schema.Integer("survived", "sibsp", "parch").Category("sex").Optional("age", ColumnKind.Number).Number("fare"))
+    .SplitAtRandom(0.70, 0.15, seed: 100, testSeed: 7)
+    .FillMissing("age", With.Median)
+    .EncodeCategories()
+    .Normalise("age", Scale.MidRange)
+    .Normalise("fare", Scale.MidRange)
+    .Normalise("sibsp", Scale.MidRange)
+    .Normalise("parch", Scale.MidRange)
+    .Target("survived")
+    .Report(report => report.Measure(Metric.Accuracy, Metric.Brier).On(Part.Validation, Part.Test).As(Shown.Numbers))
+    .WithTorch(network => network.Dense(8).Relu().Dense(1).Adam(0.01).BinaryCrossEntropy().Run(seed: 1, epochs: 20))
+    .Build();
+
+var step = (LearnNetworkStep)pipeline.Declaration.Learner!;
+var prepared = pipeline.RunFor(step.Needs);
+
+// One declaration under three seeds; from a study, prepared.TrainEnsemble(found.Top(3)) takes its best three.
+var ensemble = prepared.TrainEnsemble([step, step with { Seed = 2 }, step with { Seed = 3 }], Blend.Average);
+
+var answers = ensemble.Predict(new CsvRowSource("passengers.csv")).Answers;
+File.WriteAllText("survival.ensemble.json", ensemble.ToJson());
+File.WriteAllText("members.svg", ensemble.Measures!.BarsWithMembers());
+var read = TrainedEnsemble.FromJson(File.ReadAllText("survival.ensemble.json"), NetworkCatalog.BuiltIn(), StepCatalog.BuiltIn().WithNetworks());
+```
+
+- **The answers meet in the answer's own units.** A log is undone by an exponential, and the mean of exponentials is not the
+  exponential of the mean, so each member comes back first and the ensemble is combined there. Numbers are averaged.
+- **Classes are averaged as chances, or counted.** `Blend.Vote` makes the class most members named the answer, a tie going to
+  the higher mean chance; votes of an amount are refused.
+- **The report measures the ensemble beside each member** on the very same rows. The test rows report and choose nothing: how
+  many members, and which, are chosen on the validation rows.
+- **The same declaration under the same seed twice is refused**, naming both: it trains the same network twice.
+- **The file is the ensemble's own**: its version, its blend, every network and the one pipeline. A single network's file and
+  an ensemble's are each refused by the other's reader, by name. A text holds about 40 million parameters.
 
 ## Stopping a trial that is not going anywhere
 

@@ -21,6 +21,7 @@ run, and never tune against the test rows' numbers.
 | keep the training rows a served model is watched against | `.Watch(warnAbove)` below the split |
 | measure a window of served rows against them | `prepared.Watched(window)` |
 | draw the windows one beside another | `windows.Distances()` |
+| measure an ensemble beside each member | `ensemble.Measures!.BarsWithMembers()` |
 | lay what the folds measured beside one another | `MeasuresAcross.Of(measures)` · `across.AcrossFolds()` |
 | show a correlation as numbers or a picture | `.Correlation(columns, Shown.Numbers, Coefficient.Spearman)` |
 
@@ -261,6 +262,13 @@ The spread is the sample standard deviation of the folds' values. It gives no ve
 person who reads it. `AcrossFolds()` draws a panel to each measure, the mean of each part with its spread as a bar and the
 average of the training rows beside it — a model that beats the average by less than its folds differ by is a bar that
 reaches across it.
+
+## An ensemble is measured beside its members
+
+[[Searching for a network]] trains the best few networks of a study as one ensemble. The report measures the ensemble and each member
+on the very same rows, the members' answers brought back into the answer's own units before they are combined; `BarsWithMembers()`
+draws a panel to each measure with the ensemble's bar beside every member's and the average's. What the members said together is no one text, so
+the ensemble's measures do not cross to a notebook as predictions: each member's do.
 
 ## A tree and a network are measured by one report
 
