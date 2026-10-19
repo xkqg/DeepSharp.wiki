@@ -290,14 +290,14 @@ nothing is translated between them. Each takes the settings it takes in that fil
 
 | | | |
 |---|---|---|
-| `.Dense(units, bias, weights, biasStart)` | `dense`: `units`, `bias`, `weights`, `biasStart`, `l1`, `l2`, `maxNorm`, `learns` | A layer that answers with that many numbers, each a weighted sum of the ones below it, plus a bias of its own unless `bias` is false. `weights` and `biasStart` name how its numbers start; `l1`, `l2`, `maxNorm` and `learns` are the rules its weights carry — the chain says them with `.L1(…)`, `.L2(…)`, `.MaxNorm(…)` and `.Held()` on the layer written last. Every setting but `units` is left out when it says what the layer always was. |
+| `.Dense(units, bias, weights, biasStart)` | `dense`: `units`, `bias`, `weights`, `biasStart`, `l1`, `l2`, `maxNorm`, `learns`, `rateShare`, `rank`, `alpha` | A layer that answers with that many numbers, each a weighted sum of the ones below it, plus a bias of its own unless `bias` is false. `weights` and `biasStart` name how its numbers start; `l1`, `l2`, `maxNorm` and `learns` are the rules its weights carry — the chain says them with `.L1(…)`, `.L2(…)`, `.MaxNorm(…)` and `.Held()` on the layer written last. `rateShare` is the share of the run's rate its numbers move at (`.RateShare(…)`), and `rank` and `alpha` keep a low-rank pair beside its held kernel (`.LowRank(rank, alpha)`). Every setting but `units` is left out when it says what the layer always was. |
 | `.Relu()`, `.Tanh()`, `.Sigmoid()` | `relu`, `tanh`, `sigmoid`: nothing | The activations: what is below nought left at nought, every number squashed between minus one and one, or between nought and one. |
 | `.Gelu(approximate)`, `.Silu()`, `.Mish()`, `.Selu()`, `.Softmax()` | `gelu`: `approximate`; `silu`, `mish`, `selu`, `softmax`: nothing | The smooth activations, the self-normalising one, and softmax as a layer: a last softmax before a cross-entropy is lifted into the loss. |
 | `.LeakyRelu(negativeSlope)`, `.PRelu(eachFeature)`, `.Elu(alpha)` | `leakyRelu`: `negativeSlope`; `prelu`: `eachFeature`; `elu`: `alpha` | The rectifiers that let something through below nought: a fixed share, a share they learn — one, or one for each feature — or an exponential towards minus alpha. Each door writes its own library's slope and sharing where the chain says none. |
 | `.Dropout(rate)` | `dropout`: `rate` | Leaves a share of the numbers out at every pass while training, and none while serving. |
-| `.BatchNorm(momentum, epsilon, scale, shift)` | `batchNorm`: `momentum`, `epsilon`, `scale`, `shift`, `learns` | Brings every number to the mean and spread of the rows it was trained on, then scales and shifts it by numbers it learns — unless `scale` or `shift` is false, which leaves that one out. |
-| `.LayerNorm(epsilon, scale, shift)` | `layerNorm`: `epsilon`, `scale`, `shift`, `learns` | Brings every number of one row to that row's own mean and spread, and scales and shifts it the same way. |
-| `.RmsNorm(epsilon, scale)` | `rmsNorm`: `epsilon`, `scale`, `learns` | Divides every number of one row by the root of the mean of the row's squares, and scales it; it never shifts. |
+| `.BatchNorm(momentum, epsilon, scale, shift)` | `batchNorm`: `momentum`, `epsilon`, `scale`, `shift`, `learns`, `rateShare` | Brings every number to the mean and spread of the rows it was trained on, then scales and shifts it by numbers it learns — unless `scale` or `shift` is false, which leaves that one out. |
+| `.LayerNorm(epsilon, scale, shift)` | `layerNorm`: `epsilon`, `scale`, `shift`, `learns`, `rateShare` | Brings every number of one row to that row's own mean and spread, and scales and shifts it the same way. |
+| `.RmsNorm(epsilon, scale)` | `rmsNorm`: `epsilon`, `scale`, `learns`, `rateShare` | Divides every number of one row by the root of the mean of the row's squares, and scales it; it never shifts. |
 | `.Periodic(sigma, frequencies, width, lite)` | `periodic`: `frequencies`, `sigma`, `width`, `lite` | Turns every number of the row into its cosines and sines at frequencies it learns, through a linear layer of each number's own, or one shared with `lite`; a `relu` after it makes Gorishniy et al.'s PLR. `sigma`, the spread the frequencies start from, has no default. |
 | `.Embedding(column, width)` | `embedding`: `column`, `width` | Turns the columns a category was written down as into a small vector it learns for each category, the unseen one and the gap each their own; it reads the rows as the pipeline hands them, so embeddings stand first. |
 | `.Sgd(rate, momentum)` | `sgd`: `rate`, `momentum`, `weightDecay`, `dampening`, `nesterov` | Moves every number against its gradient, carrying some of the last step's velocity. |
@@ -572,7 +572,7 @@ A layer built with its numbers in hand — `new Dense(weights, bias)` — takes 
 
 ## Penalising, bounding and holding still
 
-Three rules can ride on a layer's numbers, each about the numbers of one slot — a dense layer's weights, a convolution's
+Four rules can ride on a layer's numbers, each about the numbers of one slot — a dense layer's weights, a convolution's
 kernel, a normalisation's scale — and each said where Keras says it:
 
 | Rule | Say it | What it does | Reach for it when |
@@ -581,6 +581,7 @@ kernel, a normalisation's scale — and each said where Keras says it:
 | A penalty, `L2` | `new SlotRules { L2 = 0.0001 }`, `.L2(0.0001)` | Adds that share of the sum of their squares, with no half in it. | Weights grow large and a net memorises; a gentle pull of every weight towards nought. |
 | A bound, `MaxNorm` | `new SlotRules { MaxNorm = 3 }`, `.MaxNorm(3)` | After every step, each unit's numbers — a dense layer's column, a convolution's filter — are scaled back when their norm is over the bound. | No unit should be allowed to grow without limit. |
 | A hold, `Held` | `layer.Hold()`, `.Held()`, `new SlotRules { Held = true }` | The numbers are moved by nothing: no gradient is worked out for them and the optimizer remembers nothing of them. | A layer read from another framework whose numbers should stay while the layers after it learn, or a normalisation that should only apply what it kept. |
+| A share of the rate, `RateShare` | `layer.ScaleRate(0.1)`, `.RateShare(0.1)`, `new SlotRules { RateShare = 0.1 }` | The numbers move by the rate the schedule gives the epoch times that share, on every optimizer. | The first layers of a network read from elsewhere should move slower than the last, or a part should move faster. |
 
 <!-- example: rules -->
 ```csharp
@@ -626,6 +627,63 @@ The held layers are part of a run: a checkpoint records them, and a run that goe
 refused, naming the layer. Letting a held layer learn again is a new fit, whose optimizer starts with nothing remembered
 for it, as in PyTorch. A file records `"learns": false` beside the slot.
 
+### A rate of its own
+
+A network read from elsewhere is trained further with everything moving at one rate, and often the first layers should move
+slower than the last. A parameter says a share of the run's rate its numbers move at, and the optimizer moves it by the rate
+the schedule gives the epoch times that share — PyTorch's learning rate of a parameter group, said of the numbers it is for.
+What an optimizer remembers of a parameter is worked out from its gradients alone, so a share changes how far a step goes
+and never what is remembered, on every optimizer here.
+
+<!-- example: rate-share -->
+```csharp
+using DeepSharp.Networks;
+
+var stream = new RandomStream(42);
+var first = new Dense(14, 16, stream.Draw("initialise:0", 0, 0));
+var last = new Dense(16, 1, stream.Draw("initialise:2", 0, 0));
+var network = new LayerStack(first, new Relu(), last);
+
+first.ScaleRate(0.1);                                  // the first layer's numbers move at a tenth of the run's rate
+
+// In Keras's words, and in a declaration, the share is said of the layer written last:
+var description = new Sequential().Dense(32).RateShare(0.1).Relu().Dense(1);
+```
+
+A share is above nothing; to move nothing at all, hold the numbers still. A share of one is the whole rate, which a layer
+that says none has. A checkpoint records the shares, and a run that goes on from it under other ones is refused, naming
+each. A file records `"rateShare"` beside the slot, as the seventh version of a network's part; a network that says none is
+written as it always was. A declared layer takes `rateShare`, and the chain has `.RateShare(…)` on the layer written last.
+
+### A low-rank pair beside a held kernel
+
+A large layer is adapted by holding its kernel still and training a small pair of matrices beside it: Keras's
+`enable_lora`. A dense layer begun with a `LowRank` keeps `lora_a` and `lora_b` next to its held kernel, and answers with the
+kernel's product plus the pair's, scaled by alpha over the rank. The second matrix starts at nothing, so the answer at the
+first step is the kernel's own, and only the pair and the bias learn.
+
+<!-- example: low-rank -->
+```csharp
+using DeepSharp.Networks;
+using DeepSharp.Tensors;
+
+var description = new Sequential()
+    .Dense(32, new Beginning { LowRank = new LowRank(rank: 4, alpha: 8) })   // the kernel held, a pair of rank 4 beside it
+    .Relu()
+    .Dense(1);
+
+var stack = description.Lower(new Shape(14), new RandomStream(42));
+var dense = (Dense)stack.Layers[0];
+
+Console.WriteLine($"{dense.LowRank!.Value.Rank}: {dense.A!.Value.Shape} and {dense.B!.Value.Shape}, the kernel learns: {dense.Weight.Learns}");
+```
+
+The Keras reader reads a model that has one, in both files Keras saves a model to. The archive Keras 3 saves holds the kernel
+merged with the pair's product and neither matrix, so the layer read from it holds that kernel and begins a pair of its own;
+the HDF5 file Keras saved before holds the kernel, the bias and both matrices as they are. Both answer as Keras answers, and
+both are trained further with the kernel held. The chain has `.LowRank(rank, alpha)` on the dense layer written last, a
+declared dense layer takes `rank` and `alpha`, and a network that has a pair is written as the seventh version of its part.
+
 ### What the rules do not do
 
 - A bound by unit is not defined on a transposed convolution's kernel — it is laid out by the channels it takes, not by
@@ -634,7 +692,8 @@ for it, as in PyTorch. A file records `"learns": false` beside the slot.
 - No constraint but the largest norm is built.
 
 A declared dense layer takes `l1`, `l2`, `maxNorm` and `learns` for its weights, and the chain has `.L1(…)`, `.L2(…)`,
-`.MaxNorm(…)` and `.Held()` for the layer written last, in both vocabularies; a declared normalisation takes `learns`.
+`.MaxNorm(…)` and `.Held()` for the layer written last, in both vocabularies; a declared normalisation takes `learns`. A share of
+the rate is `rateShare` on a dense layer or a normalisation, and `.RateShare(…)` on the chain.
 
 ## A series, an image, a volume
 

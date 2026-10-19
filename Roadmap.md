@@ -38,10 +38,10 @@ below, under its own name.
 | **Done** | What the flock team asked for a third time | Bins, a periodic embedding, how alike the splits are, a better search, averaged weights, a per-key history. |
 | **Done** | The vocabulary a model is written in | The activations, normalisations, losses and measures other libraries write. |
 | **Done** | A model watched after it ships | The rows a served model meets, measured window by window against the training rows its pipeline keeps. |
+| **Done** | Training further from what was read | A rate of its own for a group of layers, and the low-rank pair beside a held kernel. |
 | **Later** | Data that is not a table | Images, sound and text read in as rows, varied while training only, and text cut into tokens. |
 | **Later** | Several networks, one answer | Networks trained apart — a study's best, or one design under other seeds — answering together. |
 | **Later** | The answer and what it is worth | Splits that cut more than once, an interval around the answer, and why a model answers as it does. |
-| **Later** | Training further from what was read | A rate of its own for a group of layers, and the low-rank pair beside a frozen layer. |
 | **Later** | A network that is not a straight line | Branches, so a residual block, a U-shaped network or two inputs can be written, read and saved. |
 | **Later** | A row that remembers | The layers that carry something from one step of a series to the next. |
 | **Later** | Attention, and what it attends over | Attention, its many-headed form, the order of a sequence, and one encoder block. |
@@ -358,6 +358,19 @@ It is the same measurement turned the other way:
 
 A model trained before its pipeline kept the rows is watched once both are made again. See [[Measuring and drawing]].
 
+### Training further from what was read
+
+A model read from elsewhere could be trained on further here, with no say over what moves but a hold: everything that was not
+held moved at one rate. Two things were missing, and both are built:
+
+- **a rate of its own for a part of the network** — a share of the run's rate, said of a layer or of a parameter, that the
+  optimizer moves its numbers by on every optimizer; PyTorch's parameter group, held to PyTorch's numbers;
+- **the low-rank pair beside a held kernel** that has become how a large layer is adapted — a dense layer keeps it as Keras's
+  `enable_lora` does, and a Keras model that has one is read in the archive Keras 3 saves and in the HDF5 file it saved
+  before, answers as Keras answers, and is trained further with the kernel held.
+
+A network that says neither is written as it always was, so every file an earlier release wrote still reads. See [[Networks]].
+
 ## What is still to come
 
 ### Data that is not a table
@@ -405,20 +418,6 @@ reader of this library reaches for most often after a model trains at all:
   it as one column moves through its range, and what a single row's answer is made of.
 
 The quantile loss it needs is built.
-
-### Training further from what was read
-
-A model read from elsewhere can be trained on further here, and with no say over what moves: everything moves, at one
-rate, all of it learning.
-
-The held-still layer is built. What it still needs:
-
-- a rate of its own for a group of layers;
-- the small pair of low-rank matrices beside a frozen layer that has become how a large layer is adapted — which a reader
-  will meet in a Keras file sooner or later anyway, since that is where it is written.
-
-It stands here because reading a model is built already, the rest of it is small, and nothing below is needed for any of
-it.
 
 ### A network that is not a straight line
 

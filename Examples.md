@@ -9,6 +9,7 @@ the [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) says w
 
 | Release | What it brought |
 |---|---|
+| [0.13.0](#0130) | What a model is worth, and more ways to train it. |
 | [0.12.0](#0120) | A model watched after it ships |
 | [0.11.0](#0110) | The third letter of the flock team, and the words a model is written in. |
 | [0.10.0](#0100) | Everything the parts can be told. |
@@ -25,6 +26,49 @@ the [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) says w
 | [0.3.0](#030) | A pipeline you can look at: every step written as a block of a notebook, and the data at any block shown on request. |
 | [0.2.0](#020) | The data half of the library: everything a set of rows goes through before a model ever sees it, declared once as a file you can save and replay. |
 | [0.1.0](#010) | The first release. |
+
+## 0.13.0
+
+### New
+
+**Train a part of a network slower than the rest.** A network read from elsewhere is trained further with its first layers
+moving at a tenth of the rate its last ones move at — PyTorch's learning rate of a parameter group, said of the layer it is
+for.
+
+```csharp
+using DeepSharp.Networks;
+
+var description = new Sequential()
+    .Dense(32).RateShare(0.1)             // this layer's numbers move at a tenth of the run's rate
+    .Relu()
+    .Dense(16)
+    .Relu()
+    .Dense(1);
+```
+
+**Adapt a model with a low-rank pair beside a held kernel.** A Keras model whose dense layer called `enable_lora` is read in
+either file Keras saves it to, answers as Keras answers, and is trained further with the kernel held and the pair learning.
+
+```csharp
+using DeepSharp.Import.Keras;
+using DeepSharp.Networks;
+
+using var file = File.OpenRead("adapted.keras");
+var read = new KerasFile().Read(file);
+
+var compiled = read.Network.Compile(new Adam(0.001), read.Loss);   // the kernel stays held; the pair and the biases learn
+```
+
+A pair can be written as well as read: a dense layer begun with a `LowRank` keeps one beside its held kernel.
+
+```csharp
+using DeepSharp.Networks;
+
+var description = new Sequential()
+    .Dense(64, new Beginning { LowRank = new LowRank(rank: 8, alpha: 16) })
+    .Relu()
+    .Dense(1);
+```
 
 ## 0.12.0
 
