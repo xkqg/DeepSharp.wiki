@@ -65,6 +65,8 @@ The first block may read a comma-separated file, a Parquet file, a sheet of an E
 `read.csv`, `read.parquet`, `read.excel` or `read.json`, as a pipeline file names them. The notebook brings those
 readers with it, as it brings the indicators and the charts, in every place it runs; no host can add another.
 
+A folder of pictures, recordings or texts has no block either: `read.images`, `read.sounds` and `read.texts` read every file again at every view, so a block naming one is refused and told to read the folder in a C# cell and hand the rows over.
+
 A window landed from a live source is a comma-separated file like any other, so a block reads it with `read.csv`. The
 notebook has no block that lands, since its blocks are read again at every gesture and landing asks an exchange — see
 [[Live sources]].

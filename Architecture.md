@@ -47,6 +47,8 @@ Src/DeepSharp.Pipelines/             the data half: the steps, the rules, the fi
                                      each learner, the report
 Src/DeepSharp.Pipelines.Parquet/     a reader of Apache Parquet files, through Parquet.Net
 Src/DeepSharp.Pipelines.Excel/       a reader of Excel workbooks, through ExcelDataReader
+Src/DeepSharp.Pipelines.Images/      a reader of a folder of pictures, a folder to a class, through StbImageSharp
+Src/DeepSharp.Pipelines.Sound/       a reader of a folder of WAV recordings, a folder to a class, through NAudio.Core
 Src/DeepSharp.Pipelines.Json/        a reader of JSON files holding an array of records
 Src/DeepSharp.Pipelines.DataFrame/   a reader of Microsoft's DataFrame, through MatPlotLibNet.DataFrame
 Src/DeepSharp.Pipelines.Indicators/  indicators over a series, as verbs

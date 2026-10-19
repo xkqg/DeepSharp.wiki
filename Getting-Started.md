@@ -39,6 +39,7 @@ dotnet add package DeepSharp.Charts
 | `DeepSharp.Charts` | its charts |
 | `DeepSharp.Pipelines` | the data half |
 | `DeepSharp.Pipelines.Parquet`, `.Excel`, `.Json` | reading those files |
+| `DeepSharp.Pipelines.Images`, `.Sound` | reading a folder of pictures or recordings |
 | `DeepSharp.Pipelines.DataFrame` | reading through Microsoft's DataFrame |
 | `DeepSharp.Pipelines.Indicators` | indicators over a series |
 | `DeepSharp.Backends.TorchSharp` | the arithmetic on libtorch — [[TorchSharp backend]] |

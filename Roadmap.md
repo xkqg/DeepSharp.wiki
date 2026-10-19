@@ -39,9 +39,9 @@ below, under its own name.
 | **Done** | The vocabulary a model is written in | The activations, normalisations, losses and measures other libraries write. |
 | **Done** | A model watched after it ships | The rows a served model meets, measured window by window against the training rows its pipeline keeps. |
 | **Done** | Training further from what was read | A rate of its own for a group of layers, and the low-rank pair beside a held kernel. |
-| **Later** | Data that is not a table | Images, sound and text read in as rows, varied while training only, and text cut into tokens. |
-| **Later** | Several networks, one answer | Networks trained apart — a study's best, or one design under other seeds — answering together. |
-| **Later** | The answer and what it is worth | Splits that cut more than once, an interval around the answer, and why a model answers as it does. |
+| **Done** | Data that is not a table | Images, sound and text read in as rows, varied while training only, and text cut into tokens. |
+| **Done** | Several networks, one answer | Networks trained apart — a study's best, or one design under other seeds — answering together. |
+| **Done** | The answer and what it is worth | Splits that cut more than once, an interval around the answer, and why a model answers as it does. |
 | **Later** | A network that is not a straight line | Branches, so a residual block, a U-shaped network or two inputs can be written, read and saved. |
 | **Later** | A row that remembers | The layers that carry something from one step of a series to the next. |
 | **Later** | Attention, and what it attends over | Attention, its many-headed form, the order of a sequence, and one encoder block. |
@@ -371,53 +371,45 @@ held moved at one rate. Two things were missing, and both are built:
 
 A network that says neither is written as it always was, so every file an earlier release wrote still reads. See [[Networks]].
 
-## What is still to come
-
 ### Data that is not a table
 
-There are convolutions over images and volumes, embeddings and the activations a transformer is made of, and still every
-row has to arrive as a table: whoever has a folder of pictures turns the pixels into columns by hand first.
+Convolutions, embeddings and the activations a transformer is made of were built, and every row still had to arrive as a table:
+whoever had a folder of pictures turned the pixels into columns by hand first. Now:
 
-What it takes:
+- **a column of arrays**, one of one shape a row, kept whole, and read by three readers — a folder of texts, of pictures and of
+  recordings, a folder to a class — that state the size every file is read as and refuse a file of another, never resizing,
+  cutting, mixing down or resampling;
+- **a variation of the training rows only** — a flip, a crop, noise — a layer of the network drawn from a seed of its own, so
+  validation, test and every report are never varied and a run can be replayed;
+- **a tokenizer** that cuts text into ids, its vocabulary learned from the training rows alone, and a layer that averages the
+  vectors it learns for a row's words.
 
-- a source that reads images, sound and text as rows of numbers, beside the files a pipeline reads today;
-- a variation of the training rows only — a flip, a crop, noise — declared in the pipeline and drawn from a seed of its
-  own, so validation and test are never varied and a run can be replayed;
-- a tokenizer that cuts text into the ids an embedding takes, learned from the training rows alone.
-
-It stands here because the layers are built and the way in is not, and because it is what a reader with anything but a
-table meets first.
+What it does not do is keep the order of the words: that is a model of a sequence, and it waits under *A row that remembers*.
+See [[Reading a file]], [[Pipeline]] and [[Networks]].
 
 ### Several networks, one answer
 
-A study tries many networks and keeps one; a comparison says whether a change helped. Neither lets several trained
-networks answer together, which is often steadier than any one of them. The average a run keeps is of one network's
-weights over its own steps, not of several networks' answers.
-
-What it takes:
-
-- networks trained apart on the rows one pipeline prepared — the best few of a study, or one design under other seeds;
-- their answers averaged, or for classes their chances averaged or their votes counted, in the answer's own units;
-- measured by the same report on the same rows as each of its members, so what the ensemble adds is a number;
-- kept as one file with the pipeline, refusing any other fit of it, as a single network is.
-
-It stands here because a study and its trained networks are built, and the rest is the answer they give together.
+A study tried many networks and kept one, and a comparison said whether a change helped, but several trained networks could not
+answer together. Now a pipeline trains the best few of a study, or one design under other seeds, behind its one fit, and they
+answer as one: their answers averaged, or for classes their chances averaged or their votes counted, in the answer's own units.
+The same report measures the ensemble on the same rows as each of its members, so what it adds is a number, and it is kept as one
+file with the pipeline, refusing any other fit of it. See [[Searching for a network]] and [[Measuring and drawing]].
 
 ### The answer and what it is worth
 
-Three things that are one piece of work — they all touch the split, the report and nothing else — and they are what a
-reader of this library reaches for most often after a model trains at all:
+Three things that touch the split, the report and nothing else, built together:
 
-- **Splits that cut more than once.** Every split here cuts once — at random, by time, or keeping the classes' shares —
-  so a small table is measured by luck and a series is not measured the way forecasting is, by moving the cut forward and
-  fitting again.
-- **A bound.** Rows set aside before anything is fitted, what is worked out from them worked out once, and the answer
-  handed back with an interval around it in its own units — which is this library's own shape rather than a new idea in
-  it.
-- **Why.** The third thing a reader asks the moment an answer appears: which column the answer leans on, what happens to
-  it as one column moves through its range, and what a single row's answer is made of.
+- **Splits that cut more than once.** A fold makes each slice of a small table the validation rows in turn, and an origin moves
+  the cut of a series forward and fits again, so what a model learned from always came before what it is chosen on; what the
+  folds measured is laid beside itself, with their mean and spread.
+- **A bound.** Rows set aside before anything is fitted, the margin worked out from them once, and the answer handed back with an
+  interval around it in its own units, for a network and for a tree alike.
+- **Why.** Which column the answer leans on, what happens to it as one column moves through its range, and what a single row's
+  answer is made of, asked of the columns as they were read.
 
-The quantile loss it needs is built.
+See [[Splitting the rows]] and [[Measuring and drawing]].
+
+## What is still to come
 
 ### A network that is not a straight line
 

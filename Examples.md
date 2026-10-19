@@ -193,6 +193,78 @@ File.WriteAllText("members.svg", ensemble.Measures!.BarsWithMembers());
 File.WriteAllText("survival.ensemble.json", ensemble.ToJson());
 ```
 
+**Read pictures from a folder, a folder to a class.** The step says the size and the channels every picture is read as; a picture
+of another size is refused, naming it, and never resized. The folder's name is the answer, and a column of nought and one for each
+class is what `Labels` hands over.
+
+```csharp
+using DeepSharp.Pipelines;
+
+var prepared = Pdd.Create()
+    .ReadImages("pets", new ImageShape(28, 28, 1))     // 28 wide, 28 high, 1 channel; pets/cat/*.png, pets/dog/*.png
+    .Declare(schema => schema.Media("image").Category("label").Integer("cat", "dog"))
+    .SplitAtRandom(0.70, 0.15, seed: 1)
+    .Labels(["cat", "dog"], ones: 1)
+    .Drop("label")
+    .Build()
+    .Run();
+```
+
+**Read recordings the same way.** A recording of another length, channel count or rate is refused, never cut, mixed or resampled.
+
+```csharp
+using DeepSharp.Pipelines;
+
+var prepared = Pdd.Create()
+    .ReadSounds("words", new SoundShape(16000, 16000, 1))   // 16000 a second, 16000 samples, 1 channel; words/yes/*.wav
+    .Declare(schema => schema.Media("sound").Category("label").Integer("yes", "no"))
+    .SplitAtRandom(0.70, 0.15, seed: 1)
+    .Labels(["yes", "no"], ones: 1)
+    .Drop("label")
+    .Build()
+    .Run();
+```
+
+**Vary the training pictures, and only those.** A flip, a shift and a little noise are drawn afresh for every batch while the
+network trains, from a seed of each layer's own, and never while it answers or is measured.
+
+```csharp
+using DeepSharp.Networks;
+using DeepSharp.Tensors;
+
+var description = new Sequential()
+    .RandomFlip(horizontal: true, vertical: false, seed: 7)
+    .RandomCrop(pad: 2, seed: 8)
+    .GaussianNoise(spread: 0.05, seed: 9)
+    .Conv2D(8, new Window(3, 3))
+    .Relu()
+    .Flatten()
+    .Dense(2);
+```
+
+**Cut text into ids and let a network learn what the words mean.** The vocabulary is the words the training rows held, most
+often first, learned from them alone: nought pads a short text, one stands for a word never seen. `TokenEmbedding` averages the
+vectors it learns for the words of a row.
+
+```csharp
+using DeepSharp.Learners.Networks;
+using DeepSharp.Pipelines;
+
+var prepared = Pdd.Create()
+    .ReadTexts("reviews")                                                     // reviews/neg/*.txt, reviews/pos/*.txt
+    .Declare(schema => schema.Text("text").Category("label").Integer("neg", "pos"))
+    .SplitAtRandom(0.70, 0.15, seed: 1)
+    .Tokenize("text", length: 64, vocabulary: 5000)                           // 64 ids a review, 5000 ids in all
+    .Labels(["neg", "pos"], ones: 1)
+    .Drop("label")
+    .WithTorch(network => network
+        .TokenEmbedding(vocabulary: 5000, width: 16)
+        .Dense(1)
+        .Adam(0.01).BinaryCrossEntropy().Run(seed: 1, epochs: 20))
+    .Build()
+    .Run();
+```
+
 ## 0.12.0
 
 ### New

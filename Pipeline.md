@@ -120,6 +120,9 @@ One verb per source, each an extension method living in the package that brings 
 | `.ReadParquet(path)` | `DeepSharp.Pipelines.Parquet` | An Apache Parquet file, which says what each of its columns holds. |
 | `.ReadExcel(path)`, `.ReadExcel(path, sheet)` | `DeepSharp.Pipelines.Excel` | A sheet of an `.xlsx`, `.xls` or `.xlsb` workbook: the first, unless one is named. |
 | `.ReadJson(path)` | `DeepSharp.Pipelines.Json` | A JSON file holding an array of records, one object a row, as an API hands them back. |
+| `.ReadTexts(path)` | `DeepSharp.Pipelines` | A folder of `.txt` files, a folder to a class: a file a row, the folder it stands in as `label`, and a column of nought and one for each class. |
+| `.ReadImages(path, shape)` | `DeepSharp.Pipelines.Images` | A folder of PNG, JPEG, BMP, GIF or TGA pictures, a folder to a class, each one cell of the `ImageShape(width, height, channels)` the step says; a picture of another size is refused, never resized. |
+| `.ReadSounds(path, shape)` | `DeepSharp.Pipelines.Sound` | A folder of WAV recordings, a folder to a class, each one cell of the `SoundShape(rate, length, channels)` the step says; a recording of another shape is refused, never cut, mixed or resampled. |
 | `.Read(rows, description)` | `DeepSharp.Pipelines` | Rows handed in: anything that can be turned into an `IRowSource`. The file records what they were, rather than pretending it can open them again. |
 | `.ReadDataFrame(frame)` | `DeepSharp.Pipelines.DataFrame` | A data frame you already hold: Microsoft's `DataFrame`, from `Microsoft.Data.Analysis`. |
 | `.ReadCsvFrame(path)` | `DeepSharp.Pipelines.DataFrame` | A CSV read through the frame's own reader, every column as text, as the file writes it: the same rows `ReadCsv` reads. |
@@ -133,10 +136,10 @@ library in itself. Anything else is one small `IRowSource` away.
 ### Readers in a pipeline file
 
 A reader of a file is a verb of the pipeline's file as well: `read.parquet`, `read.excel` and `read.json` beside
-`read.csv`. Each is opened when the pipeline runs and read again whenever it is, so a pipeline file written with any of
+`read.csv`, and `read.texts`, `read.images` and `read.sounds` for a folder to a class. Each is opened when the pipeline runs and read again whenever it is, so a pipeline file written with any of
 them replays.
 
-A catalog reads them once its package teaches it: `StepCatalog.BuiltIn().WithParquet().WithExcel().WithJson()`. A file
+A catalog reads them once its package teaches it: `StepCatalog.BuiltIn().WithParquet().WithExcel().WithJson().WithImages().WithSounds()`. A file
 that names one a catalog was never taught is refused with the name of the package it needs.
 
 ### Every value arrives as text
@@ -718,6 +721,14 @@ An unfamiliar category turns up in production sooner or later, so what happens t
 
 - `Unseen.Reserve` keeps a slot for it;
 - `Unseen.Refuse` says plainly that the data is outside what the model was trained on.
+
+### Text, cut into ids
+
+`.Tokenize(column, length, vocabulary)` learns the words of a column of text from the training rows alone — a run of letters
+and digits, in lower case, the most frequent first — and writes every row as `length` whole numbers: nought pads a short text,
+one stands for a word the training rows never held, and the words take the places from two, up to `vocabulary` ids in all. A
+longer text is cut at the length. The ids are handed over as they are and never scaled; a network reads them with
+`TokenEmbedding(vocabulary, width)`, which averages the vectors it learns for the words of a row and leaves the padding out.
 
 ### Every declared category at once
 

@@ -96,6 +96,7 @@ Each package does one thing. Add the ones you use.
 | `DeepSharp.Import.PyTorch`, `.Keras`, `.Onnx` | A model trained elsewhere, read into the same network. |
 | `DeepSharp.Charts` | The loss curve, confusion matrices, residuals, the measures and the reliability curve as SVG, and the report as HTML, drawn with MatPlotLibNet. |
 | `DeepSharp.Pipelines.Parquet`, `.Excel`, `.Json` | Read a Parquet file, an Excel sheet or a JSON file of records, as a comma-separated file is read. |
+| `DeepSharp.Pipelines.Images`, `.Sound` | Read a folder of pictures or of WAV recordings, a folder to a class, each file a row of a size the step says. |
 | `DeepSharp.Pipelines.DataFrame` | Anything that can fill Microsoft's `DataFrame`: a CSV, a database query, rows already in hand. |
 | `DeepSharp.Pipelines.Indicators` | Indicators over a series, from the published MatPlotLibNet packages. |
 | `DeepSharp.Pipelines.Binance` | Candles from Binance, fetched once over a closed window and landed as a file: see [[Live sources]]. |

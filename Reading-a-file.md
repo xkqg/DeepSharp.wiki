@@ -11,6 +11,7 @@ arrives as an absence, and it stays one until a later step settles or fills it.
 | read a comma-separated file | `Pdd.Create().ReadCsv("titanic.csv")` |
 | see a proposed kind for every column before writing the schema | `.ReadCsv("titanic.csv").ProposedKinds()` |
 | read a Parquet file, an Excel workbook or a JSON file | `.ReadParquet(path)`, `.ReadExcel(path)`, `.ReadJson(path)` — each from a package of its own |
+| read a folder of texts, pictures or recordings, a folder to a class | `.ReadTexts(path)`, `.ReadImages(path, new ImageShape(28, 28, 1))`, `.ReadSounds(path, new SoundShape(16000, 16000, 1))` — pictures and recordings each from a package of their own |
 | read two files as one source, joined on a key | `.ReadJoin("planned.csv", "arrived.csv", ["flock"], Unmatched.Refuse)` |
 | leave out a left row that has no partner, instead of stopping | `Unmatched.Drop` in place of `Unmatched.Refuse` |
 
@@ -45,6 +46,19 @@ A comma-separated file is one reader of several. Parquet, Excel workbooks and JS
 their own, so a project that reads only CSV carries only CSV.
 
 Which readers exist, and what each one does with a column it cannot make sense of, is on [[Pipeline]].
+
+## A folder to a class
+
+Pictures, recordings and texts are kept the way they are learned from: one folder to a class, one file to an example. A file is
+a row, the rows come in the order of the files' paths, and the name of the folder a file stands in is its answer — as a column
+`label`, and as a column of nought and one for each class, which `Labels` takes. A file lying beside the folders belongs to no
+class and is refused.
+
+The step says the shape every picture or recording is read as, and one that is another shape is refused, naming the file and
+both shapes. Nothing is resized, cut, mixed down or resampled, because the pipeline's file would then have no word for a thing
+that was done to the data. A row is known by what its file holds and not by where the file lies, so renaming a file or moving
+the folder changes no key. The notebook has no block for these readers, since every view would read every file again: read the
+folder in a C# cell and hand the rows over.
 
 ## Two files can be one source
 
