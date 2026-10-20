@@ -54,13 +54,14 @@ and nobody notices until the day it is edited.
 ./tools/coverage/run.ps1 -Check
 ```
 
-### The six suites
+### The seven suites
 
-The check runs every suite it finds, and there are six:
+The check runs every suite it finds, and there are seven:
 
 - **the library's**;
 - **the libtorch engine's**, which carries libtorch, as the library's never does;
 - **the ML.NET learner's**, which carries ML.NET and the native side it comes with;
+- **the ONNX writer's**, which answers every graph the writer can write through ONNX Runtime and so carries that runtime's native side;
 - **the notebook's, the host's and the server's**, which run on Verso's own engine, which needs another version of the
   C# compiler than the rest.
 

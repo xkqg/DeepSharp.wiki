@@ -329,7 +329,7 @@ The network ends where that loss takes over:
 
 ### What is read
 
-A Sequential model working in single precision, of these layers:
+A Sequential model, or a Functional one whose layers each take the layers they name, working in single precision, of these layers:
 
 | kind | Keras layers |
 |---|---|
@@ -341,6 +341,9 @@ A Sequential model working in single precision, of these layers:
 | normalisation | `BatchNormalization`, `LayerNormalization`, `GroupNormalization`, `RMSNormalization` |
 | dropout | `Dropout`, `SpatialDropout1D`, `SpatialDropout2D`, `SpatialDropout3D` |
 | lookup | `Embedding` |
+| recurrent | `LSTM`, `GRU`, alone or inside a `Bidirectional` that lays the two directions side by side |
+| attention | `MultiHeadAttention` called over one series, `use_causal_mask` included |
+| joins (Functional) | `Add`, `Concatenate` along the last axis, several inputs handed as the columns of one row |
 | shape | `Flatten`, `Reshape` |
 | activation layers | `Activation`, `ReLU`, `LeakyReLU`, `PReLU`, `ELU`, `Softmax` |
 
