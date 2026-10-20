@@ -23,6 +23,10 @@ and never sees the test rows until the report measures them.
 | Keep the network and its pipeline as one file | `trained.ToJson()` |
 | Read that file back | `TrainedNetwork.FromJson(text, NetworkCatalog.BuiltIn(), StepCatalog.BuiltIn().WithNetworks())` |
 | Draw the loss of every epoch | `trained.History!.LossCurve()` |
+| Add back what an earlier step made | `.Dense(16).Named("wide").Relu().Dense(16).Add("wide", "…")` |
+| Read a series a step at a time | `.Lstm(24)` · `.Gru(24, bothWays: true, sequences: true)` |
+| Look across the steps of a series | `.MultiHeadAttention(4)` · `.Attention(4)` · `.EncoderBlock(new EncoderShape(4, 32))` |
+| Lower the rate when the training loss stops falling | `.Plateau(patience: 5, factor: 0.5)` · `new TrainingPlateau(5, 0.5)` |
 | Train on libtorch instead of the light engine | `.On("torch")` in the chain, and `pipeline.Train(new Engines().Use("torch", TorchBackend.OnCpu()))` |
 
 The rest of this page explains each one, starting with a whole run and then each part in turn.
@@ -300,7 +304,12 @@ nothing is translated between them. Each takes the settings it takes in that fil
 | `.RmsNorm(epsilon, scale)` | `rmsNorm`: `epsilon`, `scale`, `learns`, `rateShare` | Divides every number of one row by the root of the mean of the row's squares, and scales it; it never shifts. |
 | `.Periodic(sigma, frequencies, width, lite)` | `periodic`: `frequencies`, `sigma`, `width`, `lite` | Turns every number of the row into its cosines and sines at frequencies it learns, through a linear layer of each number's own, or one shared with `lite`; a `relu` after it makes Gorishniy et al.'s PLR. `sigma`, the spread the frequencies start from, has no default. |
 | `.Embedding(column, width)` | `embedding`: `column`, `width` | Turns the columns a category was written down as into a small vector it learns for each category, the unseen one and the gap each their own; it reads the rows as the pipeline hands them, so embeddings stand first. |
-| `.TokenEmbedding(vocabulary, width)` | `tokenEmbedding`: `vocabulary`, `width` | Turns the ids a pipeline cut a text into (`.Tokenize(…)`) to one small vector: each id looked up in vectors it learns, the vectors of the row's words averaged and the padding, id nought, left out; the order of the words is not kept. It reads the rows as the pipeline hands them, so it stands first. |
+| `.Named(name)`, `.Takes(steps…)` | `name` and `takes` on any layer | The name a step goes by and the steps whose work it takes (`input` is what the network is handed), written as a list of names separated by commas. |
+| `.Add(steps…)`, `.Concatenate(steps…)`, `.Columns(first, count)` | `add`, `concatenate`: `takes`; `columns`: `first`, `count` | Add up, lay side by side, or take some columns of, what the steps made. |
+| `.Lstm(hidden, bothWays, layers, sequences)`, `.Gru(…)` | `lstm`, `gru`: `units`, `layers`, `bothWays`, `sequences` | A layer that reads a series a step at a time; given a mask as its second step, a batch of series of unequal lengths is read each as it would be read alone. |
+| `.Unpadded()` | `unpadded`: nothing | The mask of a row of ids; it takes the ids the embedding reads: `.Unpadded().Takes("input")`. |
+| `.MultiHeadAttention(heads, causal, dropout)`, `.Attention(…)`, `.SinePositions()` | `multiHeadAttention`, `attention`: `heads`, `causal`, `dropout`; `sinePositions`: nothing | Attention across the steps of a series, past the padding a mask marks; the positions of the steps. |
+| `.TokenEmbedding(vocabulary, width, keepSteps)` | `tokenEmbedding`: `vocabulary`, `width`, `keepSteps` | Turns the ids a pipeline cut a text into (`.Tokenize(…)`) to one small vector: each id looked up in vectors it learns, the vectors of the row's words averaged and the padding, id nought, left out; the order of the words is not kept. It reads the rows as the pipeline hands them, so it stands first. |
 | `.RandomFlip(seed, horizontal, vertical)` | `randomFlip`: `horizontal`, `vertical`, `seed` | Mirrors images at random while the network trains and not while it answers, each by a coin of its own; the seed is the layer's own and the run's seed moves none of it. It varies the rows themselves, so it stands first. |
 | `.RandomCrop(pad, seed)` | `randomCrop`: `pad`, `seed` | Shifts images at random while the network trains, by padding each and cutting a window of its own size out; what moves in from outside is nought. It stands first. |
 | `.GaussianNoise(spread, seed)` | `gaussianNoise`: `spread`, `seed` | Adds normal noise to every number while the network trains and not while it answers. It stands first. |
@@ -315,6 +324,7 @@ nothing is translated between them. Each takes the settings it takes in that fil
 | `.MeanAbsoluteError()`, `.Huber(delta)`, `.Quantile(quantile)` | `meanAbsoluteError`: nothing; `huber`: `delta`; `quantile`: `quantile` | An amount judged by the size of its error, by its square near the answer and its size beyond `delta`, or by the pinball loss of the value it is to stay below that share of the time. |
 | `.Focal(gamma, alpha)`, `.Hinge()`, `.Poisson(logInput)` | `focal`: `gamma`, `alpha`; `hinge`: nothing; `poisson`: `logInput`, `epsilon` | A rare class, labels of nought or one with the sure ones weighed down — `alpha` -1 for no weight, as torchvision writes it; labels at a margin of one, read by the side of nought they fall; and a count, through an exponential when the network answers with its logarithm. |
 | `.EarthMoversDistance()` | `earthMoversDistance`: nothing | An answer of shares of a whole in an order, read through a softmax: how far along the order the predicted shares have to move to be the answer's. Refused where the output is not `ordered`. |
+| `.Plateau(patience, factor, minimum)` | `schedule`: `trainingPlateau` | PyTorch's `ReduceLROnPlateau` watching the loss the run trained on, never the validation loss. |
 | `.StepDecay(every, factor)`, `.ExponentialDecay(factor)`, `.CosineDecay(epochs, minimum)`, `.WarmUp(epochs, start)` | `schedule`: `stepDecay`, `exponentialDecay`, `cosineDecay`, `linearWarmup` | How the rate changes from epoch to epoch; one schedule a declaration, the last said. Left out, the optimizer's own rate every epoch, and nothing is written. |
 | `.ClipGradients(norm)` | `clip`: a number | The most norm the gradients of a step may have together before they move the network. Left out, they are not clipped, and nothing is written. |
 | `.ClipValue(bound)` | `clipValue`: a number | The most any single gradient value may reach, either side of nothing, before the norm is clipped. Left out, no value is clipped, and nothing is written. |
@@ -400,7 +410,8 @@ which run was asked for rather than which library asked for it, and nothing woul
 
 A pipeline hands over a flat row of numbers, so the layers that work on a row are here and the ones that work on an image —
 a window over it, a reshaping of it — are not. A network that takes images is written as code and trained on data a
-pipeline did not prepare.
+pipeline did not prepare. A block (`Block`, `EncoderBlock`) is not declared either: a declaration is a flat list of named steps,
+and a description nested inside a step is written as code.
 
 ### Which engine
 
@@ -450,6 +461,10 @@ StepCatalog.BuiltIn().WithNetworks())` — and a catalog that was never taught s
 | `GlobalMaxPool1D`, `GlobalMaxPool2D`, `GlobalMaxPool3D`, `GlobalAvgPool1D`, `GlobalAvgPool2D`, `GlobalAvgPool3D` | The largest, or the average, of a whole channel: a row of channels for each example, or — with `KeepsAxes` — the axes it pooled kept as axes of one place. |
 | `SpatialDropout1D`, `SpatialDropout2D`, `SpatialDropout3D` `(rate)` | Leaves out whole channels of an example, in every place at once, while training; what is kept is scaled as dropout's is. |
 | `Flatten`, `Reshape(each)` | An example laid out as one row, or in another shape holding as many values. |
+| `Sum`, `Concatenation`, `Columns(first, count)` | What several steps made added up, laid side by side along the last axis, or some of a row's columns as a step of its own: the joins of a network that is not a line. |
+| `Lstm(recurrence, draws)`, `Gru(recurrence, draws)` | A layer that reads a series a step at a time and carries a state along it, PyTorch's `nn.LSTM` and `nn.GRU`: one layer or several, one direction or both, to the last state or at every step; weights named `weight_ih_l0`, `weight_hh_l0`, `bias_ih_l0`, `bias_hh_l0` (and `_reverse`) and kept inputs by outputs. |
+| `Unpadded`, `EveryStep(description)` | The mask of a row of ids, a one where an id is a word; and a description run over every step of a series. |
+| `Attention(attending)`, `MultiHeadAttention(embed, attending, draws)`, `SinePositions` | Scaled dot-product attention over queries, keys and values (or the series itself); multi-head attention with PyTorch's slots `in_proj_weight`, `in_proj_bias` and the linear layer `out_proj`; and the sine and cosine positions of the steps. |
 
 Each starts as PyTorch's does: weights uniform by the number of values that reach them, biases within one over its square
 root. Each forward pass and its gradients were matched against PyTorch's on the same rows.
@@ -841,6 +856,80 @@ three were matched to PyTorch's values and gradients on every engine.
 - A padding with a filling is written to the file as `"border"`; a constant padding is written as it always was.
 - ONNX's `Pad` is read as these: `reflect`, `edge` and `wrap` (from opset 19).
 
+## A network that is not a line
+
+Steps are layers under a name. A step takes the work of the step before it unless it names others, and the last step is what the
+network gives:
+
+```csharp
+using DeepSharp.Networks;
+
+var description = new Sequential()
+    .Dense(16).Named("wide")
+    .Relu()
+    .Dense(16).Named("narrow")
+    .Add("wide", "narrow")             // a residual step
+    .Dense(1);
+```
+
+- A name holds no dot or comma, is no whole number (those are the places of the steps nobody named) and is not `input`, which is
+  what the network was handed. It is the path of everything the step holds: a step called `second` holds `second.weight`.
+- A step may take only a step before it, a step that nothing takes is refused (its work would be made and never used), and a layer is
+  run once.
+- `Block(description)` is a description inside this one, as one step, its numbers found under the step's name — an encoder block is
+  one, under the names PyTorch gives a layer's state. A block may be handed the mask of the padding as a second take; the steps inside
+  it name it `input.mask`, the one name no step can have.
+- The file says the names and the steps each takes only where something does; a stack of layers alone is written as it always was.
+
+## A series, a step at a time
+
+`Lstm` and `Gru` read a series (steps by channels) and keep a state: the last, or every step.
+
+```csharp
+using DeepSharp.Networks;
+
+var description = new Sequential()
+    .TokenEmbedding(500, 16, keepSteps: true).Named("steps")
+    .Unpadded().Named("mask").Takes("input")          // a one where an id is a word, a nought where it is padding
+    .Gru(24, bothWays: true).Takes("steps", "mask")
+    .Dense(1);
+```
+
+- A batch of series of unequal lengths is read each as it would be read alone: a padding step leaves the state as it was and makes
+  nothing, and a series read backwards starts from its own end. Handed no mask, every series is as long as the batch.
+- The weights are PyTorch's, kept inputs by outputs, the gates in PyTorch's order (input, forget, cell, output; reset, update, new —
+  with the reset taken after the hidden numbers' own bias). Keras's `reset_after=False` GRU is refused by name.
+- The gradient runs back through the steps on the tape the engines already record, so no engine learned anything for it.
+- A dense layer or a normalisation works on the last axis, so it is applied to every step; `EveryStep(description)` runs a
+  description that needs a row over every step.
+
+## Looking across a series
+
+```csharp
+using DeepSharp.Networks;
+
+var description = new Sequential()
+    .TokenEmbedding(500, 16, keepSteps: true).Named("steps")
+    .Unpadded().Named("mask").Takes("input")
+    .SinePositions().Named("placed").Takes("steps")
+    .EncoderBlock(new EncoderShape(4, 32) { Masked = true }).Named("encoder").Takes("placed", "mask")
+    .GlobalAvgPool1D()
+    .Dense(1);
+```
+
+- `Attention` is scaled dot-product attention with no number of its own: given one step it looks across that series, given three
+  (`.Takes("queries", "keys", "values")`) it takes them apart, and a mask of the steps that take part is the last it is given.
+- `MultiHeadAttention` holds PyTorch's slots — `in_proj_weight` (queries, keys and values one block after another along the
+  outputs), `in_proj_bias` and the linear layer `out_proj` — and starts as PyTorch starts them.
+- Both can be causal (a step looks only at the steps up to its own) and leave out a share of their weights while they train,
+  drawn from the pass. A step with no key left to look at is made nothing, as PyTorch makes it, and never a number that is not finite.
+- `SinePositions` adds the sine and cosine positions of *Attention Is All You Need*: the even channels the sine of the step over
+  ten thousand to the power of the channel over the width, the odd the cosine.
+- `EncoderBlock` is PyTorch's `TransformerEncoderLayer`: attention, a feed-forward part, the input added back after each and a layer
+  normalisation guarding each (before them with `NormFirst`; GELU with `Gelu`; dropout with `Dropout`).
+- Each is made one series and one head at a time of the products the engines already have. Measured, a batch of 32 series of 128 steps
+  and 128 channels over 8 heads takes about 600 milliseconds to train through on the light engine and 260 on libtorch.
+
 ## Losses, optimizers and schedules
 
 | | |
@@ -860,6 +949,7 @@ three were matched to PyTorch's values and gradients on every engine.
 | `AdamW(rate) { Betas, Epsilon, WeightDecay, AmsGrad }` | PyTorch's AdamW: every number is shrunk by the rate times the decay before Adam's step, apart from its gradient. |
 | `RmsProp(rate) { Alpha, Epsilon, Momentum, WeightDecay, Centered }` | PyTorch's RMSprop. |
 | `Nadam(rate) { Betas, Epsilon, MomentumDecay, WeightDecay }` | PyTorch's NAdam. |
+| `TrainingPlateau(patience, factor) { Threshold, Cooldown, Minimum }` | PyTorch's `ReduceLROnPlateau`, asked for the rate after the losses the run trained on so far; a warm-up may hand over to it. |
 | `ConstantRate`, `StepDecay`, `ExponentialDecay`, `CosineDecay`, `LinearWarmup` | How the rate changes from epoch to epoch; a warm-up rises in a straight line from a share of the rate to the whole of it, and may hand over to another schedule. |
 
 ### How a loss reads the numbers

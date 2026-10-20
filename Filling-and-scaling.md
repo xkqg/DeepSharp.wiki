@@ -18,6 +18,7 @@ know is not learned and stands above the split instead.
 | scale by bounds you know rather than learn | `.ScaleGiven("fare", 0, 512)` above the split |
 | write a number as the bins it fills | `.PiecewiseLinear("age", bins: 8)` |
 | give every row its key's history | `.History(key: "flock", value: "weight", shrink: 5, "date", "round")` |
+| read only its last few places | `.History("flock", "weight", new HistoryReach(0, 3), "date", "round")` |
 
 The rest of this page explains each one.
 

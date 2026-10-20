@@ -94,6 +94,7 @@ Each package does one thing. Add the ones you use.
 | `DeepSharp.Learners.ML`, `.MLNet` | An ML.NET trainer behind the same seam: see [[ML.NET learner]]. |
 | `DeepSharp.Backends.TorchSharp` | The arithmetic on libtorch: `TorchBackend.OnCpu()` or `TorchBackend.OnGpu(0)`. Your application brings libtorch. |
 | `DeepSharp.Import.PyTorch`, `.Keras`, `.Onnx` | A model trained elsewhere, read into the same network. |
+| `DeepSharp.Export.Onnx` | A trained network written as an ONNX graph, answered through by ONNX Runtime as the network answers: see [[Exporting a model]]. |
 | `DeepSharp.Charts` | The loss curve, confusion matrices, residuals, the measures and the reliability curve as SVG, and the report as HTML, drawn with MatPlotLibNet. |
 | `DeepSharp.Pipelines.Parquet`, `.Excel`, `.Json` | Read a Parquet file, an Excel sheet or a JSON file of records, as a comma-separated file is read. |
 | `DeepSharp.Pipelines.Images`, `.Sound` | Read a folder of pictures or of WAV recordings, a folder to a class, each file a row of a size the step says. |
@@ -104,7 +105,7 @@ Each package does one thing. Add the ones you use.
 | `DeepSharp.Verso.Api` | Host that notebook in an application of your own. |
 | `DeepSharp.Verso.Serve` | `deepsharp-serve`, a .NET tool that shows a notebook in your browser with nothing else to install. |
 
-## Where this stands — version 0.13.0
+## Where this stands — version 0.14.0
 
 What is here works and is tested. Each release added one layer, and every release that brought something to call has its own
 examples — what is new and what was improved, in code you can copy — on the [[Examples]] page:
@@ -124,6 +125,7 @@ examples — what is new and what was improved, in code you can copy — on the 
 | 0.11 | Bins and periodic embeddings of a number, how alike the parts of a split are, a study that prunes and resumes, a running statistic per key; and the smooth activations, the group, instance and RMS normalisations, embeddings, new losses, and F1, AUC, MAPE and the Brier score. |
 | 0.12 | A model watched after it ships: the training rows kept as counts, and windows of served rows measured against them — [examples](Examples#0120). |
 | 0.13 | What a model is worth, and more ways to train it: folds and origins, an interval and a reason with every answer, networks that answer together, pictures, recordings and texts read as rows, and a rate of its own for a part of a network — [examples](Examples#0130). |
+| 0.14 | The light engine faster by the same bits, and a network that is no longer a line: branches, an LSTM and a GRU, attention and an encoder block, readers that read them, and a trained network written as an ONNX graph — [examples](Examples#0140). |
 
 What is still to come, and what is left out on purpose, is on the [[Roadmap]]. The
 [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) records exactly what each release added and why

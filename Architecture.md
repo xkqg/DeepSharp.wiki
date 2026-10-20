@@ -61,6 +61,7 @@ Src/DeepSharp.Backends.TorchSharp/   an engine on libtorch, through TorchSharp, 
 Src/DeepSharp.Import.PyTorch/        a reader of a safetensors file and of what torch.save writes
 Src/DeepSharp.Import.Keras/          a reader of the .keras and .h5 files Keras saves, through PureHDF
 Src/DeepSharp.Import.Onnx/           a reader of ONNX graphs, through OnnxSharp
+Src/DeepSharp.Export.Onnx/           a writer of ONNX graphs from a network's steps, through OnnxSharp's messages
 Src/DeepSharp.Charts/                every chart, as SVG, drawn with MatPlotLibNet; the report, as HTML
 Src/DeepSharp.Verso.Notebooks/       a pipeline written as a notebook in Verso
 Src/DeepSharp.Verso.Api/             an application of your own that hosts the notebook
@@ -100,13 +101,15 @@ A seam is only real when two implementations of it differ in kind, and each is h
 
 ### Packages that implement no seam
 
-Three kinds of package implement none of the four, on purpose, and each is a package for a reason of its own:
+Four kinds of package implement none of the four, on purpose, and each is a package for a reason of its own:
 
 - **The notebook** is a way of writing a pipeline and looking at it, and sits beside the seams as the charts do.
 - **A live source** feeds the second seam without implementing it. What it lands is a file, and the core's own
   comma-separated reader is the `IRowSource` of that landed fetch. So it is a package for what it carries — the HTTP,
   the retries and the pacing a project serving a trained model has no use for. See [[Live sources]].
 - **The indicators** are verbs over a series, a package for the library whose arithmetic they borrow.
+- **The ONNX writer** is the mirror of the importer and no fifth seam: what it writes is a file for another runtime, produced from
+  the model, so a project that only trains carries neither the messages it writes with nor the proof of them. See [[Exporting a model]].
 
 ### The notebook's packages
 

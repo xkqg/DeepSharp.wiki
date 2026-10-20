@@ -16,6 +16,7 @@ question one level up: did a change to the pipeline help?
 | draw a setting only under another's choice | `new NumberRange("momentum", 0, 0.99) { OnlyWhen = new Chosen("optimizer", "sgd") }` |
 | keep the test rows still across deals | `.SplitAtRandom(0.70, 0.15, seed: 100 + deal, testSeed: 7)` |
 | run it | `study.Run(deal => Pdd.Create()…Build())` |
+| prepare the pipeline for every candidate | `study.Run((candidate, deal) => Pdd.Create()…Build())` |
 | take the winner | `found.Best.Declared` · `found.Winner` |
 | stop a trial that is not going anywhere | `Pruner = new MedianPruner(startup: 5, warmUp: 1).Prunes` |
 | go on from an earlier study | `study.Run(pipelineFor, earlier)` |
@@ -134,6 +135,19 @@ defaults is the file it always was.
 
 Nothing about the network's shape is fixed by the study: a layer you add when `units` is above sixteen is only code. A network
 of your own, written as a step, is a candidate too: give the study a function from a candidate to a `LearnNetworkStep`.
+
+## A pipeline that depends on its candidate
+
+Handed one pipeline for each deal, a study prepares it once for each deal, as it always did. Handed a function of the candidate and
+the deal — `study.Run((candidate, deal) => …)` — it prepares the pipeline for every trial, so a way of filling a gap, a scale or a
+feature can be searched for like a learning rate:
+
+`.FillMissing("age", candidate.Choice("fill") == "mean" ? With.Mean : With.Median)`
+
+Scores are chosen between only where they were measured alike, so each preparation is held to the rows the first was judged and
+measured on: the same validation rows on a deal for every candidate, and the same rows to be measured on throughout. A pipeline that
+moves them is refused, naming the trial and the deal. A candidate may also declare several networks, each trained on every deal
+behind a pipeline of its own, and a `Judge` of your own gives the one number a deal's networks are chosen by.
 
 ## Validation chooses; the test rows are for the winner alone
 
@@ -254,6 +268,10 @@ were. Trials run one after another and share nothing they change.
 A study asks an `ISampler` for the candidate of each trial and hands it the trials that finished before. So a sampler that
 learns from them — a tree of Parzen estimators, say — can be written in any assembly and given to the study. It is handed no
 setting for a dimension not drawn under the choices drawn.
+
+Random search is the baseline a cleverer one has to beat, and it is the only sampler written here: a sampler that learns from its
+trials is a search of its own, and a candidate it hands back is held to its space by value as well as by name — a learning rate of 99
+for a range that stops at a tenth is refused before a network learns from it.
 
 Random search is the baseline a cleverer one has to beat. Whether a tree of Parzen estimators beats it depends on how many
 trials there are: over a few dozen it often does not, over a hundred it usually does.

@@ -62,6 +62,11 @@ Beyond the widths:
 - the optimizer and the run take the options PyTorch's have — `.Sgd(0.05, momentum: 0.9).Nesterov().WeightDecay(0.0001)`,
   `.ClipValue(1)`, `.StepEvery(4)`, `.Average(0.99)`.
 
+- a step can be named and take the steps it asks for — `.Dense(16).Named("wide")`, `.Add("wide", "narrow")`, `.Columns(0, 3)` — which is
+  how a residual block, two inputs or a block that reads everything before it is declared, and a layer can read a series a step at
+  a time or look across it: `.Lstm(24)`, `.Gru(24, bothWays: true)`, `.MultiHeadAttention(4)`, `.SinePositions()`;
+- the rate can follow the training loss — `.Plateau(patience: 5, factor: 0.5)`.
+
 The options that are PyTorch's alone are said in `.WithTorch(…)` and refused by name in Keras's words; the rest are said
 in both.
 

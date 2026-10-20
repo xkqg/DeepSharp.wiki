@@ -789,6 +789,12 @@ training rows never held gets that mean.
 The ordering columns are moments, whole numbers or numbers, one or several, as `order.by` takes them, and a row with a
 gap in one is refused.
 
+Told how far back to read — `new HistoryReach(shrink, window)` in place of the weight — a row reads only the last `window`
+places of the order: a flock's last three flocks. Rows of one date are one place, so a window never cuts between them and holds
+more rows than places where several share a date; what it holds is added up row by row in an order the same whatever order the
+rows were handed in; a window that holds nothing reads the mean of every training row. A window needs no weight beside it
+(`shrink: 0`), and left out the history is every earlier row and writes what it always wrote.
+
 It keeps the training rows themselves, so a row served later is answered from them alone, whatever rows come with it.
 
 ## Normalising

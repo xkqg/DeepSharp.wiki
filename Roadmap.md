@@ -42,11 +42,12 @@ below, under its own name.
 | **Done** | Data that is not a table | Images, sound and text read in as rows, varied while training only, and text cut into tokens. |
 | **Done** | Several networks, one answer | Networks trained apart — a study's best, or one design under other seeds — answering together. |
 | **Done** | The answer and what it is worth | Splits that cut more than once, an interval around the answer, and why a model answers as it does. |
-| **Later** | A network that is not a straight line | Branches, so a residual block, a U-shaped network or two inputs can be written, read and saved. |
-| **Later** | A row that remembers | The layers that carry something from one step of a series to the next. |
-| **Later** | Attention, and what it attends over | Attention, its many-headed form, the order of a sequence, and one encoder block. |
-| **Later** | Writing what others can read | Writing a model in the graph format every runtime reads. |
-| **Later** | A table of its own | A model that reads a table a column at a time, measured against ML.NET's trees. |
+| **Done** | What the flock team asked for a fourth time | The light engine's products and Adam's step faster by the very same bits, a rate that follows the training loss, a history over its last few places, and a study that prepares a pipeline for every candidate. |
+| **Done** | A network that is not a straight line | Branches: a residual block, a block that reads everything made before it, two inputs and a U, written, read and saved. |
+| **Done** | A row that remembers | An LSTM and a GRU, in one direction or both, to the last state or at every step, over series of unequal lengths. |
+| **Done** | Attention, and what it attends over | Attention, its many-headed form, the positions of the steps, and one encoder block as PyTorch makes it. |
+| **Done** | Writing what others can read | `DeepSharp.Export.Onnx`: a trained network written as an ONNX graph and answered through by ONNX Runtime. |
+| **Done** | A table of its own | A model that reads a table a column at a time was built and measured against ML.NET's trees, and not kept. |
 | **Later** | The engine's own arithmetic | Half-width numbers, a scaled loss and larger batches in the same memory, behind the seam. |
 | **Later** | More than one graphics card | One run spread over several cards, by an engine behind the seam that already does it. |
 | **Later** | Smaller numbers to serve with | A trained model kept in whole numbers of eight bits, so it answers in less memory and time. |
@@ -409,79 +410,64 @@ Three things that touch the split, the report and nothing else, built together:
 
 See [[Splitting the rows]] and [[Measuring and drawing]].
 
-## What is still to come
+### What the flock team asked for a fourth time
+
+A team that trains on a light engine asked where it could be made faster without a bit of any answer changing, and four things beside.
+
+- **The light engine's product** is worked a vector's width of columns at a time, in the order the terms stand, so every answer has the
+  very bits it had; a layer of 70 by 128 went from 316 to 47 microseconds and a product of 2^24 multiply-adds from 17.3 to 2.6
+  milliseconds. A step of Adam is one pass over the numbers instead of about twenty operations, and a host may say how many threads one
+  large product is spread over.
+- **A rate that follows the training loss**, lowered once the loss has stopped falling, never the validation loss.
+- **A history over its last few places** of the order, not every earlier row.
+- **A study that prepares a pipeline for every candidate**, and judges a model of several networks as the one model it is.
+
+See [[Networks]], [[Working out the features]] and [[Searching for a network]]; the changelog has the measured numbers.
 
 ### A network that is not a straight line
 
-Everything here is a line: layers in order, each handed what the one before it made. A reader meeting anything else
-refuses it by name — *a branch, a node taking another value than the one the node before it made, or two*. That one
-refusal is why a residual block, a dense block, a network shaped like a U, a cascade whose every added unit sees every
-earlier one, and anything with two inputs can be neither written, read nor saved here.
+A stack was a line: layers in order, each handed what the one before it made. A step may now take the work of any step before it,
+by name, so a residual block, a block that reads everything made before it, two inputs and a U can be written, read and saved.
 
-What it takes:
+- a `Sum` adds what several steps made, a `Concatenation` lays them side by side along the last axis, and `Columns` takes some of
+  a row's columns as a step of its own;
+- every step has a name, which is the path of what it holds, and the file says the steps each takes;
+- the three readers stop refusing a branch: ONNX's values, Keras's Functional model and PyTorch's modules arrive as they were.
 
-- a step that may ask for the output of a step other than the last;
-- an add and a joining of what two steps made;
-- a name per step for the asking to be written down;
-- a shape in the file for a network that is not a sequence.
-
-The readers then stop refusing a branch, and a model trained elsewhere arrives as it was.
-
-It is the hardest row on this list and the one most of what people train today needs, which is why it is here and not
-later. It needs the row that can hold a layer still, because a cascade that grows is only honest when what it added stays
-put, and every row below it waits for it.
+No engine learned anything for it: the joins are made of the products and sums every engine has. A block that holds a description of
+its own is nested in code, in the file and in the readers; a declaration in a pipeline is a flat list of named steps. See [[Networks]].
 
 ### A row that remembers
 
-The pipeline prepares a series — a course of its own for it, a feature for what comes round again, the indicators — and
-nothing on the network side carries anything from one step of that series to the next.
-
-What it takes:
-
-- the two layers that do, as every library writes them;
-- a batch whose rows are of unequal length, and the mask that says where each ends;
-- the two wrappers that make them usable: one that reads the series both ways, one that applies a layer to every step.
-
-The gradient of a network that remembers runs back through time, which is new ground for the backend that records one.
-What these layers hold inside them is not a line either, so it waits for the row above.
+The layers that carry a state from one step of a series to the next, as every library writes them: an LSTM and a GRU, in one
+direction or both, of one layer or several, to the last state or at every step. A batch of series of unequal lengths is read each as
+it would be read alone, by a mask a token embedding's padding makes, and the gradient runs back through the steps on the tape the
+engines already record. See [[Networks]].
 
 ### Attention, and what it attends over
 
-The one step everything since has been built from: attention, its many-headed form, somewhere to put the order of a
-sequence, and one encoder block that puts them together. A mask that hides what a step may not look at is what it gains,
-softmax over the last axis being a layer already.
-
-It waits for a network that may branch, since an attention block is a branch twice over. It is here rather than higher
-because almost nothing a reader of this library prepares today asks for it before that row exists.
+Scaled dot-product attention, multi-head attention with PyTorch's slots, a mask of the padding and a causal mask, the sine positions of
+the steps, and one encoder block under the names PyTorch's `TransformerEncoderLayer` gives its state. A step with no key to look at is
+made nothing, as PyTorch makes it. See [[Networks]].
 
 ### Writing what others can read
 
-Three readers are built and no writer. A model trained here runs here, and nowhere else — while the graph format every
-runtime reads is one this library already parses, with the classes for it already in hand.
+A trained network written as an ONNX graph, in a package of its own: a kind for every node, the two version numbers a graph carries,
+the oldest operator set that holds every node, and its own proof — every graph is answered through ONNX Runtime and held to the
+network's numbers. See [[Exporting a model]].
 
-Writing one back is the symmetric half of a reader that works:
-
-- a kind for every node;
-- the two version numbers a graph carries;
-- its own proof — write it, run it where it is meant to run, and hold the numbers to ours.
-
-Serving on that runtime is a smaller row beside it, and a different one: a runtime that only answers is not an engine this
-library can train on, and saying so is half of that design.
-
-It waits for the row that lets a network branch, since a writer that can only write a line would refuse the models anyone
-most wants out.
+Serving on that runtime is not built, and saying so is half of that design: a network trained behind a pipeline answers the rows the
+pipeline prepared, and a runtime that serves raw rows would answer other rows. A runtime that only answers is not an engine this
+library can train on.
 
 ### A table of its own
 
-The library's own ground is tables, and the shape that reads a table as a model of this kind — a column at a time,
-attended over — is the one piece of the current state of the art that is missing here.
+A model that reads a table a column at a time, each column a token of its own, attended over, was built to be measured and not to be
+claimed: against ML.NET's boosted trees, on the same rows, by the pipeline's own measure, on five seeds, by a rule written down before
+the first run. It did not beat the trees by more than the spread of its own seeds on the passengers or on the bike-sharing days, so it is
+not kept; the numbers are in the changelog. What it was built from — attention and the encoder block — stays.
 
-It is built to be measured, not to be claimed: against the trees from ML.NET, on the same rows, through the pipeline's own
-report, which is the only comparison that means anything. What it does not do is carry somebody else's trained weights: a
-model that arrives already knowing something is a decision about what this library ships, not a layer.
-
-It waits for the three rows above it, and it is the one row here that could turn out not to be worth its own weight,
-which is why it is not higher.
+## What is still to come
 
 ### The engine's own arithmetic
 
@@ -518,8 +504,8 @@ host it would reach stays a separate project.
 No description of a network kept beside the model and held in step with it, however convenient it would be for one
 feature. Two of those diverge on the first unusual model, and then every bug is asked twice.
 
-A network that branches is not that and is on the list above: a step may come to ask for what a step other than the last
-one made, and it does so inside the one model every engine runs and every file holds.
+A network that branches is not that and is done above: a step asks for what a step other than the last one made, and it does so
+inside the one model every engine runs and every file holds.
 
 Nor is a file written out for another runtime to read: that is written from the model and never read back as the model.
 

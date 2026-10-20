@@ -22,6 +22,7 @@
 - [[ML.NET learner]]
 - [[TorchSharp backend]]
 - [[Importing a model]]
+- [[Exporting a model]]
 - [[Notebook]]
 - [[Architecture]]
 - [[Quality]]

@@ -9,6 +9,7 @@ the [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) says w
 
 | Release | What it brought |
 |---|---|
+| [0.14.0](#0140) | Where the light engine is faster by no change of any answer, and a network is no longer a straight line: branches, a series read a step at a time, attention, and a graph that other runtimes read. |
 | [0.13.0](#0130) | What a model is worth, and more ways to train it. |
 | [0.12.0](#0120) | A model watched after it ships |
 | [0.11.0](#0110) | The third letter of the flock team, and the words a model is written in. |
@@ -26,6 +27,189 @@ the [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) says w
 | [0.3.0](#030) | A pipeline you can look at: every step written as a block of a notebook, and the data at any block shown on request. |
 | [0.2.0](#020) | The data half of the library: everything a set of rows goes through before a model ever sees it, declared once as a file you can save and replay. |
 | [0.1.0](#010) | The first release. |
+
+## 0.14.0
+
+### New
+
+**Add back what an earlier step made.** A step may take the work of any step before it, not only the last. A residual block is
+the first step's answer laid beside the third's.
+
+```csharp
+using DeepSharp.Networks;
+
+var description = new Sequential()
+    .Dense(16).Named("wide")
+    .Relu()
+    .Dense(16).Named("narrow")
+    .Add("wide", "narrow")             // what the first made, added to what the last made
+    .Dense(1);
+```
+
+**Read two inputs from one row.** `Columns` takes some of a row's columns as a step of its own, so each input is read by the
+layers that are for it, and `Concatenate` lays what they made side by side.
+
+```csharp
+using DeepSharp.Networks;
+
+var description = new Sequential()
+    .Columns(0, 3).Named("left")                                 // the first three columns
+    .Columns(3, 2).Takes("input").Named("right")                 // the next two, from the same row
+    .Dense(4).Takes("left").Named("fromLeft")
+    .Dense(4).Takes("right").Named("fromRight")
+    .Concatenate("fromLeft", "fromRight")
+    .Dense(1);
+```
+
+**Read a text a word at a time.** The ids a tokenizer cut the text into each keep a vector of their own at their step, the padding
+becomes the mask a recurrent layer reads, and a short text is read as it would be read alone.
+
+```csharp
+using DeepSharp.Learners.Networks;
+using DeepSharp.Pipelines;
+
+var pipeline = Pdd.Create()
+    .ReadCsv("reviews.csv")
+    .Declare(schema => schema.Text("review").Integer("good"))
+    .SplitAtRandom(0.60, 0.20, 3)
+    .Tokenize("review", length: 20, vocabulary: 500)
+    .Target("good")
+    .WithTorch(network => network
+        .TokenEmbedding(vocabulary: 500, width: 16, keepSteps: true).Named("steps")
+        .Unpadded().Named("mask").Takes("input")                  // a one where an id is a word, a nought where it is padding
+        .Gru(24).Takes("steps", "mask")                           // Lstm(24, bothWays: true, layers: 2) reads it both ways, two deep
+        .Dense(1)
+        .Adam(0.01).BinaryCrossEntropy().Run(seed: 1, epochs: 30))
+    .Build();
+```
+
+**Look across the words of a text.** Attention makes each step out of the steps it looks at, past the padding the mask marks,
+and the positions say where each step stands. The same words, declared in a pipeline:
+
+```csharp
+using DeepSharp.Learners.Networks;
+using DeepSharp.Pipelines;
+
+var pipeline = Pdd.Create()
+    .ReadCsv("reviews.csv")
+    .Declare(schema => schema.Text("review").Integer("good"))
+    .SplitAtRandom(0.60, 0.20, 3)
+    .Tokenize("review", length: 20, vocabulary: 500)
+    .Target("good")
+    .WithTorch(network => network
+        .TokenEmbedding(vocabulary: 500, width: 16, keepSteps: true).Named("steps")
+        .Unpadded().Named("mask").Takes("input")
+        .SinePositions().Named("placed").Takes("steps")
+        .MultiHeadAttention(heads: 4).Named("attended").Takes("placed", "mask")
+        .Flatten()
+        .Dense(1)
+        .Adam(0.01).BinaryCrossEntropy().Run(seed: 1, epochs: 30))
+    .Build();
+```
+
+**An encoder block, as PyTorch makes one.** In code, one step holds the whole block, under the names PyTorch's
+`TransformerEncoderLayer` gives its state — `self_attn.in_proj_weight`, `linear1.weight`, `norm1.weight` — so a state dict trained
+there goes in by name.
+
+```csharp
+using DeepSharp.Networks;
+
+var description = new Sequential()
+    .TokenEmbedding(500, 16, keepSteps: true).Named("steps")
+    .Unpadded().Named("mask").Takes("input")
+    .SinePositions().Named("placed").Takes("steps")
+    .EncoderBlock(new EncoderShape(4, 32) { Masked = true }).Named("encoder").Takes("placed", "mask")   // the padding mask is its second take
+    .GlobalAvgPool1D()
+    .Dense(1);
+```
+
+**Write a trained network as an ONNX graph.** The package `DeepSharp.Export.Onnx` writes a stack of steps in the oldest operator
+set that holds every node, with the output activation its loss applies as the last node; any runtime that reads ONNX answers
+as the network does.
+
+```csharp
+using DeepSharp.Export.Onnx;
+using DeepSharp.Networks;
+using DeepSharp.Tensors;
+
+var network = new Sequential().Dense(16).Relu().Dense(1).Lower(new Shape(14), new RandomStream(1));
+
+using var file = File.Create("passenger.onnx");
+new OnnxExport(new Shape(14)).Write(network, new BinaryCrossEntropy(), file);   // a row of fourteen numbers in, a chance out
+```
+
+**Lower the rate when the training loss stops falling.** PyTorch's `ReduceLROnPlateau`, watching the loss the run trained on and
+never the validation loss, so the rows a model is chosen on do not shape its weights.
+
+```csharp
+using DeepSharp.Learners.Networks;
+using DeepSharp.Pipelines;
+
+var pipeline = Pdd.Create()
+    .ReadCsv("titanic.csv")
+    .Declare(schema => schema.Integer("survived", "sibsp", "parch").Number("fare"))
+    .SplitAtRandom(0.70, 0.15, seed: 100)
+    .Target("survived")
+    .Normalise("fare", "sibsp", "parch")
+    .WithTorch(network => network
+        .Dense(8).Relu().Dense(1)
+        .Adam(0.01).BinaryCrossEntropy()
+        .Plateau(patience: 5, factor: 0.5)       // after five epochs without a fall, half the rate
+        .Run(seed: 1, epochs: 100))
+    .Build();
+```
+
+**Read only the last few rows of a key's history.** A flock's last three flocks, rather than every flock it ever had.
+
+```csharp
+using DeepSharp.Pipelines;
+
+var prepared = Pdd.Create()
+    .ReadCsv("flocks.csv")
+    .Declare(schema => schema.Timestamp("date").Integer("round").Category("flock").Number("weight", "y"))
+    .OrderBy("date", "round")
+    .SplitByTime("date", train: 0.70, validation: 0.15)
+    .Target("y")
+    .History("flock", "weight", new HistoryReach(Shrink: 0, Window: 3), "date", "round")   // the mean of the last three places of the order
+    .Build()
+    .Run();
+```
+
+**A pipeline that depends on the candidate.** A study handed a pipeline for each candidate and deal prepares it for every trial,
+and holds each preparation to the rows the first was judged on, so the scores can be compared.
+
+```csharp
+using DeepSharp.Learners.Networks;
+using DeepSharp.Pipelines;
+
+Pipeline PipelineFor(Candidate candidate, int deal) => Pdd.Create()
+    .ReadCsv("titanic.csv")
+    .Declare(schema => schema.Integer("survived", "sibsp", "parch").Optional("age", ColumnKind.Number).Number("fare"))
+    .SplitAtRandom(0.70, 0.15, seed: 100 + deal, testSeed: 7)
+    .Target("survived")
+    .FillMissing("age", candidate.Choice("fill") == "mean" ? With.Mean : With.Median)    // the way a gap is filled is searched for too
+    .Normalise("age", "fare", "sibsp", "parch")
+    .Build();
+
+var space = new SearchSpace([new LogRange("rate", 1e-3, 1e-1), new Choices("fill", ["median", "mean"])]);
+var study = new Study(space, (candidate, network) => network
+    .Dense(8).Relu().Dense(1).Adam(candidate.Number("rate")).BinaryCrossEntropy().Run(seed: 1, epochs: 10))
+{ Trials = 8, Sampler = new RandomSampler(11) };
+
+var found = study.Run(PipelineFor);
+```
+
+### Improved
+
+**Spread a large product over threads.** The light engine starts no thread unless it is told it may; told, it spreads a product of
+2^24 multiply-adds or more over stretches of its rows, and every answer has the very bits it has on one.
+
+```csharp
+using DeepSharp.Networks;
+using DeepSharp.Tensors;
+
+var options = new FitOptions(seed: 1) { Epochs = 10, Backend = new CpuBackend { Threads = 4 } };
+```
 
 ## 0.13.0
 

@@ -19,6 +19,7 @@ none, and whatever does not fit is refused by name rather than guessed.
 | Keep a layer as it was read | `layer.Hold()` |
 | Serve an import without a fit | `saved.Network.Predict(features, saved.Loss, engine)` |
 | Read another framework's files | implement `IImporter` |
+| Write a network as an ONNX graph | `new OnnxExport(shape).Write(network, loss, stream)` — see [[Exporting a model]] |
 
 The rest of this page explains each one: first how numbers go in, then each framework, then training an import further.
 
@@ -465,6 +466,11 @@ The graph is read once and lowered onto the layers it is, never kept beside them
 | an InstanceNormalization, a GroupNormalization as opset 21 has it (a scale and a shift per channel; opsets 18 to 20 keep them per group and are refused), an RMSNormalization | those normalisations |
 | a Flatten, or a Reshape that flattens each example | a flatten |
 | a Relu, a Tanh, a Sigmoid, a Gelu, a LeakyRelu, a PRelu, an Elu, a Selu or a Mish | that activation |
+| an Add of two values the graph works out, a Concat of several | a sum of two steps, the steps laid side by side along the last axis |
+| a Split or a Slice of a row's columns (or an image's channels) | a block of columns, a step of its own |
+| an LSTM or a GRU started from nought | a recurrent layer, in one direction or both, to the last states or at every step |
+| an Attention of operator set 23 over three steps (or one) | attention taking the steps that made its queries, keys and values |
+| a MatMul of a series by weights the graph holds | a dense layer over the channels of every step |
 | a Softmax | a layer between others |
 | a Pad | a padding (below) |
 | a Cast into single-precision numbers | nothing |
@@ -497,6 +503,9 @@ Layouts are what each node declares, never what the numbers look like:
 - a series, an image or a volume flattened channel by channel there is flattened place by place here, so the numbers
   along such a row are turned from the one order to the other.
 
+A series an LSTM or a GRU reads is taken step by batch by channel by the Transpose that first takes it, and what they give is put
+back by the squeezes, transposes, gathers and reshapes PyTorch's exporter writes; none of those is a layer here.
+
 Series, images and volumes go into the network, and come out, with their channels last. A graph that takes them
 channels last, as tf2onnx's does, says so with the Transpose that moves them after the batch before its convolutions.
 That Transpose, and the one moving them back before its flatten, are nothing here.
@@ -524,7 +533,11 @@ one.
 
 At its node, and every such node at once:
 
-- a branch — a node taking another value than the one the node before it made, or two;
+- a node taking values no node made, or several that are no Add of two or Concat;
+- an LSTM or a GRU given the lengths of its series, a state the graph works out, peepholes, other activations, a clip, a batch-first
+  layout, a direction back alone, a GRU that resets before the product; one whose steps and last states are both taken; and the last
+  states of a stack of layers picked out by Gather and Concat;
+- an Attention given a mask, a scale of its own, a softcap, its scores handed on, or a past of keys;
 - any other operator;
 - a max pooling's `storage_order`, or its second output when the graph uses it;
 - a Cast into another type;
