@@ -225,6 +225,9 @@ hands every step fresh copies of its rows:
 - **At Titanic's size** the light engine is the faster. libtorch spends longer handing each small operation over than
   the operation takes, and a card longer still, each operation handed across to it and the loss read back.
 - **At a convolution's size** libtorch is the faster, and a card pays at a larger size still.
+- **At attention's size** libtorch is the faster by far: it multiplies a batch of series block by block with its own batched
+  product, so 32 series of 128 steps and 128 channels over 8 heads take about 45 milliseconds a training step where the light
+  engine takes about 500.
 
 These are one machine's numbers, not a promise about another's.
 

@@ -340,6 +340,16 @@ member that takes a tensor — every network written as code among them — and 
 What the seam refuses is said once, in `TensorOperandExtensions`, and every engine asks it first, so each refuses what
 the light one refuses, in the same words.
 
+### What an engine may have beyond the seam is a capability
+
+A faster way to do what the seam already asks is an interface an engine may implement, not a member every engine must: a
+product that leaves out a copy (`IMultipliesTurnedLeft`), a step of Adam in one pass (`IStepsAdam`), and matrices stacked
+on their rows multiplied block by block (`IMultipliesInBlocks`, which attention is built on). Whoever needs one asks for it
+through the seam's own words — `backend.MatMulInBlocks(...)` — and an engine that has not got it is asked for the operations
+it has, to the same numbers, only slower. So an engine written before a capability existed still compiles and answers as it
+did. The cost of that choice is that an engine which wraps another has to pass a capability on, or it is the engine that has
+not got it.
+
 ### Every engine is held to one contract, per operation and per step
 
 The tests of the seam, the layers, the losses, the optimizers, the loop and the network's file are written once,

@@ -448,7 +448,8 @@ engines already record. See [[Networks]].
 
 Scaled dot-product attention, multi-head attention with PyTorch's slots, a mask of the padding and a causal mask, the sine positions of
 the steps, and one encoder block under the names PyTorch's `TransformerEncoderLayer` gives its state. A step with no key to look at is
-made nothing, as PyTorch makes it. See [[Networks]].
+made nothing, as PyTorch makes it. A batch of series is multiplied block by block, by an engine that has that product (the light engine and
+libtorch do) and by the products every engine has on one that has not, so what attention costs grows in proportion to the batch. See [[Networks]].
 
 ### Writing what others can read
 

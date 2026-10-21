@@ -83,6 +83,20 @@ var pipeline = Pdd.Create()
     .Build();
 ```
 
+**Keep every step of a series, and work on each.** A recurrent layer that keeps `sequences` hands on the state of every step, a dense
+layer works on the last axis so it is applied to each of them, and `EveryStep` runs a whole description over every step.
+
+```csharp
+using DeepSharp.Networks;
+
+var description = new Sequential()
+    .Lstm(32, sequences: true)                                 // the state at every step, not only the last
+    .Dense(8).Relu()                                           // applied to the channels of every step
+    .EveryStep(new Sequential().Dense(4).Relu())               // any description, run over every step
+    .GlobalAvgPool1D()
+    .Dense(1);
+```
+
 **Look across the words of a text.** Attention makes each step out of the steps it looks at, past the padding the mask marks,
 and the positions say where each step stands. The same words, declared in a pipeline:
 
@@ -123,6 +137,20 @@ var description = new Sequential()
     .Dense(1);
 ```
 
+**Hand a block the mask of the padding.** A block whose steps name `Step.Mask` takes the mask as its second take, so attention
+inside it looks at no padding, and a text of any length is read as it would be read alone.
+
+```csharp
+using DeepSharp.Networks;
+
+var description = new Sequential()
+    .TokenEmbedding(500, 16, keepSteps: true).Named("steps")
+    .Unpadded().Named("mask").Takes("input")
+    .Block(new Sequential().MultiHeadAttention(4).Named("self_attn").Takes(Step.Input, Step.Mask)).Named("encoder").Takes("steps", "mask")
+    .GlobalAvgPool1D()
+    .Dense(1);
+```
+
 **Write a trained network as an ONNX graph.** The package `DeepSharp.Export.Onnx` writes a stack of steps in the oldest operator
 set that holds every node, with the output activation its loss applies as the last node; any runtime that reads ONNX answers
 as the network does.
@@ -136,6 +164,26 @@ var network = new Sequential().Dense(16).Relu().Dense(1).Lower(new Shape(14), ne
 
 using var file = File.Create("passenger.onnx");
 new OnnxExport(new Shape(14)).Write(network, new BinaryCrossEntropy(), file);   // a row of fourteen numbers in, a chance out
+```
+
+**Read a model trained elsewhere that branches, reads a series or looks across it.** A Keras Functional model with its `Add`, its
+`LSTM` or `GRU` and its `MultiHeadAttention`, an ONNX graph with its `LSTM`, `Split` or `Attention` nodes, and a PyTorch state dict
+of modules called as the steps are, arrive as the network they are, answering as they answered.
+
+```csharp
+using DeepSharp.Import.Keras;
+using DeepSharp.Import.Onnx;
+using DeepSharp.Networks;
+using DeepSharp.Tensors;
+
+using var keras = File.OpenRead("encoder.keras");
+var saved = new KerasFile().Read(keras);                      // the .h5 file Keras saved before it reads the same way
+
+using var graph = File.OpenRead("encoder.onnx");
+var fromGraph = new OnnxFile(new BinaryCrossEntropy()).Read(graph);   // a graph names no loss, so it is handed one
+
+var series = Tensor.From(new Shape(1, 5, 8), Enumerable.Range(0, 40).Select(at => at / 40f).ToArray());
+var answer = saved.Network.Predict(series, saved.Loss, new CpuBackend());
 ```
 
 **Lower the rate when the training loss stops falling.** PyTorch's `ReduceLROnPlateau`, watching the loss the run trained on and
@@ -197,6 +245,58 @@ var study = new Study(space, (candidate, network) => network
 { Trials = 8, Sampler = new RandomSampler(11) };
 
 var found = study.Run(PipelineFor);
+```
+
+**Judge several networks as one answer.** A candidate may declare several networks, each trained behind a pipeline of its own, and
+a `Judge` of yours gives the one number a deal's networks are chosen by — here the two validation losses added, but it may be
+whatever the networks together are for.
+
+```csharp
+using DeepSharp.Learners.Networks;
+using DeepSharp.Networks;
+using DeepSharp.Pipelines;
+
+Pipeline Passengers(int deal) => Pdd.Create()
+    .ReadCsv("titanic.csv")
+    .Declare(schema => schema.Integer("survived", "sibsp", "parch").Number("fare"))
+    .SplitAtRandom(0.70, 0.15, seed: 100 + deal, testSeed: 7)
+    .Target("survived")
+    .Normalise("fare", "sibsp", "parch")
+    .Build();
+
+// A network declared on its own: the step a pipeline would hold, taken out of one.
+LearnNetworkStep Declared(int units, double rate) => (LearnNetworkStep)Pdd.Create()
+    .ReadCsv("titanic.csv")
+    .Declare(schema => schema.Integer("survived", "sibsp", "parch").Number("fare"))
+    .SplitAtRandom(0.70, 0.15, seed: 100)
+    .Target("survived")
+    .WithTorch(network => network.Dense(units).Relu().Dense(1).Adam(rate).BinaryCrossEntropy().Run(seed: 1, epochs: 10))
+    .Build().Declaration.Learner!;
+
+var space = new SearchSpace([new LogRange("rate", 1e-3, 1e-1)]);
+var study = new Study(space, candidate => (IReadOnlyList<LearnNetworkStep>)[Declared(8, candidate.Number("rate")), Declared(4, candidate.Number("rate"))])
+{
+    Trials = 6,
+    Sampler = new RandomSampler(11),
+    Judge = networks => networks.Sum(network => network.History!.Epochs.Last().ValidationLoss ?? double.NaN),
+};
+
+var found = study.Run((candidate, deal) => (IReadOnlyList<Pipeline>)[Passengers(deal), Passengers(deal)]);
+var kept = found.Best.Members;                                 // every network of the best trial, declared
+```
+
+**Multiply matrices block by block.** Matrices laid one beneath the other, a block for each series, are multiplied block with block
+in one operation on an engine that has it — the light engine and libtorch — and on any other by the products it has, to the same
+numbers. This is what attention is built on, so what it costs grows with the batch.
+
+```csharp
+using DeepSharp.Tensors;
+
+ITensorBackend engine = new CpuBackend();
+var queries = Tensor.From(new Shape(6, 4), Enumerable.Range(0, 24).Select(at => at / 24f).ToArray());   // 3 series of 2 steps
+var keys = Tensor.From(new Shape(9, 4), Enumerable.Range(0, 36).Select(at => at / 36f).ToArray());      // 3 series of 3 steps
+
+var scores = engine.MatMulInBlocks(queries, keys, new BlockProduct(3) { TurnRight = true });            // 3 blocks of 2 by 3: 6 rows, 3 columns
 ```
 
 ### Improved
