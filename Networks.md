@@ -927,8 +927,9 @@ var description = new Sequential()
   ten thousand to the power of the channel over the width, the odd the cosine.
 - `EncoderBlock` is PyTorch's `TransformerEncoderLayer`: attention, a feed-forward part, the input added back after each and a layer
   normalisation guarding each (before them with `NormFirst`; GELU with `Gelu`; dropout with `Dropout`).
-- Each is made one series and one head at a time of the products the engines already have. Measured, a batch of 32 series of 128 steps
-  and 128 channels over 8 heads takes about 600 milliseconds to train through on the light engine and 260 on libtorch.
+- Each is made one head at a time, the series of a batch laid one beneath the other and multiplied block by block, so what it costs
+  grows in proportion to the batch. Measured, a batch of 32 series of 128 steps and 128 channels over 8 heads takes about 500
+  milliseconds to train through on the light engine and 45 on libtorch.
 
 ## Losses, optimizers and schedules
 
