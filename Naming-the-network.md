@@ -16,6 +16,7 @@ rule to remember: one learner a declaration, so comparing two learners is two de
 | give a layer a penalty, a bound or a hold | `.L2(0.0001)`, `.MaxNorm(3)`, `.Held()` |
 | set the optimizer's options | `.Sgd(0.05, momentum: 0.9).Nesterov().WeightDecay(0.0001)` |
 | set the run's options | `.ClipValue(1)`, `.StepEvery(4)`, `.Average(0.99)` |
+| scale the loss, or work the layers out again to fit a larger batch | `.LossScale(65536)`, `.Recompute()` |
 | train what the pipeline names | `pipeline.Train()` |
 | name a trainer from ML.NET instead, and train it | `.WithML(trainer => trainer.FastTree())`, then `pipeline.TrainWithML()` |
 
@@ -60,7 +61,8 @@ Beyond the widths:
 - a layer can be left without its bias, started another way, and given a penalty, a bound or a hold —
   `.Dense(16, bias: false).L2(0.0001)`, `.MaxNorm(3)`, `.Held()`;
 - the optimizer and the run take the options PyTorch's have — `.Sgd(0.05, momentum: 0.9).Nesterov().WeightDecay(0.0001)`,
-  `.ClipValue(1)`, `.StepEvery(4)`, `.Average(0.99)`.
+  `.ClipValue(1)`, `.StepEvery(4)`, `.Average(0.99)`; a loss scaled so that small gradients survive an engine that keeps its work
+  in half the width, and layers whose workings are thrown away and worked out again — `.LossScale(65536)`, `.Recompute()`.
 
 - a step can be named and take the steps it asks for — `.Dense(16).Named("wide")`, `.Add("wide", "narrow")`, `.Columns(0, 3)` — which is
   how a residual block, two inputs or a block that reads everything before it is declared, and a layer can read a series a step at

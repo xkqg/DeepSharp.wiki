@@ -13,6 +13,9 @@ dependency of the model — so nothing about a network or its file says which en
 | Add the engine | `dotnet add package DeepSharp.Backends.TorchSharp`, plus one libtorch package |
 | An engine on the processor | `TorchBackend.OnCpu()` |
 | An engine on the first graphics card | `TorchBackend.OnGpu(0)` |
+| Keep its work in half the width | `TorchBackend.OnGpu(0, Precision.BFloat16)`, or `Precision.Half` with a loss scale |
+| Scale the loss so small gradients survive | `new FitOptions(seed: 42) { LossScale = LossScale.Dynamic() }` |
+| Work layers out again to fit a larger batch | `new FitOptions(seed: 42) { Recompute = Recompute.Layers("encoder") }` |
 | Train a run on it | `new FitOptions(seed: 42) { Backend = TorchBackend.OnCpu() }` |
 | Say in a declared network which engine it runs on | `.On("torch")` |
 | Give that name an engine when you train | `pipeline.Train(new Engines().Use("torch", TorchBackend.OnCpu()))` |
@@ -145,6 +148,60 @@ What that drift looks like on the networks sample's Titanic run:
 The engine never sets how many threads libtorch works with — that is the application's to say, for the whole process.
 It never draws from libtorch's random generator either: every draw a run makes is DeepSharp's own, counted from its
 seed. Two hundred Titanic steps came to the same bits at 1, 4, 16 and 32 threads.
+
+## Keeping the work in half the width
+
+`TorchBackend.OnGpu(0, Precision.BFloat16)` keeps what the engine works out in sixteen bits: the products, and everything that
+follows a product — the row a layer adds, the rectified, the sigmoid. The numbers a network learns stay in thirty-two bits, taken
+in at sixteen where a product reads them, and the step of an optimizer moves the thirty-two. What must not lose its digits — the
+exponent, the logarithm, a root, a quotient, a mean, a total — is worked out in thirty-two bits, and so is a sum of gradients.
+
+| | `Precision.BFloat16` | `Precision.Half` |
+|---|---|---|
+| Bits | 16: the exponent of a single number, three digits | 16: five bits of exponent, more digits |
+| Needs a loss scale | No: it holds as small a number as a single number does | Yes: below 0.00006 it is coarse, above 65504 lost |
+| On the processor | As fast as the processor makes it | Refused, naming what it costs: about six hundred times as long for a product, unless the processor has AVX512-FP16 or AVX-NE-CONVERT |
+| On a card | Faster than full width | Faster than full width |
+
+A checkpoint of such a run names the width beside the engine, and a run goes on from it only on an engine made the same way; an
+engine at full width names itself as it always did. The width is the engine's and never the network's or its file's, so a network
+trained at one width is read back and served at another.
+
+### What it buys
+
+Measured on an RTX 5070 Ti, a stack of dense layers 2048 wide:
+
+| | full width | `BFloat16` | `Half` |
+|---|---|---|---|
+| The largest batch of eight layers that fits, in rows | 41984 | 80896 | 80896 |
+| A step of three layers, batches of 2048 and 4096, against full width | 1 | 1.08, 0.94 | 1.08, 0.90 |
+| A step of eight layers, batches of 2048 and 4096, against full width | 1 | 0.77, 0.55 | 0.80, 0.59 |
+| The validation loss of the passengers' network, 30 epochs, three seeds, against full width | 0.4128 | +0.19 per cent | −1.20 per cent (−0.27 with the loss scale) |
+
+Each step time is the median of 11 runs taken in turn, one process to a run.
+
+### Scaling the loss
+
+`new FitOptions(seed) { LossScale = LossScale.Dynamic() }` is PyTorch's gradient scaler, and in a declaration it is
+`.LossScale(65536)`. Every gradient is worked back from a seed that is a power of two, so scaling and scaling down again costs not a
+digit. A step whose gradients are not numbers is skipped — nothing moves — the scale is halved and `Epoch.Skipped` counts it; after
+2000 clean steps in a row the scale doubles. `LossScale.Fixed(scale)` stays where it is. A run that scales is the run that does not,
+to the bit, wherever nothing overflows; `BFloat16` with a scale gave the same numbers to the digit as without one. A checkpoint records
+the scale and where it had got to, and a run going on from it under another scale, or none, is refused.
+
+### Working layers out again
+
+`new FitOptions(seed) { Recompute = Recompute.Layers("encoder") }`, or `.Recompute()` in a declaration, throws a layer's workings away
+after its forward pass and works them out again when the way back reaches it: one more forward pass of that layer, the same run to the
+bit, and a larger batch in the same memory. It pays most for a layer whose workings are larger than what it makes — attention, a
+recurrent layer, an encoder block. Four encoder blocks of 128 channels over 128 steps fit 384 series kept and 1344 worked out again;
+a stack of eight dense layers fits 41984 rows kept and 48128 worked out again, at a step 1.2 to 1.3 times as long.
+
+### A full card is asked again
+
+What libtorch holds is let go of by the .NET collector, which runs when it is told of enough memory and not when the card is full.
+An allocation that fails for want of room while the card holds garbage the collector has not reached is asked for again, once,
+after a collection. The largest batch of the eight-layer stack that fits at full width went from 21504 rows to 41984.
 
 ## Gradients
 

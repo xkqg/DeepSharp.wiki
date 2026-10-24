@@ -9,6 +9,7 @@ the [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) says w
 
 | Release | What it brought |
 |---|---|
+| [0.15.0](#0150) | The engine's own arithmetic: the work kept in half the width, a loss that is scaled so small gradients survive, and layers worked out again to fit a larger batch. |
 | [0.14.0](#0140) | Where the light engine is faster by no change of any answer, and a network is no longer a straight line: branches, a series read a step at a time, attention, and a graph that other runtimes read. |
 | [0.13.0](#0130) | What a model is worth, and more ways to train it. |
 | [0.12.0](#0120) | A model watched after it ships |
@@ -27,6 +28,107 @@ the [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) says w
 | [0.3.0](#030) | A pipeline you can look at: every step written as a block of a notebook, and the data at any block shown on request. |
 | [0.2.0](#020) | The data half of the library: everything a set of rows goes through before a model ever sees it, declared once as a file you can save and replay. |
 | [0.1.0](#010) | The first release. |
+
+## 0.15.0
+
+### New
+
+**Scale the loss when the work is kept in half the width.** A run on an engine that keeps its work in 16 bits can lose a small
+gradient. The loss is scaled by a power of two, so scaling and scaling down again costs not a digit; a step whose gradients are not
+numbers is skipped and the scale halved, and after enough clean steps it doubles. The engine that keeps its work in half the width
+is `TorchBackend.OnGpu(0, Precision.Half)` (or `Precision.BFloat16`, which needs no scale); the options below are the same
+whichever engine they are handed.
+
+```csharp
+using DeepSharp.Learners.Networks;
+using DeepSharp.Networks;
+using DeepSharp.Pipelines;
+using DeepSharp.Tensors;
+
+var prepared = Pdd.Create()
+    .ReadCsv("titanic.csv")
+    .Declare(schema => schema.Integer("survived", "sibsp", "parch").Category("pclass", "sex").Optional("age", ColumnKind.Number).Number("fare"))
+    .SplitStratified("survived", train: 0.70, validation: 0.15)
+    .Target("survived")
+    .FillMissing("age", With.Median)
+    .EncodeCategories()
+    .Normalise("age", "fare", "sibsp", "parch")
+    .Build()
+    .Run();
+
+var options = new FitOptions(seed: 1)
+{
+    Epochs = 30,
+    Backend = new CpuBackend(),                       // TorchBackend.OnGpu(0, Precision.Half) where a card is
+    LossScale = LossScale.Dynamic(),                  // 65536 to begin with, halved after a skipped step, doubled after 2000 clean ones
+};
+
+var trained = new Sequential().Dense(16).Relu().Dense(1)
+    .Compile(new Adam(0.01), new BinaryCrossEntropy())
+    .Fit(prepared, options);
+
+var skipped = trained.History!.Epochs.Sum(epoch => epoch.Skipped);   // steps not taken, because their gradients were not numbers
+```
+
+**Say the scale in a declaration.** A declared network names the scale a dynamic scale begins at, and whether its layers are worked
+out again; the engine the name stands for is the application's to give.
+
+```csharp
+using DeepSharp.Learners.Networks;
+using DeepSharp.Pipelines;
+
+var pipeline = Pdd.Create()
+    .ReadCsv("titanic.csv")
+    .Declare(schema => schema.Integer("survived", "sibsp", "parch").Category("pclass", "sex").Optional("age", ColumnKind.Number).Number("fare"))
+    .SplitStratified("survived", train: 0.70, validation: 0.15)
+    .Target("survived")
+    .FillMissing("age", With.Median)
+    .EncodeCategories()
+    .Normalise("age", "fare", "sibsp", "parch")
+    .WithTorch(network => network
+        .Dense(16).Relu().Dense(1)
+        .Adam(0.01).BinaryCrossEntropy()
+        .LossScale(65536)                              // the scale the run begins at: a power of two
+        .Recompute()                                   // every layer's workings thrown away and worked out again
+        .Run(seed: 20260929, epochs: 100)
+        .On("torch"))                                  // pipeline.Train(new Engines().Use("torch", TorchBackend.OnGpu(0, Precision.Half)))
+    .Build();
+```
+
+**Fit a larger batch in the same memory.** A layer whose workings are larger than what it makes — attention, a recurrent layer, an
+encoder block — can have them thrown away after its forward pass and worked out again when the way back reaches it: one more forward
+pass of that layer, the same run to the bit, and a batch several times larger fits. On a stack of dense layers it pays little.
+
+```csharp
+using DeepSharp.Networks;
+using DeepSharp.Tensors;
+
+var description = new Sequential()
+    .TokenEmbedding(500, 16, keepSteps: true).Named("steps")
+    .SinePositions().Named("placed").Takes("steps")
+    .EncoderBlock(new EncoderShape(4, 32)).Named("encoder").Takes("placed")
+    .GlobalAvgPool1D()
+    .Dense(1);
+
+var options = new FitOptions(seed: 1)
+{
+    Epochs = 10,
+    Backend = new CpuBackend(),
+    Recompute = Recompute.Layers("encoder"),           // by the path of the layer; Recompute.Everything for all of them
+};
+```
+
+**Keep a run's work in half the width.** `TorchBackend.OnGpu(0, Precision.BFloat16)` keeps the products and what follows them in 16
+bits and the numbers a network learns in 32; a checkpoint of such a run names the width and goes on only on an engine made the same
+way. It is an engine like any other, handed where the arithmetic is asked for.
+
+```csharp
+using DeepSharp.Networks;
+using DeepSharp.Tensors;
+
+ITensorBackend engine = new CpuBackend();              // TorchBackend.OnGpu(0, Precision.BFloat16) where a card is
+var options = new FitOptions(seed: 1) { Epochs = 30, Backend = engine };
+```
 
 ## 0.14.0
 

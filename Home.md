@@ -105,7 +105,7 @@ Each package does one thing. Add the ones you use.
 | `DeepSharp.Verso.Api` | Host that notebook in an application of your own. |
 | `DeepSharp.Verso.Serve` | `deepsharp-serve`, a .NET tool that shows a notebook in your browser with nothing else to install. |
 
-## Where this stands — version 0.14.0
+## Where this stands — version 0.15.0
 
 What is here works and is tested. Each release added one layer, and every release that brought something to call has its own
 examples — what is new and what was improved, in code you can copy — on the [[Examples]] page:
@@ -126,8 +126,9 @@ examples — what is new and what was improved, in code you can copy — on the 
 | 0.12 | A model watched after it ships: the training rows kept as counts, and windows of served rows measured against them — [examples](Examples#0120). |
 | 0.13 | What a model is worth, and more ways to train it: folds and origins, an interval and a reason with every answer, networks that answer together, pictures, recordings and texts read as rows, and a rate of its own for a part of a network — [examples](Examples#0130). |
 | 0.14 | The light engine faster by the same bits, and a network that is no longer a line: branches, an LSTM and a GRU, attention and an encoder block, readers that read them, and a trained network written as an ONNX graph — [examples](Examples#0140). |
+| 0.15 | The engine's own arithmetic: the work kept in half the width with the numbers a network learns kept wide, a loss that is scaled, and layers worked out again to fit a larger batch; more than one graphics card and eight-bit serving were built, measured and not kept — [examples](Examples#0150). |
 
-What is still to come, and what is left out on purpose, is on the [[Roadmap]]. The
+What was built and not kept, and what is left out on purpose, is on the [[Roadmap]]. The
 [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) records exactly what each release added and why
 anything was refused.
 

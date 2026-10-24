@@ -3,7 +3,7 @@
 ## In short
 
 This page lists what DeepSharp has built and what it will build, in the order the work is done. What is done comes
-first, and below it what is still to come.
+first, and below it what is still to come; at the moment nothing is queued, and a row stands here when it is asked for.
 
 The one rule behind the order: nothing stands above a row it needs. Among the rows that are free to move, the one a
 reader reaches for most often, and pays least for, comes first.
@@ -48,9 +48,9 @@ below, under its own name.
 | **Done** | Attention, and what it attends over | Attention, its many-headed form, the positions of the steps, and one encoder block as PyTorch makes it. |
 | **Done** | Writing what others can read | `DeepSharp.Export.Onnx`: a trained network written as an ONNX graph and answered through by ONNX Runtime. |
 | **Done** | A table of its own | A model that reads a table a column at a time was built and measured against ML.NET's trees, and not kept. |
-| **Later** | The engine's own arithmetic | Half-width numbers, a scaled loss and larger batches in the same memory, behind the seam. |
-| **Later** | More than one graphics card | One run spread over several cards, by an engine behind the seam that already does it. |
-| **Later** | Smaller numbers to serve with | A trained model kept in whole numbers of eight bits, so it answers in less memory and time. |
+| **Done** | The engine's own arithmetic | Numbers kept in half the width with a full-width copy, a scaled loss, a sum of gradients kept wide, and layers worked out again to fit a larger batch. |
+| **Done** | More than one graphics card | One run spread over two cards was built and measured against one card taking two batches to a step, and not kept. |
+| **Done** | Smaller numbers to serve with | A trained model in whole numbers of eight bits was built and measured against the answers it gave before, and not kept. |
 
 ## What is done
 
@@ -468,30 +468,32 @@ claimed: against ML.NET's boosted trees, on the same rows, by the pipeline's own
 the first run. It did not beat the trees by more than the spread of its own seeds on the passengers or on the bike-sharing days, so it is
 not kept; the numbers are in the changelog. What it was built from — attention and the encoder block — stays.
 
-## What is still to come
-
 ### The engine's own arithmetic
 
-- Numbers kept in half the width, with a full-width copy to be updated.
-- The loss scaled so small gradients survive.
-- A sum of gradients kept wider than the batches that made it.
-- Layers whose workings are thrown away and worked out again to fit a larger batch in the same memory.
+An engine on libtorch can keep its work in half the width — `Precision.BFloat16`, or `Precision.Half` with a scaled loss — with the
+numbers a network learns kept at full width and moved by the optimizer. A sum of gradients is added at full width. A loss can be scaled
+so that small gradients survive, a step whose gradients are not numbers is skipped and the scale lowered, as PyTorch's gradient scaler
+does. And layers can have their workings thrown away and worked out again, so that a larger batch fits in the same memory.
 
-All of it belongs behind the seam, on the engine that already has it, and none of it is hand-written GPU code — which is
-not on this list and does not become so here. It is last because nothing above it needs it and nobody meets it until a
-run is large enough to be slow.
+All of it is a capability an engine may have or a part of the loop, none of it is a member of the seam, and none of it is hand-written
+GPU code. Each was held to a rule written down before the first run, and the numbers are in the
+[changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md). Working layers out again pays most for attention, a recurrent layer
+and a block: four encoder blocks fit 3.5 times the batch, a stack of dense layers 1.15 times. See [[TorchSharp backend]] and [[Naming the network]].
 
 ### More than one graphics card
 
-One run spread over several cards — each a share of the batch, the gradients added together. It belongs behind the seam,
-on an engine that already does it, as the GPU training host this library may reach does; nothing of it is written here.
-It is late because one card answers every run this library sees today.
+One run spread over two cards — each a share of the batch, the gradients added together — was built to be measured and not to be
+claimed. Against one card taking two batches to a step, which gives the same effective batch, two cards took 1.26 to 1.64 times as
+long, and 1.21 to 1.80 with a thread to a card, where the rule written down before the first run asked for at most 0.8 and at most
+1.0. The copy between the cards is not what costs: the host that feeds one card's share and then the next's is, while the cards wait.
+So it is not kept, and `StepEvery` gives the same effective batch on one card.
 
 ### Smaller numbers to serve with
 
-A trained model kept in whole numbers of eight bits rather than in single precision, so it answers in less memory and
-time — measured, as everything here, against the answers it gave before. It asks for arithmetic the seam does not have, so
-it comes after the rows that use the seam as it is.
+A trained model kept in whole numbers of eight bits was built to be measured and not to be claimed, against the answers it gave
+before. The network of the passengers held at 0.294 of the memory and 0.91 of the time with no decision flipped; the network of the
+bike-sharing days held at 0.272 and 0.80, but its largest difference from the float network's answer was 1.19, 2.10 and 1.28 per cent of
+how far the answers range, where the rule asked for at most one in a hundred. It is not kept.
 
 ## What is not on this list
 

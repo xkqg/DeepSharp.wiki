@@ -11,6 +11,7 @@ trained elsewhere looks like here — and a package implements exactly one of th
 |---|---|
 | run on the light engine | nothing — it is the default, `new CpuBackend()` |
 | train on libtorch | `new FitOptions(seed) { Backend = TorchBackend.OnCpu() }` |
+| keep an engine's work in half the width | `TorchBackend.OnGpu(0, Precision.BFloat16)` |
 | serve predictions on an engine | `trained.Predict(rows, engine)` |
 | say what an engine's name in a declaration stands for | `new Engines().Use("torch", TorchBackend.OnCpu())` |
 | train the network a pipeline declares | `pipeline.Train(engines)` |
@@ -382,6 +383,13 @@ bring every platform's to every application.
 Gradients are worked out by the same recording on every engine, libtorch included, rather than by libtorch's own
 history, which marks the tensors a network and its checkpoints share and switches a mode on for a thread.
 [[TorchSharp backend]] has what it is held to and when it is the faster.
+
+The width an engine keeps its work in is the engine's too: `TorchBackend.OnGpu(0, Precision.BFloat16)` keeps products and what
+follows them in sixteen bits and the numbers a network learns in thirty-two, one table decides which operation is narrow, and a
+checkpoint names the width because a run goes on from it only as the same run. A loss can be scaled and layers worked out again
+without any engine having to know: that is the loop's and the recording's, not the seam's. The reasoning, and what was built and
+not kept (one run over several cards, a model in eight bits), is in
+[`ARCHITECTURE.md`](https://github.com/xkqg/DeepSharp/blob/main/ARCHITECTURE.md).
 
 ### A gradient is worked out by a backend that records one pass
 
