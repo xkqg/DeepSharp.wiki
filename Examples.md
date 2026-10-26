@@ -9,6 +9,7 @@ the [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) says w
 
 | Release | What it brought |
 |---|---|
+| [0.16.0](#0160) | A split or a shuffle may rank by a declared id, and a study may stop a trial of several networks between deals. |
 | [0.15.0](#0150) | The engine's own arithmetic: the work kept in half the width, a loss that is scaled so small gradients survive, and layers worked out again to fit a larger batch. |
 | [0.14.0](#0140) | Where the light engine is faster by no change of any answer, and a network is no longer a straight line: branches, a series read a step at a time, attention, and a graph that other runtimes read. |
 | [0.13.0](#0130) | What a model is worth, and more ways to train it. |
@@ -28,6 +29,64 @@ the [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) says w
 | [0.3.0](#030) | A pipeline you can look at: every step written as a block of a notebook, and the data at any block shown on request. |
 | [0.2.0](#020) | The data half of the library: everything a set of rows goes through before a model ever sees it, declared once as a file you can save and replay. |
 | [0.1.0](#010) | The first release. |
+
+## 0.16.0
+
+### New
+
+**Rank a split or a shuffle by a declared id, not the whole record.** A split at random, a stratified split and a shuffle
+ordinarily rank each row by a digest of every column — settle a feature column one way or another and some rows move to
+another part, though nothing about the rows themselves changed. Declaring an id turns this off: the three then rank by it
+alone, so every row of one id lands together and a feature column added or dropped moves nobody.
+
+```csharp
+using DeepSharp.Pipelines;
+
+var deliveries = new InMemoryRowSource(
+    ["flock", "weight", "feed"],
+    [["1", "2100", "a"], ["1", "2180", "a"], ["2", "1950", "b"], ["2", "2020", "b"], ["3", "2240", "a"]]);
+
+var prepared = Pdd.Create()
+    .Read(deliveries, "flock deliveries")
+    .Declare(schema => schema.Id("flock", ColumnKind.Text).Number("weight").Text("feed"))
+    .SplitAtRandom(0.60, 0.20, seed: 7)
+    .Target("weight")
+    .Build()
+    .Run();
+
+Console.WriteLine(prepared.CountIn(Part.Train));   // both deliveries of flock "1" land in the same part, whichever it is
+```
+
+**A study may stop a trial between deals.** A trial is judged once every deal has finished — by a `Judge`, where a candidate
+declares several networks, or else by a `Score` or the default validation loss. Until now there was no way to stop a trial
+early by that number: `Study.Pruner` hears a single network's own epochs instead, mid-training, and is refused beside a
+`Judge` for exactly that reason. `Study.DealStopper` hears the trial's own judged number after each deal but the last — the
+same number it is judged by — and may end the trial there, saving the deals that would otherwise train for nothing.
+
+```csharp
+using DeepSharp.Learners.Networks;
+using DeepSharp.Pipelines;
+
+var space = new SearchSpace([new LogRange("rate", 1e-3, 1e-1)]);
+
+var study = new Study(space, (candidate, network) => network
+    .Dense(8).Relu().Dense(1)
+    .Adam(candidate.Number("rate"))
+    .BinaryCrossEntropy()
+    .Run(seed: 1, epochs: 5))
+{
+    Sampler = new RandomSampler(11),
+    Trials = 5,
+    Deals = 5,
+    DealStopper = judged =>
+    {
+        var finished = judged.Earlier.Where(trial => trial.Finished).Select(trial => trial.Scores[judged.Deal]).Order().ToArray();
+
+        // Stop once five earlier trials give a median to compare against, if this deal is already well past it.
+        return finished.Length >= 5 && judged.Scores[^1] > finished[finished.Length / 2] * 1.10;
+    },
+};
+```
 
 ## 0.15.0
 

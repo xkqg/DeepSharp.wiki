@@ -18,6 +18,7 @@ learned*, and no row is taken out below the split.
 | put a series in time in its order | `.OrderBy("Date")` above the split |
 | set rows aside to calibrate an interval on | `.Calibrate(0.2)` before the split |
 | ask how many rows a part holds | `prepared.CountIn(Part.Train)` |
+| keep every row of one id together, so a feature column moves nobody | `schema.Id("flock", ColumnKind.Integer)` — the split or shuffle below it ranks by it on its own |
 
 The rest of this page explains each one.
 
@@ -81,6 +82,43 @@ through a feature that looks ahead.
 
 Using a random split on a series in time is the most common way to get a wonderful validation number and a worthless
 model.
+
+## Ranking by a declared id, so a feature column moves nobody
+
+`.SplitAtRandom`, `.SplitStratified` and `.Shuffle` ordinarily rank each row by a digest of every column — settle a feature
+one way or another and the digest changes, and some rows move to another part even though nothing about the rows
+themselves did. `schema.Id("flock", ColumnKind.Integer)` turns this off: the three then rank by the id alone, and every row
+that shares one lands together.
+
+```csharp
+using DeepSharp.Pipelines;
+
+var deliveries = new InMemoryRowSource(
+    ["flock", "weight", "feed"],
+    [["1", "2100", "a"], ["1", "2180", "a"], ["2", "1950", "b"], ["2", "2020", "b"], ["3", "2240", "a"]]);
+
+PreparedData RunWith(bool keepFeed) => Pdd.Create()
+    .Read(deliveries, "flock deliveries")
+    .Declare(schema =>
+    {
+        schema.Id("flock", ColumnKind.Text).Number("weight");
+
+        if (keepFeed)
+        {
+            schema.Text("feed");
+        }
+    })
+    .SplitAtRandom(0.60, 0.20, seed: 7)
+    .Target("weight")
+    .Build()
+    .Run();
+
+Console.WriteLine(RunWith(keepFeed: true).Parts.SequenceEqual(RunWith(keepFeed: false).Parts));   // true: nobody moved
+```
+
+An id is a group, not a promise of one row — the example's flock "1" has two deliveries, and both land in the same part,
+whichever it is. A gap in the id column is refused, the same way a gap in it is already refused where the rows are handed
+over; see [[Declaring the columns]].
 
 ## Folds: every slice of a small table is validation once
 

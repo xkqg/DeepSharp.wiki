@@ -19,6 +19,7 @@ question one level up: did a change to the pipeline help?
 | prepare the pipeline for every candidate | `study.Run((candidate, deal) => Pdd.Create()…Build())` |
 | take the winner | `found.Best.Declared` · `found.Winner` |
 | stop a trial that is not going anywhere | `Pruner = new MedianPruner(startup: 5, warmUp: 1).Prunes` |
+| stop a trial between deals, by the number it is judged by | `DealStopper = judged => judged.Scores[^1] > …` |
 | go on from an earlier study | `study.Run(pipelineFor, earlier)` |
 | watch it, and stop it | `OnTrial = …` · `study.Run(pipelineFor, token)` |
 | answer with the best few together | `prepared.TrainEnsemble(found.Top(3))` |
@@ -148,6 +149,32 @@ Scores are chosen between only where they were measured alike, so each preparati
 measured on: the same validation rows on a deal for every candidate, and the same rows to be measured on throughout. A pipeline that
 moves them is refused, naming the trial and the deal. A candidate may also declare several networks, each trained on every deal
 behind a pipeline of its own, and a `Judge` of your own gives the one number a deal's networks are chosen by.
+
+### Stopping a trial between deals
+
+A trial's score is the number it is judged by — a `Judge`, a `Score` of your own, or the default validation loss — found
+once every deal has finished. `DealStopper` hears that same number after each deal but the last, and may end the trial there:
+the deals it already finished keep their real scores, and nothing further trains for a trial that is already behind.
+
+```csharp
+using DeepSharp.Learners.Networks;
+
+var study = new Study(new SearchSpace([new LogRange("rate", 1e-3, 1e-1)]), (candidate, network) => network.Dense(8).Relu().Dense(1).Adam(candidate.Number("rate")).BinaryCrossEntropy().Run(seed: 1, epochs: 5))
+{
+    Trials = 12,
+    Deals = 5,
+    DealStopper = judged =>
+    {
+        var finished = judged.Earlier.Where(trial => trial.Finished).Select(trial => trial.Scores[judged.Deal]).Order().ToArray();
+
+        return finished.Length >= 5 && judged.Scores[^1] > finished[finished.Length / 2] * 1.10;   // past 1.10x the median
+    },
+};
+```
+
+`Pruner` hears a single network's own validation loss mid-training instead, and is refused beside a `Judge` for exactly the
+reason `DealStopper` is not: a trial stopped by a number it is not judged by is stopped unfairly. `DealStopper` may stand
+beside a `Judge`, a `Score`, or a `Pruner` alike.
 
 ## Validation chooses; the test rows are for the winner alone
 

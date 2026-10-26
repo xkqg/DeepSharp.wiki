@@ -51,6 +51,7 @@ below, under its own name.
 | **Done** | The engine's own arithmetic | Numbers kept in half the width with a full-width copy, a scaled loss, a sum of gradients kept wide, and layers worked out again to fit a larger batch. |
 | **Done** | More than one graphics card | One run spread over two cards was built and measured against one card taking two batches to a step, and not kept. |
 | **Done** | Smaller numbers to serve with | A trained model in whole numbers of eight bits was built and measured against the answers it gave before, and not kept. |
+| **Done** | What the flock team asked for a fifth time | A split or a shuffle may rank by a declared id, and a study may stop a trial between deals. |
 
 ## What is done
 
@@ -494,6 +495,20 @@ A trained model kept in whole numbers of eight bits was built to be measured and
 before. The network of the passengers held at 0.294 of the memory and 0.91 of the time with no decision flipped; the network of the
 bike-sharing days held at 0.272 and 0.80, but its largest difference from the float network's answer was 1.19, 2.10 and 1.28 per cent of
 how far the answers range, where the rule asked for at most one in a hundred. It is not kept.
+
+### What the flock team asked for a fifth time
+
+A team that weighs flocks wrote for the fifth time, with two things its own search already did without the library's help.
+
+- **Ranking a split or a shuffle by a declared id.** `split.atRandom`, `split.stratified` and `shuffle` ordinarily rank each
+  row by a digest of the whole record, so a feature column added or dropped can move a row to another part. An id declared
+  on the schema turns this off: the three then rank by the id alone, and every row that shares one lands together.
+- **Stopping a trial between deals.** A trial judged by several networks together ran every deal it was given, whatever the
+  first one said; a `Judge` was refused beside a `Pruner` for the same reason a `Pruner` is refused beside a `Score` — a trial
+  judged by one number must not be stopped by another. A study may now hear the trial's own judged number after each deal but
+  the last, and stop there, saving the deals that would train for nothing.
+
+See [[Splitting the rows]] and [[Searching for a network]].
 
 ## What is not on this list
 

@@ -62,6 +62,9 @@ nothing else — not a feature, not encoded.
 It comes back as `Ids` beside the rows handed over and beside a network's predictions, so an answer finds its row by what
 the row says.
 
+A split at random, a stratified split and a shuffle all rank by it too, once the schema names one: every row of one id
+then lands together, and a feature column added or dropped moves nobody. [[Splitting the rows]] has the details.
+
 ## What the row looks like after this step
 
 The empty `age` is now an absence the pipeline *expects*: declared optional, still empty. Every later step knows the
