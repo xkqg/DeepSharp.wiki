@@ -52,7 +52,7 @@ below, under its own name.
 | **Done** | More than one graphics card | One run spread over two cards was built and measured against one card taking two batches to a step, and not kept. |
 | **Done** | Smaller numbers to serve with | A trained model in whole numbers of eight bits was built and measured against the answers it gave before, and not kept. |
 | **Done** | What the flock team asked for a fifth time | A split or a shuffle may rank by a declared id, a study may stop a trial between deals, and a trainer from ML.NET may be fitted and asked to predict without a pipeline. |
-| **Later** | Starting and training a layer | Two more ways to start a layer, a schedule that warms up before it decays by a cosine, three more optimizers, a batch stepped over more than it is read, and a running average of the weights. |
+| **Later** | Starting and training a layer | A schedule that warms up before it decays by a cosine, three more optimizers, a batch stepped over more than it is read, and a running average of the weights. |
 | **Later** | Shaping what a network can be | A gated feed-forward block, training one network on what another already answered, and a tabular network that answers as an ensemble of itself. |
 | **Later** | A search judged by more than one number | A study choosing between candidates on one trade-off alone, where two or more are really being weighed against each other. |
 
@@ -523,12 +523,12 @@ See [[Splitting the rows]], [[Searching for a network]] and [[ML.NET learner]].
 A deep look at PyTorch, TensorFlow and the wider Python training ecosystem, next to what DeepSharp already has, found a
 short, real list — and found that one first guess, a `TransformerEncoderBlock`, was already standing: `EncoderBlock` has
 been here since the attention row above, made exactly as PyTorch's `TransformerEncoderLayer` is, down to the names its
-state is saved under. None of what follows is built; each row below is what to pick from next, not a promise of order.
+state is saved under. Nothing below is built yet; each row is what to pick from next, not a promise of order. `KaimingNormal`
+and `GlorotNormal` — the two normal-curve starts the same look found missing — were built straight away and are no longer
+part of this list.
 
 ### Starting and training a layer
 
-- **Two more ways to start a layer.** He's and Glorot's uniform starts are here; their normal-curve forms —
-  `kaiming_normal_` and Keras's `RandomNormal` — are not.
 - **A schedule that warms up before it decays by a cosine.** The warm-up and the cosine decay are each here on their own;
   a schedule that carries both as one declared line is not.
 - **Three more optimizers.** Beside the five already here, three further ones a 2025–2026 look still finds in real use
