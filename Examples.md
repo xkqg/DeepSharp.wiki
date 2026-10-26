@@ -9,7 +9,7 @@ the [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) says w
 
 | Release | What it brought |
 |---|---|
-| [0.16.0](#0160) | A split or a shuffle may rank by a declared id, and a study may stop a trial of several networks between deals. |
+| [0.16.0](#0160) | A split or a shuffle may rank by a declared id, a study may stop a trial of several networks between deals, and a trainer from ML.NET may be fitted and asked to predict with no pipeline. |
 | [0.15.0](#0150) | The engine's own arithmetic: the work kept in half the width, a loss that is scaled so small gradients survive, and layers worked out again to fit a larger batch. |
 | [0.14.0](#0140) | Where the light engine is faster by no change of any answer, and a network is no longer a straight line: branches, a series read a step at a time, attention, and a graph that other runtimes read. |
 | [0.13.0](#0130) | What a model is worth, and more ways to train it. |
@@ -86,6 +86,25 @@ var study = new Study(space, (candidate, network) => network
         return finished.Length >= 5 && judged.Scores[^1] > finished[finished.Length / 2] * 1.10;
     },
 };
+```
+
+**Fit a trainer from ML.NET on rows of your own, with no pipeline.** A network can already be fitted by hand —
+`CompiledNetwork.Fit` takes a matrix of features and a matrix of answers, and answers only what it was fitted on.
+A trainer from ML.NET now has that same door, through `DeepSharp.Learners.MLNet`: it fits on a `TrainingData` you build
+yourself and predicts on rows of the same width, with nothing of a pipeline kept behind it.
+
+```csharp
+// using DeepSharp.Learners.MLNet;
+// using DeepSharp.Networks;
+// using DeepSharp.Tensors;
+//
+// var train = new TrainingData(
+//     Tensor.From(new Shape(4, 2), [0f, 0f, 0f, 1f, 1f, 0f, 1f, 1f]),
+//     Tensor.From(new Shape(4, 1), [1f, 0f, 0f, 1f]));
+//
+// var fitted = train.TrainWithML(trainer => trainer.FastTree(trees: 20), seed: 7);
+//
+// Console.WriteLine(fitted.Predict(train.Features)); // one probability a row, between nought and one
 ```
 
 ## 0.15.0

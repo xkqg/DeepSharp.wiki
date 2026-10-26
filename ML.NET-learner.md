@@ -17,6 +17,7 @@ stays the same, and only the learner's line changes.
 | See what it predicts for every row of a part | `trained.Predict(Part.Test)` |
 | Write the model file | `File.WriteAllText("titanic.mlmodel.json", trained.ToJson())` |
 | Read a model file back, without ML.NET | `MLModelFile.FromJson(text)` |
+| Fit one on rows of your own, with no pipeline | `train.TrainWithML(trainer => trainer.FastTree(), seed: 7)` |
 
 The rest of this page explains the two packages, the declaration, and why the list of trainers is short.
 
@@ -68,6 +69,34 @@ Training needs the other package, and reads as one line more:
 
 It is `TrainWithML` rather than `Train`, because the networks package already offers `Train` on a pipeline, and two
 packages offering one name on one type either refuse to compile or quietly take each other's calls.
+
+## Fitting one without a pipeline
+
+A network can be fitted by hand, with no pipeline behind it: `CompiledNetwork.Fit` takes a `TrainingData` — a matrix of
+features and a matrix of answers — and answers only what it was fitted on. A trainer from ML.NET now has the same
+door. It fits on rows you built yourself, predicts on rows of the same width, and is not saved as a file — the
+pipeline-backed door above stays the one that measures a model, gives it an interval, and keeps it behind the pipeline
+that prepared its rows.
+
+<!-- example: bare -->
+```csharp
+// using DeepSharp.Learners.MLNet;
+// using DeepSharp.Networks;
+// using DeepSharp.Tensors;
+//
+// // Four rows, two features each, the answer true exactly where the two agree.
+// var train = new TrainingData(
+//     Tensor.From(new Shape(4, 2), [0f, 0f, 0f, 1f, 1f, 0f, 1f, 1f]),
+//     Tensor.From(new Shape(4, 1), [1f, 0f, 0f, 1f]));
+//
+// var fitted = train.TrainWithML(trainer => trainer.FastTree(trees: 20), seed: 7);
+//
+// var predicted = fitted.Predict(train.Features); // one probability a row, between nought and one
+```
+
+Everything the pipeline-backed door refuses, this one refuses too: no rows, more than one answer, an answer that is not
+a finite number. Rows of more than two axes — an image's pixels, say — are read flattened, the same way `TrainingData`
+itself reads them for a network.
 
 ## What a tree does without, and why it still compares
 

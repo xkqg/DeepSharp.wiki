@@ -127,7 +127,7 @@ examples — what is new and what was improved, in code you can copy — on the 
 | 0.13 | What a model is worth, and more ways to train it: folds and origins, an interval and a reason with every answer, networks that answer together, pictures, recordings and texts read as rows, and a rate of its own for a part of a network — [examples](Examples#0130). |
 | 0.14 | The light engine faster by the same bits, and a network that is no longer a line: branches, an LSTM and a GRU, attention and an encoder block, readers that read them, and a trained network written as an ONNX graph — [examples](Examples#0140). |
 | 0.15 | The engine's own arithmetic: the work kept in half the width with the numbers a network learns kept wide, a loss that is scaled, and layers worked out again to fit a larger batch; more than one graphics card and eight-bit serving were built, measured and not kept — [examples](Examples#0150). |
-| 0.16 | A split or a shuffle may rank by a declared id, so a feature column moves nobody; a study may stop a trial between deals, judged by the same number it is judged by at the end — [examples](Examples#0160). |
+| 0.16 | A split or a shuffle may rank by a declared id, so a feature column moves nobody; a study may stop a trial between deals, judged by the same number it is judged by at the end; a trainer from ML.NET may be fitted and asked to predict with no pipeline — [examples](Examples#0160). |
 
 What was built and not kept, and what is left out on purpose, is on the [[Roadmap]]. The
 [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) records exactly what each release added and why
