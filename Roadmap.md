@@ -52,6 +52,9 @@ below, under its own name.
 | **Done** | More than one graphics card | One run spread over two cards was built and measured against one card taking two batches to a step, and not kept. |
 | **Done** | Smaller numbers to serve with | A trained model in whole numbers of eight bits was built and measured against the answers it gave before, and not kept. |
 | **Done** | What the flock team asked for a fifth time | A split or a shuffle may rank by a declared id, a study may stop a trial between deals, and a trainer from ML.NET may be fitted and asked to predict without a pipeline. |
+| **Later** | Starting and training a layer | Two more ways to start a layer, a schedule that warms up before it decays by a cosine, three more optimizers, a batch stepped over more than it is read, and a running average of the weights. |
+| **Later** | Shaping what a network can be | A gated feed-forward block, training one network on what another already answered, and a tabular network that answers as an ensemble of itself. |
+| **Later** | A search judged by more than one number | A study choosing between candidates on one trade-off alone, where two or more are really being weighed against each other. |
 
 ## What is done
 
@@ -514,6 +517,45 @@ A team that weighs flocks wrote for the fifth time, with three things its own se
   now fixed for both doors.
 
 See [[Splitting the rows]], [[Searching for a network]] and [[ML.NET learner]].
+
+## What is later
+
+A deep look at PyTorch, TensorFlow and the wider Python training ecosystem, next to what DeepSharp already has, found a
+short, real list — and found that one first guess, a `TransformerEncoderBlock`, was already standing: `EncoderBlock` has
+been here since the attention row above, made exactly as PyTorch's `TransformerEncoderLayer` is, down to the names its
+state is saved under. None of what follows is built; each row below is what to pick from next, not a promise of order.
+
+### Starting and training a layer
+
+- **Two more ways to start a layer.** He's and Glorot's uniform starts are here; their normal-curve forms —
+  `kaiming_normal_` and Keras's `RandomNormal` — are not.
+- **A schedule that warms up before it decays by a cosine.** The warm-up and the cosine decay are each here on their own;
+  a schedule that carries both as one declared line is not.
+- **Three more optimizers.** Beside the five already here, three further ones a 2025–2026 look still finds in real use
+  elsewhere: Lion, RAdam and Adan.
+- **A batch stepped over more than it is read.** Gradient accumulation: the optimizer's step waits for several batches'
+  gradients rather than one, so a larger effective batch fits where the rows themselves do not.
+- **A running average of the weights.** Kept beside the ones a step actually moves, and served from instead of them once
+  training nears its end — an exponential moving average or a late-training average of a few checkpoints, the two usual
+  forms of the same idea.
+
+### Shaping what a network can be
+
+- **A gated feed-forward block.** The encoder block's feed-forward part is a width, a bend and a width back, the same
+  shape PyTorch's own `TransformerEncoderLayer` takes; a gated form — the feed-forward part the newer transformer recipes
+  write — is not.
+- **Training one network on what another already answered.** Not an ensemble of networks answering together, which is
+  already here, but one trained in sequence after another, on what the first one left unexplained. What this should look
+  like is still open.
+- **A tabular network that answers as an ensemble of itself.** One network, several members sharing most of their
+  weights and differing by a small part each, trained together — a table-first design the current look found genuinely
+  competitive, not a generic architecture borrowed from elsewhere.
+
+### A search judged by more than one number
+
+`Judge`, `Score`, `Pruner` and the `DealStopper` built above all reduce a trial to one number. A search that is really
+choosing between, say, how well a model answers and how large or how slow it is, has no way to say so today and keep
+every candidate that is good at one without being worst at the other — only ever one number, picked first.
 
 ## What is not on this list
 
