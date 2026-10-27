@@ -9,6 +9,7 @@ the [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) says w
 
 | Release | What it brought |
 |---|---|
+| [0.17.0](#0170) | A gated feed-forward block, one network trained on what another left unexplained, a tabular network that answers as an ensemble of itself, a study judged by more than one number, and three more optimizers. |
 | [0.16.0](#0160) | A split or a shuffle may rank by a declared id, a study may stop a trial of several networks between deals, and a trainer from ML.NET may be fitted and asked to predict with no pipeline. |
 | [0.15.0](#0150) | The engine's own arithmetic: the work kept in half the width, a loss that is scaled so small gradients survive, and layers worked out again to fit a larger batch. |
 | [0.14.0](#0140) | Where the light engine is faster by no change of any answer, and a network is no longer a straight line: branches, a series read a step at a time, attention, and a graph that other runtimes read. |
@@ -29,6 +30,101 @@ the [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) says w
 | [0.3.0](#030) | A pipeline you can look at: every step written as a block of a notebook, and the data at any block shown on request. |
 | [0.2.0](#020) | The data half of the library: everything a set of rows goes through before a model ever sees it, declared once as a file you can save and replay. |
 | [0.1.0](#010) | The first release. |
+
+## 0.17.0
+
+### New
+
+**A gated feed-forward block.** The encoder block's feed-forward part was a width, a bend and a width back; a gated form
+splits the hidden layer into a gate and a value instead, the gate weighing the value after its own bend —
+`EncoderShape.Gate`, one of `ReGlu`, `GeGlu` or `SwiGlu`.
+
+```csharp
+using DeepSharp.Networks;
+using DeepSharp.Tensors;
+
+var encoder = new Sequential()
+    .EncoderBlock(new EncoderShape(Heads: 4, FeedForward: 32) { Gate = FeedForwardGate.SwiGlu })
+    .Lower(new Shape(5, 16), new RandomStream(1));
+var compiled = encoder.Compile(new Adam(0.001), new MeanSquaredError());
+```
+
+**Training one network on what another already answered.** `BoostedNetwork`: a correction trained on the basis's own
+frozen answer subtracted from the truth, the two summed once before either comes back into the answer's own units.
+
+```csharp
+using DeepSharp.Learners.Networks;
+using DeepSharp.Pipelines;
+
+var readings = new InMemoryRowSource(
+    ["x", "y"],
+    [["1", "2.1"], ["2", "3.9"], ["3", "6.2"], ["4", "7.8"], ["1", "2.0"], ["2", "4.1"], ["3", "5.9"], ["4", "8.1"]]);
+
+var pipeline = Pdd.Create().Read(readings, "readings").Declare(schema => schema.Number("x", "y")).SplitAtRandom(0.75, 0, seed: 5).Target("y")
+    .WithTorch(network => network.Dense(4).Relu().Dense(1).Adam(0.05).MeanSquaredError().Run(seed: 1, epochs: 3))
+    .Build();
+var basis = (LearnNetworkStep)pipeline.Declaration.Learner!;
+var correction = basis with { Seed = 2 };
+var prepared = pipeline.RunFor(basis.Needs);
+
+var boosted = prepared.TrainBoosted(basis, correction);
+
+Console.WriteLine(boosted.Basis.TrainedOn.Seed);   // the basis; the correction answers only behind the pair it trained
+```
+
+**A tabular network that answers as an ensemble of itself.** `BatchEnsemble` opens as many virtual members as it is
+given, each a row multiplied by its own learned adapter; `VariantHeads` closes them again with separate, un-shared
+weights.
+
+```csharp
+using DeepSharp.Networks;
+using DeepSharp.Tensors;
+
+var ensembled = new Sequential().BatchEnsemble(4).Dense(8).Relu().VariantHeads(1)
+    .Lower(new Shape(3), new RandomStream(1));
+var compiled = ensembled.Compile(new Adam(0.01), new MeanSquaredError());
+```
+
+**A study judged by more than one number.** `Study.Objectives` gives a trial a vector instead of the one number a
+`Score` or a `Judge` gives — here, the validation loss beside how many numbers the network learned — and
+`ParetoFront()` keeps every trial none of the others betters on every value.
+
+```csharp
+using DeepSharp.Learners.Networks;
+
+var space = new SearchSpace([new LogRange("rate", 1e-3, 1e-1), new WholeRange("units", 2, 8)]);
+
+var study = new Study(space, (candidate, network) => network
+    .Dense(candidate.Whole("units")).Relu().Dense(1)
+    .Adam(candidate.Number("rate"))
+    .BinaryCrossEntropy()
+    .Run(seed: 1, epochs: 3))
+{
+    Sampler = new RandomSampler(11),
+    Trials = 4,
+    Objectives = networks =>
+    [
+        networks[0].History!.Epochs[^1].ValidationLoss ?? networks[0].History!.Epochs[^1].Loss,
+        networks[0].Network.Parameters().Sum(parameter => (double)parameter.Value.Shape.Count),
+    ],
+};
+
+// study.Run(...) gives a StudyResult; result.ParetoFront() then keeps the trials no other dominates on both objectives.
+```
+
+**Three more optimizers.** `Lion`, `RAdam` and `Adan`, beside the five already here, each saving and reading back its
+own tensors under PyTorch's own names.
+
+```csharp
+using DeepSharp.Networks;
+using DeepSharp.Tensors;
+
+Network Described() => new Sequential().Dense(8).Relu().Dense(1).Lower(new Shape(4), new RandomStream(1));
+
+var withLion = Described().Compile(new Lion(0.01) { WeightDecay = 0.01 }, new BinaryCrossEntropy());
+var withRAdam = Described().Compile(new RAdam(0.001) { DecoupledWeightDecay = true, WeightDecay = 0.01 }, new BinaryCrossEntropy());
+var withAdan = Described().Compile(new Adan(0.001), new BinaryCrossEntropy());
+```
 
 ## 0.16.0
 

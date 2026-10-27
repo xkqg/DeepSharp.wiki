@@ -53,8 +53,8 @@ below, under its own name.
 | **Done** | Smaller numbers to serve with | A trained model in whole numbers of eight bits was built and measured against the answers it gave before, and not kept. |
 | **Done** | What the flock team asked for a fifth time | A split or a shuffle may rank by a declared id, a study may stop a trial between deals, and a trainer from ML.NET may be fitted and asked to predict without a pipeline. |
 | **Done** | Starting and training a layer | A schedule that warms up before it decays by a cosine, three more optimizers, a batch stepped over more than it is read, and a running average of the weights. |
-| **Later** | Shaping what a network can be | A gated feed-forward block, training one network on what another already answered, and a tabular network that answers as an ensemble of itself. |
-| **Later** | A search judged by more than one number | A study choosing between candidates on one trade-off alone, where two or more are really being weighed against each other. |
+| **Done** | Shaping what a network can be | A gated feed-forward block, training one network on what another already answered, and a tabular network that answers as an ensemble of itself. |
+| **Done** | A search judged by more than one number | A study choosing between candidates on one trade-off alone, where two or more are really being weighed against each other. |
 
 ## What is done
 
@@ -540,34 +540,60 @@ that the library did not yet say in so many words — two of them, it turned out
 
 See [[Networks]].
 
-## What is later
-
-A deep look at PyTorch, TensorFlow and the wider Python training ecosystem, next to what DeepSharp already has, found a
-short, real list — and found that one first guess, a `TransformerEncoderBlock`, was already standing: `EncoderBlock` has
-been here since the attention row above, made exactly as PyTorch's `TransformerEncoderLayer` is, down to the names its
-state is saved under. Nothing below is built yet; each row is what to pick from next, not a promise of order. `KaimingNormal`
-and `GlorotNormal` — the two normal-curve starts the same look found missing — were built straight away and are no longer
-part of this list. Starting and training a layer moved to [What is done](#what-is-done) the same way: of its four
-clauses, a warm-up handing over to a cosine decay, gradient accumulation and a running average of the weights were each
-already standing on their own, and only three more optimizers — Lion, RAdam and Adan — were genuinely missing.
-
 ### Shaping what a network can be
 
-- **A gated feed-forward block.** The encoder block's feed-forward part is a width, a bend and a width back, the same
-  shape PyTorch's own `TransformerEncoderLayer` takes; a gated form — the feed-forward part the newer transformer recipes
-  write — is not.
-- **Training one network on what another already answered.** Not an ensemble of networks answering together, which is
-  already here, but one trained in sequence after another, on what the first one left unexplained. What this should look
-  like is still open.
-- **A tabular network that answers as an ensemble of itself.** One network, several members sharing most of their
-  weights and differing by a small part each, trained together — a table-first design the current look found genuinely
-  competitive, not a generic architecture borrowed from elsewhere.
+A deep look at PyTorch, TensorFlow and the wider Python training ecosystem, next to what DeepSharp already had, named
+three shapes a network could not yet be put together as.
+
+- **A gated feed-forward block.** The encoder block's feed-forward part was a width, a bend and a width back — the same
+  shape PyTorch's own `TransformerEncoderLayer` takes. A gated form, the feed-forward part the newer transformer recipes
+  write, splits that hidden layer into a gate and a value instead: `EncoderShape.Gate`, one of `ReGlu`, `GeGlu` or
+  `SwiGlu`, naming the bend the gate itself takes before it weighs the value. Nothing new was needed to multiply the two
+  together: the `Product` join that two steps already use to multiply what they made is exactly what a gate and a value
+  are, so the gate is a `Dense` and a bend — `Relu`, `Gelu` or the already-standing `Silu` for `SwiGlu` — reused rather
+  than a fourth activation invented to carry one option's name. PyTorch's own layer has no gated form to match, so the
+  gate and the value it weighs are found under this library's own names, `linear1_gate` and `linear1_value`, beside the
+  names PyTorch does give the rest of the block's state.
+- **Training one network on what another already answered.** Not an ensemble of networks answering together, which was
+  already here, but a `BoostedNetwork`: a basis trained first, and a correction trained after it, in sequence, on the
+  basis's own frozen answer subtracted from the truth — never on the truth itself — and only on the training rows,
+  replayed unchanged everywhere after, the same training-split-only rule the rest of the library is built on. The two
+  answer together by their raw numbers summed once, before either comes back into the answer's own units, since the mean
+  of two ways back is not the way back of their mean. It stood apart from the pipeline's own verbs on purpose:
+  `BoostedExtensions.TrainBoosted` takes a basis and a correction the way `TrainedEnsemble` takes members, not a new line
+  in the chain a pipeline declares, because what is boosted is a pair of trainings decided once, in code, not a shape
+  every pipeline should be free to redeclare. A basis or a correction whose loss bends its raw answer — anything but the
+  identity, `Quantile` among them — is refused by name: a sum of two raw answers means something only when each one's own
+  units are the same thing summed.
+- **A tabular network that answers as an ensemble of itself.** `BatchEnsemble`, one set of weights answering as several:
+  every row of a batch is multiplied, before the shared layers that follow it, by a different one of several learned
+  adapters, so the shared stack runs once and answers as that many virtual members — Wen, Tran and Ba's design, the one
+  adapter TabM-mini keeps of it. `VariantHeads` closes the variants again at the end, each with its own, un-shared
+  weights, never a `Dense` the variants would have to share. A `BatchNorm`, an attention, the sine positions or a
+  recurrent layer opened over an un-closed `BatchEnsemble` is refused by name: each would mix statistics, or treat the
+  variants as a series, across virtual members that must stay apart until `VariantHeads` ends them; a layer or an RMS
+  normalisation is not refused, since neither reads across rows.
 
 ### A search judged by more than one number
 
-`Judge`, `Score`, `Pruner` and the `DealStopper` built above all reduce a trial to one number. A search that is really
-choosing between, say, how well a model answers and how large or how slow it is, has no way to say so today and keep
-every candidate that is good at one without being worst at the other — only ever one number, picked first.
+`Judge`, `Score`, `Pruner` and the `DealStopper` built above all reduced a trial to one number. `Study.Objectives` gives a
+trial a vector instead: one value for each of several things being weighed, `ValidationLoss()` beside a network's own
+size, say, where no one trade-off alone chooses the winner. A `Verdict` orders two trials by the lexicographic least of
+their values, the first one that differs deciding it, which is what a `Study.Score` or a `Study.Judge` already was —
+a vector of one — so the one comparison serves both kinds of trial alike, never a branch of its own for either.
+`EnsembleExtensions.ParetoFront()` keeps every trial none of the others betters on every objective and is strictly
+better on at least one, rather than the single `StudyResult.Best` an ordinary study keeps: where two or more trade-offs
+are really being weighed, the front is the candidates worth choosing between, not the one a single number picked first.
+Resuming a study with earlier trials verifies a resumed best the same way an ordinary study's resumed best is verified —
+trained again, its objective vector held to what the earlier run recorded, bit for bit. `Objectives` is refused beside a
+`Score`, a `Judge`, a `Pruner` or a `DealStopper`: each of those stops or orders a trial by a number `Objectives` does not
+give, the same reason a `Pruner` is already refused beside a `Score`.
+
+## What is later
+
+A deep look at PyTorch, TensorFlow and the wider Python training ecosystem, next to what DeepSharp already has, found a
+short, real list, worked through row by row above. Nothing stands here today — a row lands here when it is asked for,
+never to keep the heading filled.
 
 ## What is not on this list
 
