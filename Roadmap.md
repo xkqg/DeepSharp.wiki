@@ -52,7 +52,7 @@ below, under its own name.
 | **Done** | More than one graphics card | One run spread over two cards was built and measured against one card taking two batches to a step, and not kept. |
 | **Done** | Smaller numbers to serve with | A trained model in whole numbers of eight bits was built and measured against the answers it gave before, and not kept. |
 | **Done** | What the flock team asked for a fifth time | A split or a shuffle may rank by a declared id, a study may stop a trial between deals, and a trainer from ML.NET may be fitted and asked to predict without a pipeline. |
-| **Later** | Starting and training a layer | A schedule that warms up before it decays by a cosine, three more optimizers, a batch stepped over more than it is read, and a running average of the weights. |
+| **Done** | Starting and training a layer | A schedule that warms up before it decays by a cosine, three more optimizers, a batch stepped over more than it is read, and a running average of the weights. |
 | **Later** | Shaping what a network can be | A gated feed-forward block, training one network on what another already answered, and a tabular network that answers as an ensemble of itself. |
 | **Later** | A search judged by more than one number | A study choosing between candidates on one trade-off alone, where two or more are really being weighed against each other. |
 
@@ -518,6 +518,28 @@ A team that weighs flocks wrote for the fifth time, with three things its own se
 
 See [[Splitting the rows]], [[Searching for a network]] and [[ML.NET learner]].
 
+### Starting and training a layer
+
+A 2025–2026 look at PyTorch, TensorFlow and the wider training ecosystem found four things real use still reaches for
+that the library did not yet say in so many words — two of them, it turned out, already here on their own.
+
+- **A schedule that warms up before it decays by a cosine.** `LinearWarmup` and `CosineDecay` were both already here, each
+  declared on its own; `LinearWarmup` already hands over to the schedule that follows it once its own epochs are spent, the
+  same way PyTorch's `SequentialLR` does, so the composed schedule needed no third type: `new LinearWarmup(epochs, start,
+  then: new CosineDecay(epochs, minimum))` is the warm-up and the decay, declared as one.
+- **Three more optimizers.** Beside the five already here, three further ones a 2025–2026 look still finds in real use
+  elsewhere, added by name: `Lion`, `RAdam` and `Adan`. PyTorch itself ships `RAdam`; `Lion` and `Adan` are each run as
+  their own reference implementation does, lucidrains's `lion-pytorch` and sail-sg's `Adan`, named as such, since PyTorch
+  ships neither.
+- **A batch stepped over more than it is read.** Gradient accumulation, `FitOptions.StepEvery`: the optimizer's step waits
+  for several batches' gradients, averaged, rather than one, so a larger effective batch fits where the rows themselves do
+  not, and a window never crosses an epoch's end.
+- **A running average of the weights.** `FitOptions.Average` and `JudgedByAverage`: an exponential moving average of the
+  weights kept beside the ones a step actually moves, served and judged from instead of them once asked, the same position
+  timm's training and Keras's `SwapEMAWeights` keep an average in.
+
+See [[Networks]].
+
 ## What is later
 
 A deep look at PyTorch, TensorFlow and the wider Python training ecosystem, next to what DeepSharp already has, found a
@@ -525,19 +547,9 @@ short, real list — and found that one first guess, a `TransformerEncoderBlock`
 been here since the attention row above, made exactly as PyTorch's `TransformerEncoderLayer` is, down to the names its
 state is saved under. Nothing below is built yet; each row is what to pick from next, not a promise of order. `KaimingNormal`
 and `GlorotNormal` — the two normal-curve starts the same look found missing — were built straight away and are no longer
-part of this list.
-
-### Starting and training a layer
-
-- **A schedule that warms up before it decays by a cosine.** The warm-up and the cosine decay are each here on their own;
-  a schedule that carries both as one declared line is not.
-- **Three more optimizers.** Beside the five already here, three further ones a 2025–2026 look still finds in real use
-  elsewhere: Lion, RAdam and Adan.
-- **A batch stepped over more than it is read.** Gradient accumulation: the optimizer's step waits for several batches'
-  gradients rather than one, so a larger effective batch fits where the rows themselves do not.
-- **A running average of the weights.** Kept beside the ones a step actually moves, and served from instead of them once
-  training nears its end — an exponential moving average or a late-training average of a few checkpoints, the two usual
-  forms of the same idea.
+part of this list. Starting and training a layer moved to [What is done](#what-is-done) the same way: of its four
+clauses, a warm-up handing over to a cosine decay, gradient accumulation and a running average of the weights were each
+already standing on their own, and only three more optimizers — Lion, RAdam and Adan — were genuinely missing.
 
 ### Shaping what a network can be
 
