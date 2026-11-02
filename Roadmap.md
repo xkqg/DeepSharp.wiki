@@ -3,7 +3,7 @@
 ## In short
 
 This page lists what DeepSharp has built and what it will build, in the order the work is done. What is done comes
-first, and below it what is still to come; at the moment nothing is queued, and a row stands here when it is asked for.
+first, and below it what is still to come; a row stands here when it is asked for.
 
 The one rule behind the order: nothing stands above a row it needs. Among the rows that are free to move, the one a
 reader reaches for most often, and pays least for, comes first.
@@ -55,6 +55,9 @@ below, under its own name.
 | **Done** | Starting and training a layer | A schedule that warms up before it decays by a cosine, three more optimizers, a batch stepped over more than it is read, and a running average of the weights. |
 | **Done** | Shaping what a network can be | A gated feed-forward block, training one network on what another already answered, and a tabular network that answers as an ensemble of itself. |
 | **Done** | A search judged by more than one number | A study choosing between candidates on one trade-off alone, where two or more are really being weighed against each other. |
+| **Later** | A margin per kind of row, and a correlation matrix without a pipeline | A conformal margin worked out for a group the caller names, from errors the caller hands in, and `CorrelationMatrix.From` opened for a plain table of numbers. |
+| **Later** | A model trained outside DeepSharp, counted as a study's own | A `Study` candidate and a `TrainedEnsemble` member whose training is a function of the caller's, the sampler, the deals and the stopping staying the library's. |
+| **Later** | A history over rows already answered | Whether `History` may read a validation or a test row's own earlier rows, known once a model serves, without crossing the line PDD draws. |
 
 ## What is done
 
@@ -591,9 +594,34 @@ give, the same reason a `Pruner` is already refused beside a `Score`.
 
 ## What is later
 
-A deep look at PyTorch, TensorFlow and the wider Python training ecosystem, next to what DeepSharp already has, found a
-short, real list, worked through row by row above. Nothing stands here today — a row lands here when it is asked for,
-never to keep the heading filled.
+A team that weighs flocks wrote for a sixth time, with four things its own code still does by hand. None of what
+follows is built; each row below is what to pick from next, not a promise of order.
+
+### A margin per kind of row, and a correlation matrix without a pipeline
+
+- **A conformal margin per kind of row.** `ConformalInterval` gives one margin, worked out from the errors of a
+  pipeline's own predictions. A margin per group the caller defines — a row's size, how many earlier rows its producer
+  has — from errors the caller hands in itself, for a number the caller derives rather than a pipeline's own answer, is
+  not yet reachable without a pipeline in the loop; the rank-order rule underneath already is.
+- **`CorrelationMatrix.From` opened.** Pearson's and Spearman's coefficients over a plain table of numbers are already
+  worked out this way inside the `Correlate` step, over a pipeline's training rows alone. The same matrix over every row
+  of a table, before any pipeline, is asked for — worked out once over a split, the groups it finds would move with the
+  split, and a saved search could no longer be resumed.
+
+### A model trained outside DeepSharp, counted as a study's own
+
+A `Study` candidate declares the networks it trains, and `Study` trains them itself; a `TrainedEnsemble` member is a
+network `Study` or a pipeline trained behind one fit. Both assume training means trained by this library's own `Train`.
+Asked for: a candidate, and an ensemble member, whose training is a function of the caller's own — handed the deal,
+returning the number the trial is judged by and the model it trained. The sampler, the deals, the deal-stopper and the
+trials to resume from would stay the library's; what trains, and the model inside, would stay the caller's.
+
+### A history over rows already answered
+
+`History` fits on the training rows alone, the rule every fitted step keeps, and replays what it learned unchanged on
+validation, test and live rows. Asked for: a lookup, not a fit — a row's own earlier rows, validation and test rows
+included, read at the time a later row is predicted, the way a producer's earlier rows are already known once a model
+serves. Whether that is a lookup PDD allows, or the re-fit on live rows PDD is written to prevent, is still open.
 
 ## What is not on this list
 
