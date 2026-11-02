@@ -31,6 +31,73 @@ the [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) says w
 | [0.2.0](#020) | The data half of the library: everything a set of rows goes through before a model ever sees it, declared once as a file you can save and replay. |
 | [0.1.0](#010) | The first release. |
 
+## 0.18.0
+
+### New
+
+**A model trained outside DeepSharp, counted as a study's own.** `Study<TModel>` tries candidates a function of the
+caller's own trains, handed a `TrainingDeal` and returning a `Trained<TModel>` — the score the trial is judged by, and
+the model it made. The sampler, the deals and resuming from earlier trials work the same way they do for a `Study` of
+networks.
+
+```csharp
+using DeepSharp.Learners.Networks;
+using DeepSharp.Pipelines;
+
+var pipeline = Pdd.Create()
+    .ReadCsv("titanic.csv")
+    .Declare(schema => schema.Integer("survived", "sibsp", "parch").Category("sex").Optional("age", ColumnKind.Number).Number("fare"))
+    .SplitAtRandom(0.70, 0.15, seed: 100, testSeed: 7)
+    .Target("survived")
+    .FillMissing("age", With.Median)
+    .EncodeCategories()
+    .Build();
+
+var space = new SearchSpace([new WholeRange("window", 1, 9)]);
+
+var study = new Study<double>(space, deal =>
+{
+    var answer = deal.Rows.Table.NumbersOf(deal.Rows.Declaration.Output!.Answers[0]);
+    var trained = answer.Where((value, row) => deal.Rows.Parts[row] == Part.Train).Average(value => value ?? 0);
+    var loss = answer.Where((value, row) => deal.Rows.Parts[row] == Part.Validation).Average(value => Math.Abs((value ?? 0) - trained));
+
+    return new Trained<double>(loss, trained);
+}) { Trials = 5 };
+
+var found = study.Run(deal => pipeline);
+```
+
+**A history over rows already answered.** `history.known` keeps the same training floor `history` already does, and
+reads above it every row of a key already answered since the pipeline was fitted — validation and test rows included.
+
+```csharp
+using DeepSharp.Pipelines;
+
+var pipeline = Pdd.Create()
+    .ReadCsv("weighings.csv")
+    .Declare(schema => schema.Timestamp("date").Category("flock").Number("weight"))
+    .OrderBy("date")
+    .SplitByTime("date", 0.70, 0.15)
+    .Target("weight")
+    .KnownHistory("flock", "weight", new HistoryReach(Shrink: 3, Window: 0), "date")
+    .Build();
+```
+
+**A conformal margin from the caller's own errors, and a correlation matrix without a pipeline.**
+`ConformalInterval.FromErrors` is the same rank-order rule a pipeline's own calibration already uses, reachable on a
+plain list; `CorrelationMatrix.From` is the `Correlate` step's own coefficients, reachable on a plain table.
+
+```csharp
+using DeepSharp.Pipelines;
+
+double[] errors = [0.4, 1.1, 0.2, 0.9, 1.4, 0.6, 0.8];
+var margin = ConformalInterval.FromErrors(errors, alpha: 0.20);
+
+string[] columns = ["x", "y"];
+double[][] rows = [[1, 2], [2, 4], [3, 5], [4, 9], [5, 11]];
+var matrix = CorrelationMatrix.From(columns, rows);
+```
+
 ## 0.17.0
 
 ### New

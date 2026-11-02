@@ -24,6 +24,8 @@ question one level up: did a change to the pipeline help?
 | watch it, and stop it | `OnTrial = …` · `study.Run(pipelineFor, token)` |
 | answer with the best few together | `prepared.TrainEnsemble(found.Top(3))` |
 | average chances, or count votes | `Blend.Average` · `Blend.Vote` |
+| try candidates trained by a function of your own | `new Study<TModel>(space, deal => new Trained<TModel>(score, model))` |
+| answer with several of your own models together | `study.TrainEnsemble(rows, candidates, (model, features) => …)` |
 | compare two pipelines | `new Comparison(network => …) { Deals = 10 }.Run(first, second)` |
 
 The rest of this page explains each one.
@@ -253,6 +255,55 @@ var read = TrainedEnsemble.FromJson(File.ReadAllText("survival.ensemble.json"), 
 - **The same declaration under the same seed twice is refused**, naming both: it trains the same network twice.
 - **The file is the ensemble's own**: its version, its blend, every network and the one pipeline. A single network's file and
   an ensemble's are each refused by the other's reader, by name. A text holds about 40 million parameters.
+
+## A model trained outside DeepSharp
+
+A `Study` candidate ordinarily declares the network it trains, and `Study` trains it. `Study<TModel>` tries candidates a
+function of the caller's own trains instead — handed a `TrainingDeal` (the candidate, the rows prepared for the deal,
+where to report progress, and when to stop), returning a `Trained<TModel>` (the score the trial is judged by, and the
+model it made). The sampler, the deals, a pruner, a deal stopper, `OnTrial` and resuming from earlier trials all work
+the same way they do for a `Study` of networks; only what trains, and the model, is the caller's:
+
+```csharp
+using DeepSharp.Learners.Networks;
+using DeepSharp.Pipelines;
+
+var pipeline = Pdd.Create()
+    .ReadCsv("titanic.csv")
+    .Declare(schema => schema.Integer("survived", "sibsp", "parch").Category("sex").Optional("age", ColumnKind.Number).Number("fare"))
+    .SplitAtRandom(0.70, 0.15, seed: 100, testSeed: 7)
+    .Target("survived")
+    .FillMissing("age", With.Median)
+    .EncodeCategories()
+    .Build();
+
+var space = new SearchSpace([new WholeRange("window", 1, 9)]);
+
+var study = new Study<double>(space, deal =>
+{
+    // A caller's own trainer: the mean of the training rows' answer, a stand-in for a real learner.
+    var answer = deal.Rows.Table.NumbersOf(deal.Rows.Declaration.Output!.Answers[0]);
+    var trained = answer.Where((value, row) => deal.Rows.Parts[row] == Part.Train).Average(value => value ?? 0);
+    var loss = answer.Where((value, row) => deal.Rows.Parts[row] == Part.Validation).Average(value => Math.Abs((value ?? 0) - trained));
+
+    return new Trained<double>(loss, trained);
+}) { Trials = 5 };
+
+var found = study.Run(deal => pipeline);
+var winner = found.Winner[0];
+
+// Several of the caller's own models, trained behind one fit and blended, the way TrainedEnsemble answers for networks.
+var top = found.Trials.Where(trial => trial.Finished).OrderBy(trial => trial.Score).Take(3).Select(trial => trial.Candidate).ToArray();
+var ensemble = study.TrainEnsemble(pipeline.RunFor(Needs.Numbers), top, (model, features) => features.Select(_ => new[] { model }).ToArray());
+```
+
+- **There is no `Score`, `Judge` or `Objectives` here.** The trainer's own returned score is the one number a trial is
+  judged by, since a candidate here never declares more than one model.
+- **A pruner hears the trainer's own reported losses**, through `deal.Heard`, the same way it hears a network's epochs.
+- **Resuming checks the kind of trial.** A list of trials a `Study` of networks tried, handed to a `Study<TModel>`, is
+  refused by name, and so is the reverse.
+- **`ModelEnsemble<TModel>` has no file of its own.** Saving the models is the caller's job; the pipeline the ensemble
+  answers behind is kept exactly as a network ensemble's is.
 
 ## Stopping a trial that is not going anywhere
 

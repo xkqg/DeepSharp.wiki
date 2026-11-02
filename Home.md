@@ -129,6 +129,7 @@ examples — what is new and what was improved, in code you can copy — on the 
 | 0.15 | The engine's own arithmetic: the work kept in half the width with the numbers a network learns kept wide, a loss that is scaled, and layers worked out again to fit a larger batch; more than one graphics card and eight-bit serving were built, measured and not kept — [examples](Examples#0150). |
 | 0.16 | A split or a shuffle may rank by a declared id, so a feature column moves nobody; a study may stop a trial between deals, judged by the same number it is judged by at the end; a trainer from ML.NET may be fitted and asked to predict with no pipeline — [examples](Examples#0160). |
 | 0.17 | A gated feed-forward block, one network trained on what another left unexplained, a tabular network that answers as an ensemble of itself, a study judged by more than one number, and three more optimizers — [examples](Examples#0170). |
+| 0.18 | A study candidate and an ensemble member trained by a function of the caller's own, a history over rows already answered, and a conformal margin and a correlation matrix without a pipeline — [examples](Examples#0180). |
 
 What was built and not kept, and what is left out on purpose, is on the [[Roadmap]]. The
 [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) records exactly what each release added and why
