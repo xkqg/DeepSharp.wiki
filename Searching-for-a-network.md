@@ -73,7 +73,7 @@ foreach (var trial in found.Trials)
     Console.WriteLine($"{trial.Number,2}  {trial.Score:0.000} ± {trial.Spread:0.000}  rate {trial.Candidate.Number("rate"):0.0000}, {trial.Candidate.Whole("units")} units");
 }
 
-var best = found.Best.Declared;                                    // the winner, as a step a pipeline keeps in its file
+var best = found.Best.Declared!;                                   // the winner, as a step a pipeline keeps in its file
 var onTest = found.Winner[0].Measures!.Parts.Single(part => part.Part == Part.Test);
 
 Console.WriteLine($"{best.Epochs} epochs, accuracy {onTest.Values[0].Value:0.000} on {onTest.Rows} rows nobody chose by");

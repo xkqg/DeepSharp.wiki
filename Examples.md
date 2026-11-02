@@ -1661,7 +1661,7 @@ var study = new Study(space, (candidate, network) => network
 { Trials = 12, Deals = 3, Sampler = new RandomSampler(11) };
 
 var found = study.Run(PipelineFor);                                  // chosen by the validation rows; the test rows are the winner's alone
-var again = PipelineFor(0).Run().Train(found.Best.Declared);         // a step trains on rows prepared once
+var again = PipelineFor(0).Run().Train(found.Best.Declared!);        // a step trains on rows prepared once
 
 Console.WriteLine($"trial {found.Best.Number} did best ({found.Best.Score:0.000} ± {found.Best.Spread:0.000}), trained again for {again.History!.Epochs.Count} epochs");
 ```
