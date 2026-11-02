@@ -207,6 +207,10 @@ scores a low R² over hundreds of bands, which is why the others are there. [[Pi
 A column that never changes has no coefficient with any other, and its cells are blank in the picture and `n/a` in the
 table, never nought. A profile told `.Profile(rankAbove: 0.9)` flags two columns of numbers that keep one another's order.
 
+`CorrelationMatrix.From(columns, rows)` is the same Pearson's and Spearman's coefficients, reachable on a plain table
+before any pipeline exists — grouping columns that say the same thing to shape a search's own space, say, worked out
+once over every row rather than over one split's training rows, so the groups do not move when the split does.
+
 ## Whether a change helped has a spread
 
 The same network scores a few percent differently on two divisions of the same rows, as much as most changes move it, so
@@ -353,6 +357,10 @@ Console.WriteLine($"{answers.Answers[0][0]:0.00} between {answers.Lower![0][0]:0
 - **It holds on average, for rows like the calibration rows**; it says nothing of one row, and a series whose later rows differ from its
   earlier ones breaks the promise it rests on. Training further gives a new network, which has no interval.
 - **It is kept in the model's file**, under one key, and a file without one is written exactly as before.
+
+`ConformalInterval.FromErrors(errors, alpha)` is the same rank-order rule on a plain list of errors the caller hands
+in itself, rather than a pipeline's own calibration rows — a margin per kind of row the caller defines, say, each kind
+calibrated from the errors of a number the caller derives, not a pipeline's answer.
 
 ## An ensemble is measured beside its members
 

@@ -19,6 +19,7 @@ know is not learned and stands above the split instead.
 | write a number as the bins it fills | `.PiecewiseLinear("age", bins: 8)` |
 | give every row its key's history | `.History(key: "flock", value: "weight", shrink: 5, "date", "round")` |
 | read only its last few places | `.History("flock", "weight", new HistoryReach(0, 3), "date", "round")` |
+| read a key's rows already answered since the fit, validation and test included | `.KnownHistory("flock", "weight", new HistoryReach(3, 0), "date")` |
 
 The rest of this page explains each one.
 
@@ -118,6 +119,20 @@ date is shared, the round. The mean is pulled towards the mean of every training
   have none.
 - `shrink` has no default, since how far a key with few rows is trusted is yours to say.
 - A row with a gap in an ordering column is refused, naming it.
+
+## A key's history can read what a row has answered since
+
+`.KnownHistory("flock", "weight", new HistoryReach(3, 0), "date")` keeps the same training floor `.History` already
+gives — the training rows of a key, by order, fitted once and replayed unchanged — and reads, above that floor, every
+row of the same key in the table it is applied to that stands strictly after the floor's last place and strictly
+before the row being computed, once its value has arrived. Validation and test rows are read too, the way a row's
+outcome is genuinely known by the time the next one of its kind is predicted.
+
+- A training row is never counted twice for standing in both the floor and the table read above it.
+- It stands only below a split in time, ordered by the very column the split itself divides by: an id split, or a time
+  split on another column, is refused by name, naming the split it needs above it.
+- Its value may not be a column an output already made from rows ahead, such as `target.ahead`: that value belongs to a
+  row later than the one it stands on, and reading it back in would carry it through every earlier row that held it.
 
 ## The sharp edge, once more
 
