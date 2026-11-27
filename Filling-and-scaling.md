@@ -123,14 +123,19 @@ date is shared, the round. The mean is pulled towards the mean of every training
 ## A key's history can read what a row has answered since
 
 `.KnownHistory("flock", "weight", new HistoryReach(3, 0), "date")` keeps the same training floor `.History` already
-gives — the training rows of a key, by order, fitted once and replayed unchanged — and reads, above that floor, every
-row of the same key in the table it is applied to that stands strictly after the floor's last place and strictly
-before the row being computed, once its value has arrived. Validation and test rows are read too, the way a row's
-outcome is genuinely known by the time the next one of its kind is predicted.
+gives — the training rows of a key, by order, fitted once and replayed unchanged — and a row that is not a training row
+reads, beside that floor, every earlier row of the same key in the table it is applied to, whatever part it is in, once
+its value has arrived. Validation and test rows are read too, the way a row's outcome is genuinely known by the time the
+next one of its kind is predicted: a validation row reads an earlier test row's outcome as well.
 
-- A training row is never counted twice for standing in both the floor and the table read above it.
-- It stands only below a split in time, ordered by the very column the split itself divides by: an id split, or a time
-  split on another column, is refused by name, naming the split it needs above it.
+- A training row reads the floor alone, under any split, so nothing a model is chosen or measured on reaches what it
+  learns from.
+- It stands below any split — at random, stratified, in time, in blocks of time, or one of your own — and asks for no
+  order of the rows, since it orders by its own columns.
+- A training row is known again by what it says in the step's own columns, so it is never read twice, and a pipeline
+  replayed over its own rows writes the column it wrote.
+- It assumes an earlier row's outcome is known by the time a later row of its key is asked for; where an outcome arrives
+  later than that, the column reads it sooner than a row in production could.
 - Its value may not be a column an output already made from rows ahead, such as `target.ahead`: that value belongs to a
   row later than the one it stands on, and reading it back in would carry it through every earlier row that held it.
 

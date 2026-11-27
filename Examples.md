@@ -97,6 +97,24 @@ public sealed record SplitByPartColumnStep : IPipelineStep<SplitByPartColumnStep
 }
 ```
 
+### Improved
+
+**A history over rows already answered, below any split.** `history.known` stands below a split at random as well as
+below one in time: a training row reads training rows alone, and every other row every earlier known row of its key,
+whatever part it is in.
+
+```csharp
+using DeepSharp.Pipelines;
+
+var pipeline = Pdd.Create()
+    .ReadCsv("bikes.csv")
+    .Declare(schema => schema.Timestamp("dteday").Integer("weekday").Number("cnt"))
+    .SplitAtRandom(0.70, 0.15)
+    .KnownHistory("weekday", "cnt", new HistoryReach(Shrink: 3, Window: 0), "dteday")
+    .Target("cnt")
+    .Build();
+```
+
 ## 0.18.0
 
 ### New
