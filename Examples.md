@@ -159,6 +159,39 @@ var found = study.Run(deal =>
 var byKind = found.Best.KindScores;                       // the mean of each kind; found.Best.Score weighs them
 ```
 
+**An ensemble of whole models, each with its own pipeline.** Each of your candidates trains on the rows a pipeline of its own
+prepared; every member is served through its own pipeline and comes back through its own way back before the answers meet.
+
+```csharp
+using DeepSharp.Learners.Networks;
+using DeepSharp.Pipelines;
+
+// The count as it is, or its log: two pipelines over the same rows, dealt alike.
+PreparedData Rows(bool logged)
+{
+    var read = Pdd.Create().ReadCsv("bikes.csv").Declare(schema => schema.Timestamp("dteday").Number("temp", "cnt"));
+
+    return (logged ? read.Reshape("cnt", Maths.Log) : read)
+        .SplitAtRandom(0.70, 0.15, seed: 100, testSeed: 7)
+        .Drop("dteday")
+        .Target("cnt")
+        .Build()
+        .Run();
+}
+
+// A stand-in for a model of your own: the mean of its training rows' answer, in the units its pipeline handed them over in.
+var study = new Study<double>(new SearchSpace([new WholeRange("logged", 0, 1)]), deal =>
+    new Trained<double>(0, deal.Rows.Batch(Part.Train).Answers!.Average(answer => answer[0])));
+
+Candidate[] candidates = [new([new Setting("logged", 0, null)]), new([new Setting("logged", 1, null)])];
+var ensemble = study.TrainEnsemble(
+    candidates,
+    candidate => Rows(logged: candidate.Whole("logged") == 1),
+    (mean, features) => [.. features.Select(_ => new[] { mean })]);
+
+var answers = ensemble.Predict(new CsvRowSource("bikes.csv")).Answers;  // the mean count and e to the mean log, averaged
+```
+
 ### Improved
 
 **A history over rows already answered, below any split.** `history.known` stands below a split at random as well as

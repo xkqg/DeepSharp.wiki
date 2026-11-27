@@ -24,6 +24,7 @@ question one level up: did a change to the pipeline help?
 | go on from an earlier study | `study.Run(pipelineFor, earlier)` |
 | watch it, and stop it | `OnTrial = …` · `study.Run(pipelineFor, token)` |
 | answer with the best few together | `prepared.TrainEnsemble(found.Top(3))` |
+| answer with whole models, each behind a pipeline of its own | `TrainedEnsemble.Of([plain, logged])` · `study.TrainEnsemble(candidates, candidate => rows, answer)` |
 | average chances, or count votes | `Blend.Average` · `Blend.Vote` |
 | try candidates trained by a function of your own | `new Study<TModel>(space, deal => new Trained<TModel>(score, model))` |
 | give each of your own candidates a pipeline of its own | `modelStudy.Run((candidate, deal) => Pdd.Create()…Build())` |
@@ -267,8 +268,8 @@ a study must have been dealt in its kinds, on as many deals as they hold.
 
 ## Several networks, one answer
 
-The best few of a study can answer together. An ensemble is networks trained behind **one** fit of the pipeline, so the rows are
-replayed and named once for all of them, each member answers them, and the answers are combined:
+The best few of a study can answer together. An ensemble of networks trained behind one fit of the pipeline replays and names the
+rows once for all of them, each member answers them, and the answers are combined:
 
 ```csharp
 using DeepSharp.Charts;
@@ -312,6 +313,49 @@ var read = TrainedEnsemble.FromJson(File.ReadAllText("survival.ensemble.json"), 
 - **The same declaration under the same seed twice is refused**, naming both: it trains the same network twice.
 - **The file is the ensemble's own**: its version, its blend, every network and the one pipeline. A single network's file and
   an ensemble's are each refused by the other's reader, by name. A text holds about 40 million parameters.
+
+### Members with pipelines of their own
+
+A member may be a whole model: a network behind a pipeline of its own, with other steps or other features. Each member is
+served the rows through its own pipeline and comes back through its own way back, and only then are the answers combined:
+
+```csharp
+using DeepSharp.Learners.Networks;
+using DeepSharp.Pipelines;
+
+// One member learns the count as it is, the other its log, each behind a pipeline of its own; the rows are dealt alike.
+TrainedNetwork Member(bool logged)
+{
+    var read = Pdd.Create()
+        .ReadCsv("bikes.csv")
+        .Declare(schema => schema.Timestamp("dteday").Number("temp", "hum", "cnt"));
+
+    return (logged ? read.Reshape("cnt", Maths.Log) : read)
+        .Calibrate(0.20)
+        .SplitAtRandom(0.50, 0.15, seed: 100, testSeed: 7)
+        .Drop("dteday")
+        .Target("cnt")
+        .Normalise("temp", Scale.MidRange)
+        .Normalise("hum", Scale.MidRange)
+        .WithTorch(network => network.Dense(8).Relu().Dense(1).Adam(0.01).MeanSquaredError().Run(seed: 1, epochs: 20))
+        .Build()
+        .Train();
+}
+
+var ensemble = TrainedEnsemble.Of([Member(logged: false), Member(logged: true)]).WithInterval(0.10);
+
+var answers = ensemble.Predict(new CsvRowSource("bikes.csv")).Answers;  // both back in counts first, then averaged
+var second = ensemble.Members[1].Prepared;                               // each member's own; ensemble.Prepared is refused
+File.WriteAllText("bikes.ensemble.json", ensemble.ToJson());             // the second version: each member whole
+```
+
+- **A row one member's pipeline leaves out is refused**, naming where it was handed in: an ensemble answers a row with every
+  member's answer or not at all.
+- **The members answer one question** — the same answers, named by the same output — or are refused, naming both.
+- **It is measured and calibrated on rows every member set aside alike.** A member that learned from a row another measures
+  or calibrates on is refused, naming the row: through the blend, it would be measured on a row it was trained on.
+- **Its file is the second version**: each member whole, as a single network's file holds it. An ensemble behind one pipeline
+  is still written as the first, so every file written before reads as it did.
 
 ## A model trained outside DeepSharp
 
@@ -359,10 +403,13 @@ var ensemble = study.TrainEnsemble(pipeline.RunFor(Needs.Numbers), top, (model, 
 - **A pruner hears the trainer's own reported losses**, through `deal.Heard`, the same way it hears a network's epochs.
 - **Resuming checks the kind of trial.** A list of trials a `Study` of networks tried, handed to a `Study<TModel>`, is
   refused by name, and so is the reverse.
-- **`ModelEnsemble<TModel>` has no file of its own.** Saving the models is the caller's job; the pipeline the ensemble
-  answers behind is kept exactly as a network ensemble's is.
+- **`ModelEnsemble<TModel>` has no file of its own.** Saving the models is the caller's job; each member's pipeline is
+  kept as any run's is, by its own file.
+- **Each of your candidates may have rows of its own.** `study.TrainEnsemble(candidates, candidate => rows, answer)` hands
+  each candidate the run of its own pipeline, and every member is served through it; `ensemble.MembersPrepared` holds them.
 - **No feature has to be on one scale.** The pipelines are run for a learner of numbers, every step as declared, so a
-  model of yours is never refused for a scale only a network needs.
+  model of yours is never refused for a scale only a network needs; `Needs = Needs.Categories` hands and serves it each
+  category as its place instead.
 
 ### A pipeline for each of your own candidates
 
