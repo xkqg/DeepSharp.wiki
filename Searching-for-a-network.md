@@ -25,6 +25,7 @@ question one level up: did a change to the pipeline help?
 | answer with the best few together | `prepared.TrainEnsemble(found.Top(3))` |
 | average chances, or count votes | `Blend.Average` · `Blend.Vote` |
 | try candidates trained by a function of your own | `new Study<TModel>(space, deal => new Trained<TModel>(score, model))` |
+| give each of your own candidates a pipeline of its own | `modelStudy.Run((candidate, deal) => Pdd.Create()…Build())` |
 | answer with several of your own models together | `study.TrainEnsemble(rows, candidates, (model, features) => …)` |
 | compare two pipelines | `new Comparison(network => …) { Deals = 10 }.Run(first, second)` |
 
@@ -304,6 +305,42 @@ var ensemble = study.TrainEnsemble(pipeline.RunFor(Needs.Numbers), top, (model, 
   refused by name, and so is the reverse.
 - **`ModelEnsemble<TModel>` has no file of its own.** Saving the models is the caller's job; the pipeline the ensemble
   answers behind is kept exactly as a network ensemble's is.
+- **No feature has to be on one scale.** The pipelines are run for a learner of numbers, every step as declared, so a
+  model of yours is never refused for a scale only a network needs.
+
+### A pipeline for each of your own candidates
+
+A candidate of yours may choose its pipeline too, as a network's can: handed a function of the candidate and the deal, the
+study prepares that candidate's pipeline for every trial and deal, and your trainer is handed the rows it prepared. Every
+candidate is held to the validation rows the first trial was chosen on for each deal, and every deal to the same rows to be
+measured on, so a pipeline that deals them another way is refused, naming the trial and the deal.
+
+```csharp
+using DeepSharp.Learners.Networks;
+using DeepSharp.Pipelines;
+
+var space = new SearchSpace([new Choices("fill", ["median", "mean"])]);
+
+var study = new Study<double>(space, deal =>
+{
+    // The rows this candidate's own pipeline prepared for the deal, its way of filling a gap among them.
+    var mean = deal.Rows.Batch(Part.Train).Labels!.Average();
+    var loss = deal.Rows.Batch(Part.Validation).Labels!.Average(label => Math.Abs(label - mean));
+
+    return new Trained<double>(loss, mean);
+}) { Trials = 4, Deals = 3 };
+
+var found = study.Run((candidate, deal) => Pdd.Create()
+    .ReadCsv("titanic.csv")
+    .Declare(schema => schema.Integer("survived", "sibsp", "parch").Category("sex").Optional("age", ColumnKind.Number).Number("fare"))
+    .SplitAtRandom(0.70, 0.15, seed: 100 + deal, testSeed: 7)
+    .Target("survived")
+    .FillMissing("age", candidate.Choice("fill") == "mean" ? With.Mean : With.Median)
+    .EncodeCategories()
+    .Build());
+
+var fill = found.Best.Candidate.Choice("fill");
+```
 
 ## Stopping a trial that is not going anywhere
 

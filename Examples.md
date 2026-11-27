@@ -9,7 +9,7 @@ the [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) says w
 
 | Release | What it brought |
 |---|---|
-| [0.19.0](#0190) | The seventh letter of the flock team: a split in blocks of time with an embargo, and a split of your own, handed to a pipeline through the same door the library's splits come through. |
+| [0.19.0](#0190) | The seventh letter of the flock team: a split in blocks of time with an embargo, a split of your own, handed to a pipeline through the same door the library's splits come through, and a pipeline for each candidate of a study of your own models. |
 | [0.18.0](#0180) | A `Study` candidate and a `TrainedEnsemble`-sibling member trained by a function of the caller's own, a history that may read a key's rows already answered since the pipeline was fitted, and a conformal margin and a correlation matrix both reachable outside any pipeline. |
 | [0.17.0](#0170) | A gated feed-forward block, one network trained on what another left unexplained, a tabular network that answers as an ensemble of itself, a study judged by more than one number, and three more optimizers. |
 | [0.16.0](#0160) | A split or a shuffle may rank by a declared id, a study may stop a trial of several networks between deals, and a trainer from ML.NET may be fitted and asked to predict with no pipeline. |
@@ -95,6 +95,37 @@ public sealed record SplitByPartColumnStep : IPipelineStep<SplitByPartColumnStep
     public Part[] Assign(Table table) =>
         [.. table.NumbersOf(Column).Select(part => part switch { 0 => Part.Train, 1 => Part.Validation, _ => Part.Test })];
 }
+```
+
+**A pipeline for each candidate of your own models.** A `Study<TModel>` takes a pipeline for each candidate and deal, as a
+study of networks does, so a way of filling a gap or a feature is searched for beside your model's own settings, every
+candidate held to the same rows to be chosen and measured on.
+
+```csharp
+using DeepSharp.Learners.Networks;
+using DeepSharp.Pipelines;
+
+var space = new SearchSpace([new Choices("fill", ["median", "mean"])]);
+
+var study = new Study<double>(space, deal =>
+{
+    // The rows this candidate's own pipeline prepared for the deal, its way of filling a gap among them.
+    var mean = deal.Rows.Batch(Part.Train).Labels!.Average();
+    var loss = deal.Rows.Batch(Part.Validation).Labels!.Average(label => Math.Abs(label - mean));
+
+    return new Trained<double>(loss, mean);
+}) { Trials = 4, Deals = 3 };
+
+var found = study.Run((candidate, deal) => Pdd.Create()
+    .ReadCsv("titanic.csv")
+    .Declare(schema => schema.Integer("survived", "sibsp", "parch").Category("sex").Optional("age", ColumnKind.Number).Number("fare"))
+    .SplitAtRandom(0.70, 0.15, seed: 100 + deal, testSeed: 7)
+    .Target("survived")
+    .FillMissing("age", candidate.Choice("fill") == "mean" ? With.Mean : With.Median)
+    .EncodeCategories()
+    .Build());
+
+var fill = found.Best.Candidate.Choice("fill");
 ```
 
 ### Improved
