@@ -130,7 +130,7 @@ examples — what is new and what was improved, in code you can copy — on the 
 | 0.16 | A split or a shuffle may rank by a declared id, so a feature column moves nobody; a study may stop a trial between deals, judged by the same number it is judged by at the end; a trainer from ML.NET may be fitted and asked to predict with no pipeline — [examples](Examples#0160). |
 | 0.17 | A gated feed-forward block, one network trained on what another left unexplained, a tabular network that answers as an ensemble of itself, a study judged by more than one number, and three more optimizers — [examples](Examples#0170). |
 | 0.18 | A study candidate and an ensemble member trained by a function of the caller's own, a history over rows already answered, and a conformal margin and a correlation matrix without a pipeline — [examples](Examples#0180). |
-| 0.19 | A split in blocks of time with an embargo, and a split of your own, handed to a pipeline through the same door the library's splits come through — [examples](Examples#0190). |
+| 0.19 | A split in blocks of time with an embargo and a split of your own, a history over earlier known rows under any split, a study whose deals are of several kinds and whose candidates each choose a pipeline, and an ensemble of whole models, each with its own pipeline — [examples](Examples#0190). |
 
 What was built and not kept, and what is left out on purpose, is on the [[Roadmap]]. The
 [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) records exactly what each release added and why
