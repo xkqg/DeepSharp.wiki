@@ -18,6 +18,8 @@ and replays what it learned — never both.
 | learn from the training rows and replay | `IFittedStep` with `Fit(Table, IReadOnlyList<Part>)` and `ApplyTo(Table, FittedStepValues)` |
 | say which columns it leaves | `IDescribesColumns` with `After(ColumnState before)` |
 | put it in a chain | `.Add(new WeeksStep("Age", "AgeInWeeks"))` |
+| divide the rows yourself | `ISplitStep` with `Assign(Table table)`, one part a row |
+| put a split of your own in a chain | `.Split(new SplitByPartColumnStep("part"))` — `Add` takes every other step |
 | teach a catalog the verb | `catalog.Register<WeeksStep>()` |
 | read a file that names it | `PreparedData.FromJson(json, catalog)` |
 
@@ -47,11 +49,61 @@ pipeline read back from its file unequal to the one it came from.
 |---|---|---|
 | `IAddsColumns` | does arithmetic on the rows and learns nothing from them; it puts new columns on the table | above the split |
 | `IFittedStep` | fits on the training rows alone, and applies what it learned to every row | only below the split |
+| `ISplitStep` | divides the rows: hands back the part each row belongs to | the split itself, through `.Split(…)` |
 
 A step cannot be both, because the run could not place it.
 
 `IDescribesColumns` is how it says which columns it leaves behind. A declaration can then follow the columns down from the
 schema, and refuse a step that reads one that is not there.
+
+## A split of your own
+
+A split is a step like the others, and it comes in through `.Split(…)` rather than `.Add`, because `.Split` is what hands
+back the half of the chain that learns. What it hands back is held to what every split here already keeps: one part a row,
+none of them left undivided, and a record and its copies in one part — a copy measured on would be a copy learned from.
+A share held back with `.Predict(…)` or `.Calibrate(…)` is given to a split this library writes, so it is refused beside
+one of yours.
+
+```csharp
+using System.Text.Json;
+using DeepSharp.Pipelines;
+
+var pipeline = Pdd.Create()
+    .ReadCsv("weighings.csv")
+    .Declare(schema => schema.Timestamp("date").Category("flock").Number("weight", "part"))
+    .Split(new SplitByPartColumnStep("part"))          // the half that learns starts here, as after any split
+    .Target("weight")
+    .Normalise("weight")
+    .Build();
+
+/// <summary>Divides the rows by a column the caller dealt: 0 training, 1 validation, 2 test.</summary>
+public sealed record SplitByPartColumnStep : IPipelineStep<SplitByPartColumnStep>, ISplitStep
+{
+    private static readonly ColumnParameter ColumnKey = new(
+        "column", "The column that names each row's part: 0 training, 1 validation, 2 test.", "part", ColumnKinds.Numbers);
+
+    public SplitByPartColumnStep(string column) => Column = ColumnKey.Require(column);
+
+    public string Column { get; }
+
+    public static string Name => "split.byPartColumn";
+
+    public static string Purpose => "Divides the rows by a column that names each row's part.";
+
+    public static StepParameters<SplitByPartColumnStep> Parameters { get; } =
+        new StepParameters<SplitByPartColumnStep>().With(ColumnKey, step => step.Column);
+
+    public string Verb => Name;
+
+    public static SplitByPartColumnStep ReadFrom(JsonElement element) => new(ColumnKey.Read(element));
+
+    public Part[] Assign(Table table) =>
+        [.. table.NumbersOf(Column).Select(part => part switch { 0 => Part.Train, 1 => Part.Validation, _ => Part.Test })];
+}
+```
+
+The parts here come from a column somebody dealt beforehand; a split may just as well work them out from the rows, as long
+as the same rows always land in the same parts.
 
 ## A step that adds a column and learns nothing
 

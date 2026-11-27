@@ -18,6 +18,7 @@ learned*, and no row is taken out below the split.
 | put a series in time in its order | `.OrderBy("Date")` above the split |
 | set rows aside to calibrate an interval on | `.Calibrate(0.2)` before the split |
 | ask how many rows a part holds | `prepared.CountIn(Part.Train)` |
+| divide the rows by a split of your own | `.Split(new SplitByPartColumnStep("part"))` — see [Writing a step of your own](Writing-a-step-of-your-own#a-split-of-your-own) |
 | keep every row of one id together, so a feature column moves nobody | `schema.Id("flock", ColumnKind.Integer)` — the split or shuffle below it ranks by it on its own |
 
 The rest of this page explains each one.

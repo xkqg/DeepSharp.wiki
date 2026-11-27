@@ -9,6 +9,7 @@ the [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) says w
 
 | Release | What it brought |
 |---|---|
+| [0.19.0](#0190) | The seventh letter of the flock team: a split of your own, handed to a pipeline through the same door the library's splits come through. |
 | [0.18.0](#0180) | A `Study` candidate and a `TrainedEnsemble`-sibling member trained by a function of the caller's own, a history that may read a key's rows already answered since the pipeline was fitted, and a conformal margin and a correlation matrix both reachable outside any pipeline. |
 | [0.17.0](#0170) | A gated feed-forward block, one network trained on what another left unexplained, a tabular network that answers as an ensemble of itself, a study judged by more than one number, and three more optimizers. |
 | [0.16.0](#0160) | A split or a shuffle may rank by a declared id, a study may stop a trial of several networks between deals, and a trainer from ML.NET may be fitted and asked to predict with no pipeline. |
@@ -31,6 +32,52 @@ the [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) says w
 | [0.3.0](#030) | A pipeline you can look at: every step written as a block of a notebook, and the data at any block shown on request. |
 | [0.2.0](#020) | The data half of the library: everything a set of rows goes through before a model ever sees it, declared once as a file you can save and replay. |
 | [0.1.0](#010) | The first release. |
+
+## 0.19.0
+
+### New
+
+**A split of your own.** `.Split(…)` takes any step that divides the rows and hands back the half of the chain that
+learns, as the library's own split verbs do; what it hands back is held to what every split keeps, and its file is read
+back once its verb is registered with the catalog that reads it.
+
+```csharp
+using System.Text.Json;
+using DeepSharp.Pipelines;
+
+var pipeline = Pdd.Create()
+    .ReadCsv("weighings.csv")
+    .Declare(schema => schema.Timestamp("date").Category("flock").Number("weight", "part"))
+    .Split(new SplitByPartColumnStep("part"))          // the half that learns starts here, as after any split
+    .Target("weight")
+    .Normalise("weight")
+    .Build();
+
+/// <summary>Divides the rows by a column the caller dealt: 0 training, 1 validation, 2 test.</summary>
+public sealed record SplitByPartColumnStep : IPipelineStep<SplitByPartColumnStep>, ISplitStep
+{
+    private static readonly ColumnParameter ColumnKey = new(
+        "column", "The column that names each row's part: 0 training, 1 validation, 2 test.", "part", ColumnKinds.Numbers);
+
+    public SplitByPartColumnStep(string column) => Column = ColumnKey.Require(column);
+
+    public string Column { get; }
+
+    public static string Name => "split.byPartColumn";
+
+    public static string Purpose => "Divides the rows by a column that names each row's part.";
+
+    public static StepParameters<SplitByPartColumnStep> Parameters { get; } =
+        new StepParameters<SplitByPartColumnStep>().With(ColumnKey, step => step.Column);
+
+    public string Verb => Name;
+
+    public static SplitByPartColumnStep ReadFrom(JsonElement element) => new(ColumnKey.Read(element));
+
+    public Part[] Assign(Table table) =>
+        [.. table.NumbersOf(Column).Select(part => part switch { 0 => Part.Train, 1 => Part.Validation, _ => Part.Test })];
+}
+```
 
 ## 0.18.0
 
