@@ -128,6 +128,37 @@ var found = study.Run((candidate, deal) => Pdd.Create()
 var fill = found.Best.Candidate.Choice("fill");
 ```
 
+**Deals of different kinds.** A study can be told its deals are of several kinds — splits at random and a split in time —
+each held to its own test rows and weighed in the score. A candidate is chosen on no row its own kind measures on; a row one
+kind measures on may be learned from by another, so a kind's test number is honest only within that kind.
+
+```csharp
+using DeepSharp.Learners.Networks;
+using DeepSharp.Pipelines;
+
+IReadOnlyList<DealKind> kinds = [new DealKind("random", 3, 0.5), new DealKind("time", 1, 0.5)];
+
+var study = new Study<double>(new SearchSpace([new LogRange("rate", 1e-3, 1e-1)]), deal =>
+{
+    var mean = deal.Rows.Batch(Part.Train).Labels!.Average();
+    var loss = deal.Rows.Batch(Part.Validation).Labels!.Average(label => Math.Abs(label - mean));
+
+    return new Trained<double>(loss, mean);
+}) { Trials = 4, Kinds = kinds };
+
+var found = study.Run(deal =>
+{
+    var declared = Pdd.Create().ReadCsv("bikes.csv").Declare(schema => schema.Timestamp("dteday").Number("temp", "cnt"));
+    var split = kinds.KindOf(deal).Kind.Name == "time"
+        ? declared.SplitByTime("dteday", 0.70, 0.15)
+        : declared.SplitAtRandom(0.70, 0.15, seed: 100 + deal, testSeed: 7);
+
+    return split.Drop("dteday").Target("cnt").Build();
+});
+
+var byKind = found.Best.KindScores;                       // the mean of each kind; found.Best.Score weighs them
+```
+
 ### Improved
 
 **A history over rows already answered, below any split.** `history.known` stands below a split at random as well as

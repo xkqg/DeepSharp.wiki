@@ -15,6 +15,7 @@ question one level up: did a change to the pipeline help?
 | draw candidates from a seed | `Sampler = new RandomSampler(11)` |
 | draw a setting only under another's choice | `new NumberRange("momentum", 0, 0.99) { OnlyWhen = new Chosen("optimizer", "sgd") }` |
 | keep the test rows still across deals | `.SplitAtRandom(0.70, 0.15, seed: 100 + deal, testSeed: 7)` |
+| judge on deals of two kinds, each weighed | `Kinds = [new DealKind("random", 5, 0.5), new DealKind("time", 1, 0.5)]` · `kinds.KindOf(deal)` |
 | run it | `study.Run(deal => Pdd.Create()…Build())` |
 | prepare the pipeline for every candidate | `study.Run((candidate, deal) => Pdd.Create()…Build())` |
 | take the winner | `found.Best.Declared` · `found.Winner` |
@@ -208,6 +209,61 @@ The deals can be the folds of one pipeline instead: `.SplitAtRandom(0.80, new Fo
 makes deal `i` the pipeline whose validation rows are slice `i` of `Deals`, so every row is validation once, and the test
 rows are the same on every fold because the test seed deals them alone. A candidate is judged by the mean of its validation
 loss over the folds. See [[Splitting the rows]] and [[Measuring and drawing]].
+
+### Deals of different kinds
+
+Some deals measure on other rows by design: five splits at random share one test part, and a split in time measures on the
+last weeks. `Kinds` tells the study so. Each kind has a name, how many deals it is, and a weight in the score; the deals are
+laid out kind after kind, and `kinds.KindOf(deal)` tells a pipeline which kind its deal is.
+
+- **Each kind is held to its own test rows.** Within a kind, deals that do not share their test rows are still refused,
+  naming the kind.
+- **A trial is judged by each kind's mean, weighed:** Σ weight × mean ÷ Σ weight. `trial.KindScores` and `trial.KindSpreads`
+  keep each kind's own numbers, and the spread is weighed as the mean is.
+- **The promise is made per kind.** A candidate is chosen on no row its own kind measures on. A row one kind measures on may be
+  learned from by another kind — the split at random trains on the weeks the split in time measures on — so a kind's test
+  number is honest only within that kind.
+- **Unless said, there is one kind** of every deal, weighing one, and a trial is judged exactly as before. `Deals` and `Kinds`
+  said together must agree, or both are named in the refusal.
+
+```csharp
+using DeepSharp.Learners.Networks;
+using DeepSharp.Pipelines;
+
+IReadOnlyList<DealKind> kinds = [new DealKind("random", 5, 0.5), new DealKind("time", 1, 0.5)];
+
+var study = new Study(new SearchSpace([new LogRange("rate", 1e-3, 1e-1)]), (candidate, network) => network
+    .Dense(8).Relu().Dense(1).Adam(candidate.Number("rate")).MeanSquaredError().Run(seed: 1, epochs: 10))
+{
+    Trials = 12,
+    Kinds = kinds,
+};
+
+var found = study.Run(deal =>
+{
+    var declared = Pdd.Create()
+        .ReadCsv("bikes.csv")
+        .Declare(schema => schema.Timestamp("dteday").Number("temp", "hum", "windspeed", "cnt"));
+    var split = kinds.KindOf(deal).Kind.Name == "time"
+        ? declared.SplitByTime("dteday", 0.70, 0.15)                                    // the one deal in time
+        : declared.SplitAtRandom(0.70, 0.15, seed: 100 + deal, testSeed: 7);             // five at random, one test part
+
+    return split
+        .Drop("dteday")
+        .Target("cnt")
+        .Normalise("temp", Scale.MidRange)
+        .Normalise("hum", Scale.MidRange)
+        .Normalise("windspeed", Scale.MidRange)
+        .Normalise("cnt", Scale.MidRange)
+        .Build();
+});
+
+var best = found.Best;
+Console.WriteLine($"{best.Score:0.000}: at random {best.KindScores[0]:0.000}, in time {best.KindScores[1]:0.000}");
+```
+
+A deal stopper hears the same number: `judged.Score` weighs the kinds the trial has reached so far. Earlier trials handed back to
+a study must have been dealt in its kinds, on as many deals as they hold.
 
 ## Several networks, one answer
 
