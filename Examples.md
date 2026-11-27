@@ -9,7 +9,7 @@ the [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) says w
 
 | Release | What it brought |
 |---|---|
-| [0.19.0](#0190) | The seventh letter of the flock team: a split of your own, handed to a pipeline through the same door the library's splits come through. |
+| [0.19.0](#0190) | The seventh letter of the flock team: a split in blocks of time with an embargo, and a split of your own, handed to a pipeline through the same door the library's splits come through. |
 | [0.18.0](#0180) | A `Study` candidate and a `TrainedEnsemble`-sibling member trained by a function of the caller's own, a history that may read a key's rows already answered since the pipeline was fitted, and a conformal margin and a correlation matrix both reachable outside any pipeline. |
 | [0.17.0](#0170) | A gated feed-forward block, one network trained on what another left unexplained, a tabular network that answers as an ensemble of itself, a study judged by more than one number, and three more optimizers. |
 | [0.16.0](#0160) | A split or a shuffle may rank by a declared id, a study may stop a trial of several networks between deals, and a trainer from ML.NET may be fitted and asked to predict with no pipeline. |
@@ -36,6 +36,24 @@ the [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) says w
 ## 0.19.0
 
 ### New
+
+**A split in blocks of time, with an embargo.** Whole weeks are dealt at random, and every training row within the
+embargo of a row a model is measured on is left out of the training — counted in the fit, so the pipeline knows which.
+
+```csharp
+using DeepSharp.Pipelines;
+
+var pipeline = Pdd.Create()
+    .ReadCsv("bikes.csv")
+    .Declare(schema => schema.Timestamp("dteday").Number("cnt"))
+    .SplitBlocked("dteday", 0.70, 0.15, new BlockedDeal(Days: 7, EmbargoDays: 14) { Seed = 3, TestSeed = 99 })
+    .Target("cnt")
+    .Normalise("cnt")
+    .Build();
+
+var prepared = pipeline.Run();
+var leftOut = prepared.CountIn(Part.Gap);                 // the training rows the embargo kept out of the training
+```
 
 **A split of your own.** `.Split(…)` takes any step that divides the rows and hands back the half of the chain that
 learns, as the library's own split verbs do; what it hands back is held to what every split keeps, and its file is read

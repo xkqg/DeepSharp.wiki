@@ -12,6 +12,7 @@ learned*, and no row is taken out below the split.
 | learn from the earliest rows and measure on the latest | `.SplitByTime("dteday", train: 0.70, validation: 0.15)` |
 | keep a gap of moments between the parts of a series in time | `.SplitByTime("Date", train: 0.70, validation: 0.15, gap: 5)` |
 | divide rows that do not depend on one another at random | `.SplitAtRandom(0.70, 0.15)` |
+| deal whole weeks at random, and keep the training rows near a measured row out of the training | `.SplitBlocked("date", 0.70, 0.15, new BlockedDeal(Days: 7, EmbargoDays: 14))` |
 | make every slice of a small table validation once | `.SplitAtRandom(0.80, new Fold(5, index))` |
 | move the cut of a series forward and fit again | `.SplitByTime("Date", 0.80, new Origin(3, index))` |
 | mix a file written in an order before it is divided | `.Shuffle(seed)` above the split |
@@ -22,6 +23,36 @@ learned*, and no row is taken out below the split.
 | keep every row of one id together, so a feature column moves nobody | `schema.Id("flock", ColumnKind.Integer)` — the split or shuffle below it ranks by it on its own |
 
 The rest of this page explains each one.
+
+## Blocks of time, with an embargo
+
+A split at random flatters a model when the rows follow one another in time and a feature says something about the
+time: a row measured on then has training rows on both sides of it, and a model interpolates between them, which it
+cannot do for a row that comes tomorrow. A split in time answers that, with one deal. `SplitBlocked` keeps the many deals:
+it groups the rows into blocks of so many days — counted from the Unix epoch, so the same day always falls in the same
+block — and deals whole blocks at random, as `SplitAtRandom` deals rows. A seed, a test seed and a fold work the same way.
+
+Then every training row within the embargo of a row a model is chosen, calibrated or measured on is left out of the
+training: it stands in the gap, fitted on by nothing and handed to nothing, and the fit counts it as `rows.gap`, beside how
+many blocks each part holds. The rows measured on stay where they were dealt.
+
+```csharp
+using DeepSharp.Pipelines;
+
+var pipeline = Pdd.Create()
+    .ReadCsv("bikes.csv")
+    .Declare(schema => schema.Timestamp("dteday").Number("cnt"))
+    .SplitBlocked("dteday", 0.70, 0.15, new BlockedDeal(Days: 7, EmbargoDays: 14) { Seed = 3, TestSeed = 99 })
+    .Target("cnt")
+    .Normalise("cnt")
+    .Build();
+
+var prepared = pipeline.Run();
+var leftOut = prepared.CountIn(Part.Gap);                 // the training rows the embargo kept out of the training
+```
+
+The parts are not runs of time, so a step that reads the rows before a row, such as a fill with the value before, is
+refused below this split as it is below a split at random, and so is an answer read from later rows.
 
 ## What the step looks like
 
