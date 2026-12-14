@@ -9,7 +9,7 @@ the [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) says w
 
 | Release | What it brought |
 |---|---|
-| [1.0.0](#100) | .NET 10 alone, and the eighth letter of the flock team: a study and an ensemble hold rows by their declared id, so a candidate may read a column of its own. |
+| [1.0.0](#100) | .NET 10 alone, and the eighth letter of the flock team: a study and an ensemble hold rows by their declared id, so a candidate may read a column of its own, and a weight for each row counted in every loss and measure. |
 | [0.19.0](#0190) | The seventh letter of the flock team: a split in blocks of time with an embargo, a split of your own, handed to a pipeline through the same door the library's splits come through, and a pipeline for each candidate of a study of your own models. |
 | [0.18.0](#0180) | A `Study` candidate and a `TrainedEnsemble`-sibling member trained by a function of the caller's own, a history that may read a key's rows already answered since the pipeline was fitted, and a conformal margin and a correlation matrix both reachable outside any pipeline. |
 | [0.17.0](#0170) | A gated feed-forward block, one network trained on what another left unexplained, a tabular network that answers as an ensemble of itself, a study judged by more than one number, and three more optimizers. |
@@ -74,6 +74,29 @@ var found = study.Run((candidate, deal) =>
 });
 
 var source = found.Best.Candidate.Choice("source");
+```
+
+**A weight for each row.** A row of a flock that stands for a thousand birds now counts ten times one of a hundred: in what the
+network is trained by, in the validation loss that picks its epoch and in the report. Declared once, in the schema; it is never a
+feature, and a served row is never asked for it.
+
+```csharp
+using DeepSharp.Learners.Networks;
+using DeepSharp.Pipelines;
+
+var trained = Pdd.Create()
+    .ReadCsv("flocks.csv")
+    .Declare(schema => schema.Number("age", "feed", "gain").Weight("birds"))   // how many birds each row stands for
+    .SplitAtRandom(0.70, 0.15)
+    .Target("gain")
+    .Normalise("age")
+    .Normalise("feed")
+    .Report(report => report.Measure(Metric.Rmse).On(Part.Validation).As(Shown.Numbers))   // each row by its weight
+    .WithTorch(network => network.Dense(8).Relu().Dense(1).Adam(0.01).MeanSquaredError().Run(seed: 1, epochs: 20))
+    .Build()
+    .Train();
+
+var weights = trained.Prepared.Batch(Part.Validation).Weights;   // as read, beside the answers
 ```
 
 ## 0.19.0

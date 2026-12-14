@@ -14,6 +14,7 @@ may have an empty cell.
 | declare a column whose cells may be empty | `schema.Optional("age", ColumnKind.Number)` |
 | declare a date and time | `schema.Timestamp("dteday")` |
 | mark the id a team keeps beside its rows | `schema.Id("flock", ColumnKind.Integer)` |
+| say how much each row counts | `schema.Weight("birds")` |
 | keep, or refuse, the columns the schema does not name | `.Declare(schema => …, Remainder.Keep)` or `Remainder.Refuse` |
 
 The rest of this page explains each one.
@@ -64,6 +65,19 @@ the row says.
 
 A split at random, a stratified split and a shuffle all rank by it too, once the schema names one: every row of one id
 then lands together, and a feature column added or dropped moves nobody. [[Splitting the rows]] has the details.
+
+## A column can be the weight
+
+`schema.Weight("birds")` marks a column of numbers as how much each row counts: a row of a thousand birds beside one of a
+hundred counts ten times as much. Like the id, it is carried beside the rows and is never a feature, and a served row is never
+asked for it.
+
+It comes back as `Weights` beside the answers, and it counts wherever a mean over the rows is taken: in every loss a network
+trains by, in the validation loss that picks its epoch, in the trees ML.NET grows, and in every measure of the report — the
+baseline is the training rows' weighted average. A row of weight two counts as two rows of one.
+
+A row whose weight is empty, not a finite number or below nought stops the run with the row's number, and so does a part none
+of whose rows counts. One column at most is the weight, it is never the id, and it is never the answer.
 
 ## What the row looks like after this step
 
