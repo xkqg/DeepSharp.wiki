@@ -68,10 +68,9 @@ The check runs every suite it finds, and there are seven:
 It judges each class on everything that reached it, pooling the suites' reports itself: the coverage tool's own merge
 of the same reports came out differently from one run to the next.
 
-### Two runtimes, and a real browser
+### One runtime, and a real browser
 
-Every suite runs on .NET 8 and on .NET 10, because the packages ship for both. The coverage is measured on .NET 10, and
-a test that fails on .NET 8 fails the check just the same.
+Every suite runs on .NET 10, because the packages are built for it alone. The coverage is measured on .NET 10.
 
 The page `deepsharp-serve` draws is tested in a real browser against the real server, a test for each promise it
 makes. Its script is not counted in the coverage, which stays the C#'s.
@@ -173,19 +172,19 @@ test holds the repository to rather than a habit.
 ## What a person installs is started from its package
 
 What a person runs is the package, not the build every suite ran. A package can lack what the build had while every
-test still passes: a file left out, or the build for one runtime finding a library only on the other.
+test still passes: a file left out of the package.
 
 So before a package leaves a run of the workflows, five things are started from the packages just made, each in a
 folder of its own and with a package cache of its own:
 
-- **`deepsharp-serve`**, installed the way a person installs it — its newest build, its build for .NET 8 on .NET 8, and
-  that build on the newest runtime, where it goes once .NET 8 is removed. Each is asked what a browser would ask: its
+- **`deepsharp-serve`**, installed the way a person installs it — by the command the install makes, and by its
+  library under `dotnet`. Each is asked what a browser would ask: its
   page, refused without its token and for a file beside the notebook, the folder's notebooks, and over a notebook's
   socket, as its page asks, the notebook, a run of its step, and a file beside it asked for as a notebook, which is
-  refused. When the build for .NET 8 still carried two libraries of its own, a package missing one of them, which no
-  suite can see because the suites run the build, failed here: it served no notebook on .NET 8.
+  refused. A package missing a file of its own, which no
+  suite can see because the suites run the build, fails here: it serves no notebook.
 - **The notebook package, installed by Verso's own installer** and loaded by Verso's own loader, in a host that holds
-  nothing of DeepSharp, on .NET 8 as `verso serve` runs and on the newest runtime as Verso's VS Code extension runs.
+  nothing of DeepSharp, on the newest runtime, as Verso's VS Code extension runs it.
   The files Verso lays out must be the list the notebook's tests hold to what the build resolves; the sample notebook's
   report block shows the data, its C# cell trains a network on DeepSharp's packages named by their NuGet ids and draws
   the loss, the report block draws the measures handed back, everything the notebook refers to is found in the folder
@@ -242,7 +241,7 @@ proxy nothing listens at.
 Pushing a tag makes the release on GitHub, with the changelog's section for that version as its notes, and starts the
 publish:
 
-- every suite on both runtimes, on the tagged commit;
+- every suite on .NET 10, on the tagged commit;
 - what a person installs, started from its package;
 - every package pushed to NuGet — or none.
 

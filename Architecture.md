@@ -250,8 +250,8 @@ each tab, the panels, the layouts and the themes, the keys, what a cell shows an
 person does the way Verso's own router means to: a button on its click, a box or a select on its change, and nothing
 on a key.
 
-Before a package leaves a run of the workflows, the one just made is installed and started as a person starts it, on
-each runtime it can run on. A package can lack what the build had while every test, which runs the build, still
+Before a package leaves a run of the workflows, the one just made is installed and started as a person starts it, by
+the command its install makes and by its library under `dotnet`. A package can lack what the build had while every test, which runs the build, still
 passes.
 
 ## The learner

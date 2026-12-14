@@ -624,7 +624,7 @@ the list of its notebooks, shown even when there is one, makes a new notebook. A
 minute, with nothing running in it and nothing unsaved, closes by itself.
 
 Ctrl+C in its terminal ends it at once, whatever a notebook runs: a run under way is stopped as its Stop does. It
-carries a build for .NET 8 and one for .NET 10, and keeps starting on the newer runtime once .NET 8 is gone.
+is built for .NET 10, and keeps starting on a newer runtime once .NET 10 is gone.
 
 ### Verso's VS Code extension and the browser editor
 
@@ -633,9 +633,9 @@ from Verso 1.2.3 the browser editor asks it as the VS Code extension does — se
 is installed from the Extensions panel, loaded for a notebook that names it.
 
 They do run on different versions of .NET: the VS Code extension on the newest one installed, the browser editor that
-`verso serve` opens on .NET 8 for as long as .NET 8 is there. The package carries a build for .NET 8 and one for
-.NET 10, and each editor loads the one for the runtime it is on, so there is nothing to set. The Extensions panel keeps
-one install for each runtime, so the two find their own on one machine.
+`verso serve` opens on .NET 8, where Verso 1.2.3 carries its one host. The package is built for .NET 10 alone, so the
+VS Code extension loads it and the browser editor cannot until Verso ships a host for .NET 10; DeepSharp's own server,
+`deepsharp-serve`, is the browser editor to use meanwhile.
 
 ### An application of your own
 

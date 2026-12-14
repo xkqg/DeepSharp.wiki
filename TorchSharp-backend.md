@@ -293,7 +293,7 @@ These are one machine's numbers, not a promise about another's.
 The engine's tests are a suite of their own, `Tst/DeepSharp.Backends.TorchSharp`, because they carry libtorch, which
 the library's own suite never does.
 
-- They run every engine contract on libtorch on Windows and on Linux, on .NET 8 and .NET 10.
+- They run every engine contract on libtorch on Windows and on Linux, on .NET 10.
 - Built with `-p:Libtorch=cuda`, they bring a card's libtorch instead, and the tests that need a card run where there
   is one.
 

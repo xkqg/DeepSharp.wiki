@@ -72,7 +72,7 @@ dotnet build DeepSharp.slnx -c Release
 
 ### Where it runs
 
-It runs on .NET 8 and .NET 10, on Windows, Linux and macOS. The default engine needs nothing installed. libtorch, the
+It runs on .NET 10, on Windows, Linux and macOS. The default engine needs nothing installed. libtorch, the
 heavier one, is a package of its own, and choosing it is one line.
 
 ## Adding two tensors
@@ -316,7 +316,7 @@ six:
 - the ML.NET learner's, which carries ML.NET and the native side it comes with;
 - the notebook's, the host's and the server's, which run on Verso's own engine.
 
-Each is built for .NET 8 and for .NET 10, so `-f` says which to run on; `-f net8.0` runs the same tests on .NET 8:
+Each is built for .NET 10:
 
 ```
 dotnet run --project Tst/DeepSharp/DeepSharp.Tests.csproj -c Release -f net10.0
