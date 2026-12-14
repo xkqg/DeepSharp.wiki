@@ -9,7 +9,7 @@ the [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) says w
 
 | Release | What it brought |
 |---|---|
-| [1.0.0](#100) | .NET 10 alone, and the eighth letter of the flock team: a study and an ensemble hold rows by their declared id, so a candidate may read a column of its own, a weight for each row counted in every loss and measure, a split at random that deals a group whole, a study that trains its deals side by side, successive halving and Hyperband to stop its trials, and early stopping that watches the measure you choose. |
+| [1.0.0](#100) | .NET 10 alone, and the eighth letter of the flock team: a study and an ensemble hold rows by their declared id, so a candidate may read a column of its own, a weight for each row counted in every loss and measure, a split at random that deals a group whole, a study that trains its deals side by side, successive halving and Hyperband to stop its trials, early stopping that watches the measure you choose, and a history that reads the rows near a row and more of them than their mean. |
 | [0.19.0](#0190) | The seventh letter of the flock team: a split in blocks of time with an embargo, a split of your own, handed to a pipeline through the same door the library's splits come through, and a pipeline for each candidate of a study of your own models. |
 | [0.18.0](#0180) | A `Study` candidate and a `TrainedEnsemble`-sibling member trained by a function of the caller's own, a history that may read a key's rows already answered since the pipeline was fitted, and a conformal margin and a correlation matrix both reachable outside any pipeline. |
 | [0.17.0](#0170) | A gated feed-forward block, one network trained on what another left unexplained, a tabular network that answers as an ensemble of itself, a study judged by more than one number, and three more optimizers. |
@@ -215,6 +215,32 @@ var trained = Pdd.Create()
 
 var held = trained.History!.Epochs[trained.History.EpochHeld];
 Console.WriteLine($"epoch {held.Number}: AUC {held.Watched:F3}, validation loss {held.ValidationLoss:F3}");
+```
+
+**A history of the flocks of a farm at the same age.** What a farm's earlier flocks weighed says most about a flock when they
+were weighed at the age it is now. Told a column to be near in, a history reads only the earlier rows within that width of
+the row's own value, each counted by how far it lies, and says of them what you ask: here their median, which one flock that
+went wrong pulls no further than any other, and how many there were.
+
+```csharp
+using DeepSharp.Pipelines;
+
+var reach = new HistoryReach(Shrink: 0, Window: 0)
+{
+    Near = new HistoryNear("age", 2) { Curve = [1, 0.5] },               // within two days of the age; two days apart counts a half
+    Summaries = [HistorySummary.Median, HistorySummary.Count],           // a column each
+    Least = 3,                                                           // fewer than three flocks read a gap, but for their count
+};
+
+var prepared = Pdd.Create()
+    .ReadCsv("flocks.csv")
+    .Declare(schema => schema.Category("farm").Timestamp("placed").Integer("age").Number("weight"))
+    .SplitByTime("placed", train: 0.70, validation: 0.15)
+    .History("farm", "weight", reach, "placed")
+    .Build()
+    .Run();
+
+var medians = prepared.Table.NumbersOf("weight_history_farm.median");   // and weight_history_farm.count beside it
 ```
 
 ## 0.19.0
