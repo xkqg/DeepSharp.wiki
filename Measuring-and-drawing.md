@@ -26,6 +26,7 @@ run, and never tune against the test rows' numbers.
 | see what the answers do as a column moves | `trained.Curve(rows, new Moving("age", 10))` |
 | see what one row's answer is made of | `trained.MakeUp(rows, row: 0, new Redraws(1, 100))` |
 | give an answer the width it is worth | `trained.WithInterval(0.1)` |
+| move each answer by its key's own earlier errors | `.Correct(key, shrink, distance, orderBy…)` below the target |
 | measure how often the answer lands within it | `Metric.Coverage`, `Metric.Width` |
 | lay what the folds measured beside one another | `MeasuresAcross.Of(measures)` · `across.AcrossFolds()` |
 | show a correlation as numbers or a picture | `.Correlation(columns, Shown.Numbers, Coefficient.Spearman)` |
@@ -361,6 +362,49 @@ Console.WriteLine($"{answers.Answers[0][0]:0.00} between {answers.Lower![0][0]:0
 `ConformalInterval.FromErrors(errors, alpha)` is the same rank-order rule on a plain list of errors the caller hands
 in itself, rather than a pipeline's own calibration rows — a margin per kind of row the caller defines, say, each kind
 calibrated from the errors of a number the caller derives, not a pipeline's answer.
+
+## An answer moved by its key's own earlier errors
+
+A model fitted on every day answers each day by what the days have in common. A day of the week that runs above that every time
+shows it in the model's errors on the earlier days of its kind, and `Correct` moves each answer by them. It stands below the target
+and above the line that drops the key and the date, because it reads them as the rows were read.
+
+```csharp
+using DeepSharp.Learners.Networks;
+using DeepSharp.Pipelines;
+
+var trained = Pdd.Create()
+    .ReadCsv("bikes.csv")
+    .Declare(schema => schema.Timestamp("dteday").Integer("weekday").Number("temp", "hum", "cnt"))
+    .Calibrate(0.20)
+    .SplitByTime("dteday", train: 0.60, validation: 0.10)
+    .Target("cnt")
+    .Correct("weekday", shrink: 3, distance: 1, "dteday")    // a day's count is known the day after
+    .Drop("weekday", "dteday")
+    .Normalise("temp", "hum", "cnt")
+    .Report(report => report.Measure(Metric.Mae, Metric.Coverage, Metric.Width).On(Part.Validation, Part.Test).As(Shown.Numbers))
+    .WithTorch(network => network.Dense(8).Relu().Dense(1).Adam(0.01).MeanSquaredError().Run(seed: 1, epochs: 20))
+    .Build()
+    .Train()
+    .WithInterval(0.10);                                       // worked out from the corrected answers
+
+var answers = trained.Predict(new CsvRowSource("bikes.csv"));   // each day moved by the earlier days handed in beside it
+```
+
+- **It fits nothing.** A row's correction is the mean of the errors on the earlier rows of its key, pulled towards none by `shrink`
+  rows' worth of weight, or their median (`new CorrectStep(…) { Summary = CorrectionSummary.Median }`, with no weight). The
+  pipeline's fitted half is the same with or without it.
+- **Only rows the model did not learn from are read.** On the validation, calibration or test rows, a row reads the earlier rows of its
+  own part; across folds, each validation row answered by the network that held it out. A training row keeps the model's answer,
+  and so does a key whose earlier rows are all training rows.
+- **`distance` leaves out what was not yet known**: an earlier row is read when it lies at least that far before, in days where the first
+  order column holds moments. Left at nought, every earlier row is read.
+- **Served, the earlier rows are the ones handed in with their answers.** The model answers them too, so a row served beside them is moved
+  exactly as it would be among them in a part; a row served alone keeps the model's answer.
+- **The interval comes after it**: the calibration rows are corrected first and the margin is worked out from what is left, and it is still
+  the only thing learned on those rows. The report measures the corrected answers.
+- **Choosing the weight** is a study whose candidates each declare a pipeline with their own `shrink`, judged on the validation rows
+  ([[Searching for a network]]).
 
 ## An ensemble is measured beside its members
 
