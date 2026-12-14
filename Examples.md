@@ -9,7 +9,7 @@ the [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) says w
 
 | Release | What it brought |
 |---|---|
-| [1.0.0](#100) | .NET 10 alone, and the eighth letter of the flock team: a study and an ensemble hold rows by their declared id, so a candidate may read a column of its own, a weight for each row counted in every loss and measure, a split at random that deals a group whole, and a study that trains its deals side by side. |
+| [1.0.0](#100) | .NET 10 alone, and the eighth letter of the flock team: a study and an ensemble hold rows by their declared id, so a candidate may read a column of its own, a weight for each row counted in every loss and measure, a split at random that deals a group whole, a study that trains its deals side by side, and early stopping that watches the measure you choose. |
 | [0.19.0](#0190) | The seventh letter of the flock team: a split in blocks of time with an embargo, a split of your own, handed to a pipeline through the same door the library's splits come through, and a pipeline for each candidate of a study of your own models. |
 | [0.18.0](#0180) | A `Study` candidate and a `TrainedEnsemble`-sibling member trained by a function of the caller's own, a history that may read a key's rows already answered since the pipeline was fitted, and a conformal margin and a correlation matrix both reachable outside any pipeline. |
 | [0.17.0](#0170) | A gated feed-forward block, one network trained on what another left unexplained, a tabular network that answers as an ensemble of itself, a study judged by more than one number, and three more optimizers. |
@@ -152,6 +152,36 @@ var found = study.Run(deal => Pdd.Create()
     .Build());
 
 var rate = found.Best.Candidate.Number("rate");
+```
+
+**Early stopping that watches the measure you care about.** A falling validation loss is not always a rising AUC: a network
+can grow surer of the rows it gets right while ranking the rest worse. Told to watch a measure, the run judges every epoch by
+it, on the validation rows and in the answer's own units, stops once it has not improved for as long as its patience, and
+keeps the epoch it was best at — the largest, for a measure that is better higher.
+
+```csharp
+using DeepSharp.Learners.Networks;
+using DeepSharp.Pipelines;
+
+var trained = Pdd.Create()
+    .ReadCsv("titanic.csv")
+    .Declare(schema => schema.Integer("survived").Category("sex").Number("fare"))
+    .SplitStratified("survived", 0.70, 0.15)
+    .Target("survived")
+    .EncodeCategories()
+    .Normalise("fare")
+    .Report(report => report.Measure(Metric.Auc).On(Part.Validation).As(Shown.Numbers))
+    .WithTorch(network => network
+        .Dense(8).Relu().Dense(1)
+        .Adam(0.01)
+        .BinaryCrossEntropy()
+        .Run(seed: 1, epochs: 50)
+        .StoppingAfter(5, Metric.Auc))   // judged by the validation AUC, the best epoch kept
+    .Build()
+    .Train();
+
+var held = trained.History!.Epochs[trained.History.EpochHeld];
+Console.WriteLine($"epoch {held.Number}: AUC {held.Watched:F3}, validation loss {held.ValidationLoss:F3}");
 ```
 
 ## 0.19.0

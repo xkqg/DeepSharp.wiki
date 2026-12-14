@@ -16,6 +16,7 @@ and never sees the test rows until the report measures them.
 | The same in PyTorch's words | `.WithTorch(network => network…)` |
 | Run the pipeline and train the declared network | `var trained = pipeline.Train();` |
 | Stop when the validation loss stops falling | `.StoppingAfter(patience: 10)` |
+| Stop when a measure you choose stops improving | `.StoppingAfter(10, Metric.Auc)` |
 | Describe a network in Keras's words | `new Sequential().Dense(16).Relu().Dense(1)` |
 | Compile it with an optimizer and a loss | `.Compile(new Adam(0.01), new BinaryCrossEntropy())` |
 | Fit it by hand behind a pipeline | `compiled.Fit(prepared, new FitOptions(seed: 7) { Epochs = 50 })` |
@@ -333,6 +334,7 @@ nothing is translated between them. Each takes the settings it takes in that fil
 | `.LossScale(initial)` | `lossScale`: a number | The scale a dynamic loss scale begins at, a power of two such as 65536: the loss is scaled by it so that small gradients survive an engine that keeps its work in half the width, a step whose gradients are not numbers is skipped and the scale halved, and after 2000 clean steps in a row it doubles. Left out, the loss is not scaled, and nothing is written. |
 | `.Recompute()` | `recompute`: true | Every layer's workings are thrown away after its forward pass and worked out again when the way back reaches it, so that a larger batch fits in the same memory: one more forward pass, and the same run to the bit. It pays most for attention, a recurrent layer and a block. Left out, nothing is thrown away, and nothing is written. |
 | `.StoppingAfter(patience, least, restoreBest)` | `patience`: `patience`, `least`, `best` | Stops once the validation loss has not fallen for as many passes as it waits; `least` is how far it has to fall below the best to count, and `best` whether the run ends holding the numbers of its best pass. |
+| `.StoppingAfter(patience, watching, least, restoreBest)` | `patience`: the same, and `watch` | The same, judging every pass by a measure of the validation rows a report takes — `r2`, `auc`, an error — better higher or lower as the measure is, `least` counted in its own number. Left out, `watch` is the validation loss, and nothing is written. |
 | nothing said | `never`: nothing | The run goes on to its last pass. |
 | `.Run(seed, epochs, batch)` | `seed`, `epochs`, `batch` | The number every random draw of the run is worked out from, how many times it goes over the training rows at most, and how many rows one step is worked out from. |
 | `.On(engine)` | `engine` | The name of the engine the run happens on. |
@@ -1040,6 +1042,13 @@ shuffled afresh every epoch and the last batch kept short.
 `EarlyStopping { Patience, MinDelta, RestoreBest }` stops the run as Keras's does, and restoring the best epoch brings back
 every slot. A loss that is not a finite number stops the run with the epoch and the batch it came from.
 
+Its `Watching` is what every epoch is judged by — Keras's `monitor` and `mode`: the validation loss unless said
+(`ValidationLossJudge`), a measure of the validation rows in the answer's own units (`new MetricJudge(Metric.Auc, prepared)`),
+or an `EpochJudge` of your own, each better higher or lower as it says, with `MinDelta` counted in its own number. A run
+judged by the average of its weights is judged with the average in their place. The judge only chooses an epoch: nothing
+the network learns changes. Each epoch says the number it was judged by (`Epoch.Watched`), and `History.EpochHeld` the
+epoch whose weights the network ended holding.
+
 The options hold the light engine unless they name another — `new FitOptions(seed) { Backend = engine }` — and that engine
 does the whole run: the training passes, the looks at the validation rows and the report's measures.
 
@@ -1102,8 +1111,8 @@ checkpoint holds none.
 Checkpoints are taken every epoch, or only when the validation loss improves, and a run goes on from one exactly as if it
 had never stopped — on the engine it was taken on, bit for bit.
 
-A checkpoint records what its run went under: the seed, the batch size, the early stopping, the clip, the clip of each
-value, the window of batches, the average, the layers that were held and the engine, with the version and the device an
+A checkpoint records what its run went under: the seed, the batch size, the early stopping and what it watched, the clip,
+the clip of each value, the window of batches, the average, the layers that were held and the engine, with the version and the device an
 engine that implements `INamesItsVersionAndDevice` names.
 
 Handed another engine — or another seed, batch size, early stopping, clip, window of batches, average or set of held
