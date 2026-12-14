@@ -573,7 +573,7 @@ Trying many networks is a `Study`: the pipeline is run once for each deal, every
 judged by the validation loss, and only the winner's networks — with the report's measures of the test rows — are
 kept.
 
-A sampler is a seam; random search ships, and a smarter one is written elsewhere. A `Comparison` asks the same of two
+A sampler is a seam: random search ships, and so does `ForestSampler`, which learns where to look from the trials so far as SMAC does; a sampler of your own plugs in beside them. A `Comparison` asks the same of two
 pipelines, deal by deal, and reports the differences with their spread. The test rows are for the winner alone.
 
 ### Charts come from the loop, not from the caller

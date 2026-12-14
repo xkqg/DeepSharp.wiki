@@ -9,7 +9,7 @@ the [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) says w
 
 | Release | What it brought |
 |---|---|
-| [1.0.0](#100) | .NET 10 alone, and the eighth letter of the flock team: a study and an ensemble hold rows by their declared id, so a candidate may read a column of its own, a weight for each row counted in every loss and measure, a split at random that deals a group whole, a study that trains its deals side by side, successive halving and Hyperband to stop its trials, and early stopping that watches the measure you choose. |
+| [1.0.0](#100) | .NET 10 alone, and the eighth letter of the flock team: a study and an ensemble hold rows by their declared id, so a candidate may read a column of its own, a weight for each row counted in every loss and measure, a split at random that deals a group whole, a study that trains its deals side by side, successive halving and Hyperband to stop its trials, a study that learns from its trials where to look, and early stopping that watches the measure you choose. |
 | [0.19.0](#0190) | The seventh letter of the flock team: a split in blocks of time with an embargo, a split of your own, handed to a pipeline through the same door the library's splits come through, and a pipeline for each candidate of a study of your own models. |
 | [0.18.0](#0180) | A `Study` candidate and a `TrainedEnsemble`-sibling member trained by a function of the caller's own, a history that may read a key's rows already answered since the pipeline was fitted, and a conformal margin and a correlation matrix both reachable outside any pipeline. |
 | [0.17.0](#0170) | A gated feed-forward block, one network trained on what another left unexplained, a tabular network that answers as an ensemble of itself, a study judged by more than one number, and three more optimizers. |
@@ -185,6 +185,49 @@ var found = study.Run(deal => Pdd.Create()
     .Build());
 
 Console.WriteLine($"{found.Trials.Count(trial => trial.Pruned)} of {found.Trials.Count} trials stopped early; the best, trial {found.Best.Number}, ran every epoch");
+```
+
+**A study that learns where to look.** Random search draws every candidate blind. After its first ten trials, a forest
+sampler grows regression trees on what the trials so far scored and tries the candidate they expect to improve most on the
+best: a learning rate near the good ones, the optimizer that did well, a momentum only where Sgd was chosen. The same seed and
+the same trials give the same candidate, so the study can be run again, or gone on from where it stopped, to the same numbers.
+
+```csharp
+using DeepSharp.Learners.Networks;
+using DeepSharp.Pipelines;
+
+var space = new SearchSpace(
+[
+    new Choices("optimizer", ["adam", "sgd"]),
+    new NumberRange("momentum", 0, 0.99) { OnlyWhen = new Chosen("optimizer", "sgd") },   // there only when Sgd is chosen
+    new LogRange("rate", 1e-3, 1e-1),
+    new WholeRange("units", 4, 32),
+]);
+
+var study = new Study(space, (candidate, network) =>
+{
+    var layered = network.Dense(candidate.Whole("units")).Relu().Dense(1);
+    var optimized = candidate.Choice("optimizer") == "sgd"
+        ? layered.Sgd(candidate.Number("rate"), momentum: candidate.Number("momentum"))
+        : layered.Adam(candidate.Number("rate"));
+
+    return optimized.BinaryCrossEntropy().Run(seed: 1, epochs: 10);
+})
+{
+    Trials = 40,
+    Sampler = new ForestSampler(seed: 11) { Startup = 10 },   // ten random trials, then where the forest points
+};
+
+var found = study.Run(deal => Pdd.Create()
+    .ReadCsv("titanic.csv")
+    .Declare(schema => schema.Integer("survived").Category("sex").Number("fare"))
+    .SplitAtRandom(0.70, 0.15, seed: 7)
+    .Target("survived")
+    .EncodeCategories()
+    .Normalise("fare")
+    .Build());
+
+Console.WriteLine($"best: trial {found.Best.Number}, {found.Best.Candidate.Choice("optimizer")} at {found.Best.Candidate.Number("rate"):0.0000}");
 ```
 
 **Early stopping that watches the measure you care about.** A falling validation loss is not always a rising AUC: a network

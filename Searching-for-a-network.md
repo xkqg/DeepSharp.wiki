@@ -14,6 +14,7 @@ question one level up: did a change to the pipeline help?
 | say how many trials and deals | `Trials = 12, Deals = 3` |
 | train several deals at once | `Parallelism = 4` |
 | draw candidates from a seed | `Sampler = new RandomSampler(11)` |
+| try where the trials so far point | `Sampler = new ForestSampler(11) { Startup = 10 }` |
 | draw a setting only under another's choice | `new NumberRange("momentum", 0, 0.99) { OnlyWhen = new Chosen("optimizer", "sgd") }` |
 | keep the test rows still across deals | `.SplitAtRandom(0.70, 0.15, seed: 100 + deal, testSeed: 7)` |
 | judge on deals of two kinds, each weighed | `Kinds = [new DealKind("random", 5, 0.5), new DealKind("time", 1, 0.5)]` · `kinds.KindOf(deal)` |
@@ -502,20 +503,30 @@ as random search does — the next trials train beside it; otherwise a trial's o
 pruner and a function of your own that trains a model are then called on the deal's thread, several at once, so keep them to
 what they are handed. `OnTrial` and the deal stopper are called on the study's own thread, in order.
 
-## Random search ships; a smarter one plugs in
+## Random search, a forest that learns where to look, or a sampler of your own
 
-A study asks an `ISampler` for the candidate of each trial and hands it the trials that finished before. So a sampler that
-learns from them — a tree of Parzen estimators, say — can be written in any assembly and given to the study. It is handed no
-setting for a dimension not drawn under the choices drawn. A sampler of your own is taken to read those trials, so its trials
-are tried one after another; one that reads none says so, `ReadsFinishedTrials => false`, as `RandomSampler` does, and its
-trials train side by side.
+A study asks an `ISampler` for the candidate of each trial and hands it the trials that finished before. Random search,
+`RandomSampler`, reads none of them: every candidate comes from the seed and the trial's place, so its trials train side by
+side. It is the baseline a cleverer search has to beat.
 
-Random search is the baseline a cleverer one has to beat, and it is the only sampler written here: a sampler that learns from its
-trials is a search of its own, and a candidate it hands back is held to its space by value as well as by name — a learning rate of 99
-for a range that stops at a tenth is refused before a network learns from it.
+`ForestSampler` is that cleverer search: SMAC's. After its first trials (`Startup`, ten unless said), which are random
+search's own, it grows ten regression trees on the trials so far and tries the candidate they expect to improve most on the best
+score — of a thousand drawn at random and a hundred near each of the five best. A whole number, a word and a setting drawn only
+under another's choice are each one cut of a tree.
 
-Random search is the baseline a cleverer one has to beat. Whether a tree of Parzen estimators beats it depends on how many
-trials there are: over a few dozen it often does not, over a hundred it usually does.
+| | |
+|---|---|
+| the same seed and the same finished trials | the same candidate, to the bit; a study gone on from its earlier trials is the one that never stopped |
+| trials side by side | never: it reads the trials before each one |
+| a trial that was pruned or went to no number | counted as the worst score that finished |
+| a study judged by `Objectives` | refused by name: it learns from one number a trial |
+| what it buys | on a bowl of three numbers, its best after 40 trials averaged half of random search's over twenty seeds; after 15 it was no better |
+
+With few trials it has little to learn from, so give it a few dozen. A sampler of your own plugs in the same way, from any
+assembly. It is handed no setting for a dimension not drawn under the choices drawn, and is taken to read the trials before
+it, so its trials are tried one after another; one that reads none says so, `ReadsFinishedTrials => false`. A candidate it
+hands back is held to its space by value as well as by name: a learning rate of 99 for a range that stops at a tenth is refused
+before a network learns from it.
 
 The study chooses by finished networks alone; a pruned trial is never chosen.
 
