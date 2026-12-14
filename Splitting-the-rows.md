@@ -12,7 +12,9 @@ learned*, and no row is taken out below the split.
 | learn from the earliest rows and measure on the latest | `.SplitByTime("dteday", train: 0.70, validation: 0.15)` |
 | keep a gap of moments between the parts of a series in time | `.SplitByTime("Date", train: 0.70, validation: 0.15, gap: 5)` |
 | divide rows that do not depend on one another at random | `.SplitAtRandom(0.70, 0.15)` |
+| keep every row of one group in one part — the rows of one producer on one day | `.SplitAtRandom(0.70, 0.15, "delivery")` |
 | deal whole weeks at random, and keep the training rows near a measured row out of the training | `.SplitBlocked("date", 0.70, 0.15, new BlockedDeal(Days: 7, EmbargoDays: 14))` |
+| keep the held-out weeks together, so the embargo takes fewer training rows | a longer block: `new BlockedDeal(Days: 28, EmbargoDays: 14)` |
 | make every slice of a small table validation once | `.SplitAtRandom(0.80, new Fold(5, index))` |
 | move the cut of a series forward and fit again | `.SplitByTime("Date", 0.80, new Origin(3, index))` |
 | mix a file written in an order before it is divided | `.Shuffle(seed)` above the split |
@@ -53,6 +55,55 @@ var leftOut = prepared.CountIn(Part.Gap);                 // the training rows t
 
 The parts are not runs of time, so a step that reads the rows before a row, such as a fill with the value before, is
 refused below this split as it is below a split at random, and so is an answer read from later rows.
+
+## Keeping held-out blocks together: longer days
+
+Every block is placed by a draw of its own, so held-out blocks seldom sit side by side, and the embargo takes training days on
+both sides of every held-out stretch. Keeping held-out blocks together is the same thing as asking for longer blocks: four
+weekly blocks dealt as one are dealt exactly as blocks of 28 days, row for row, since blocks count from the Unix epoch. So
+there is no separate setting; a longer `Days` is how you ask for it. Measured on a year of daily rows, shares 0.6, 0.2 and
+0.2, an embargo of 14 days, over fifty seeds:
+
+| Blocks | Training rows that fell into the gap |
+|---|---|
+| 7 days | 87 of every 100, and one seed in fifty left none to learn from |
+| 28 days | 37 of every 100 |
+| one unbroken held-out stretch | 6 of every 100 |
+
+The price is fewer, larger blocks, so each part lands a little further from the share it asked for.
+
+## Rows that belong together: a group
+
+Some rows share something no column explains — the rows of one producer on one day. Dealt one by one, such rows land in
+training and test alike, and the test rows are easier than the next group will be. `SplitAtRandom` takes the column that
+says which rows belong together, and deals every row of one group into one part, and into one slice with a fold. In the
+passenger list, the passengers who paid one fare often travelled on one ticket:
+
+```csharp
+using DeepSharp.Pipelines;
+
+var prepared = Pdd.Create()
+    .ReadCsv("titanic.csv")
+    .Declare(schema => schema.Integer("survived", "pclass").Number("fare"))
+    .SplitAtRandom(0.70, 0.15, "fare", seed: 3)              // every passenger of one fare in one part
+    .Target("survived")
+    .Normalise("fare")
+    .Build()
+    .Run();
+
+var groups = prepared.Fitted[2].Number("groups");            // how many groups were dealt
+var largest = prepared.Fitted[2].Number("groups.largest");   // the share of the rows the largest holds
+```
+
+- **Beside an id, both hold**: every row of one id lands together too. An id and a group that share a row are dealt as one,
+  so a flock delivered on two days takes both days with it. A group named like the id deals exactly as the id does.
+- **The fit says how large the groups are**: `groups` and `groups.largest`. A group larger than a part's share leaves that
+  part far from it; read the share before trusting the parts.
+- **A test seed and a fold** work as they do without a group: `.SplitAtRandom(0.80, new Fold(5, index), "delivery")`, and
+  `.Split(new SplitAtRandomStep(SplitShares.Of(0.70, 0.15), seed: 3, testSeed: 7) { Group = "delivery" })`.
+- **A gap in the group is refused**, naming the row, as a gap in the id is.
+- **A stratified split takes no group**: a group whose rows hold two values of the column could not be kept whole and keep
+  the mixture both.
 
 ## What the step looks like
 

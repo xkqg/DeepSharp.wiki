@@ -9,7 +9,7 @@ the [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) says w
 
 | Release | What it brought |
 |---|---|
-| [1.0.0](#100) | .NET 10 alone, and the eighth letter of the flock team: a study and an ensemble hold rows by their declared id, so a candidate may read a column of its own, and a weight for each row counted in every loss and measure. |
+| [1.0.0](#100) | .NET 10 alone, and the eighth letter of the flock team: a study and an ensemble hold rows by their declared id, so a candidate may read a column of its own, a weight for each row counted in every loss and measure, and a split at random that deals a group whole. |
 | [0.19.0](#0190) | The seventh letter of the flock team: a split in blocks of time with an embargo, a split of your own, handed to a pipeline through the same door the library's splits come through, and a pipeline for each candidate of a study of your own models. |
 | [0.18.0](#0180) | A `Study` candidate and a `TrainedEnsemble`-sibling member trained by a function of the caller's own, a history that may read a key's rows already answered since the pipeline was fitted, and a conformal margin and a correlation matrix both reachable outside any pipeline. |
 | [0.17.0](#0170) | A gated feed-forward block, one network trained on what another left unexplained, a tabular network that answers as an ensemble of itself, a study judged by more than one number, and three more optimizers. |
@@ -97,6 +97,28 @@ var trained = Pdd.Create()
     .Train();
 
 var weights = trained.Prepared.Batch(Part.Validation).Weights;   // as read, beside the answers
+```
+
+**A split at random by group.** The rows of one producer on one day share an error no column explains, so a model measured on
+a day it learned from looks better than it will on the next. Named as a group, every row of a day lands in one part and in one
+slice, and every row of a flock with it, since the flock is the declared id.
+
+```csharp
+using DeepSharp.Pipelines;
+
+foreach (var index in Enumerable.Range(0, 5))
+{
+    var fold = Pdd.Create()
+        .ReadCsv("deliveries.csv")
+        .Declare(schema => schema.Id("flock", ColumnKind.Text).Text("delivery").Number("age", "gain"))
+        .SplitAtRandom(0.80, new Fold(5, index), "delivery", seed: 3)   // one delivery, and one flock, never in two slices
+        .Target("gain")
+        .Normalise("age")
+        .Build()
+        .Run();
+
+    Console.WriteLine($"fold {index}: {fold.CountIn(Part.Validation)} validation rows, the largest group {fold.Fitted[2].Number("groups.largest"):P1} of them all");
+}
 ```
 
 ## 0.19.0
