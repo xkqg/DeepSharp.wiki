@@ -18,6 +18,7 @@ question one level up: did a change to the pipeline help?
 | judge on deals of two kinds, each weighed | `Kinds = [new DealKind("random", 5, 0.5), new DealKind("time", 1, 0.5)]` · `kinds.KindOf(deal)` |
 | run it | `study.Run(deal => Pdd.Create()…Build())` |
 | prepare the pipeline for every candidate | `study.Run((candidate, deal) => Pdd.Create()…Build())` |
+| let a candidate read a column of its own | `schema.Id("passenger", ColumnKind.Integer)` |
 | take the winner | `found.Best.Declared` · `found.Winner` |
 | stop a trial that is not going anywhere | `Pruner = new MedianPruner(startup: 5, warmUp: 1).Prunes` |
 | stop a trial between deals, by the number it is judged by | `DealStopper = judged => judged.Scores[^1] > …` |
@@ -152,7 +153,11 @@ feature can be searched for like a learning rate:
 
 Scores are chosen between only where they were measured alike, so each preparation is held to the rows the first was judged and
 measured on: the same validation rows on a deal for every candidate, and the same rows to be measured on throughout. A pipeline that
-moves them is refused, naming the trial and the deal. A candidate may also declare several networks, each trained on every deal
+moves them is refused, naming the trial and the deal.
+
+Where the rows carry an `id`, a row is its id and its answers as they were read, so a candidate may read a column the others do
+not, or shape a feature another way, and still hold the same rows: the split deals them by the id. Without an id, a row is the
+whole record it was read from, so a column of its own makes it another row, and the refusal says to declare the id. A candidate may also declare several networks, each trained on every deal
 behind a pipeline of its own, and a `Judge` of your own gives the one number a deal's networks are chosen by.
 
 ### Stopping a trial between deals

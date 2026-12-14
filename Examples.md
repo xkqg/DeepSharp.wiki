@@ -9,6 +9,7 @@ the [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) says w
 
 | Release | What it brought |
 |---|---|
+| [1.0.0](#100) | .NET 10 alone, and the eighth letter of the flock team: a study and an ensemble hold rows by their declared id, so a candidate may read a column of its own. |
 | [0.19.0](#0190) | The seventh letter of the flock team: a split in blocks of time with an embargo, a split of your own, handed to a pipeline through the same door the library's splits come through, and a pipeline for each candidate of a study of your own models. |
 | [0.18.0](#0180) | A `Study` candidate and a `TrainedEnsemble`-sibling member trained by a function of the caller's own, a history that may read a key's rows already answered since the pipeline was fitted, and a conformal margin and a correlation matrix both reachable outside any pipeline. |
 | [0.17.0](#0170) | A gated feed-forward block, one network trained on what another left unexplained, a tabular network that answers as an ensemble of itself, a study judged by more than one number, and three more optimizers. |
@@ -32,6 +33,48 @@ the [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) says w
 | [0.3.0](#030) | A pipeline you can look at: every step written as a block of a notebook, and the data at any block shown on request. |
 | [0.2.0](#020) | The data half of the library: everything a set of rows goes through before a model ever sees it, declared once as a file you can save and replay. |
 | [0.1.0](#010) | The first release. |
+
+## 1.0.0
+
+### New
+
+**A candidate that reads a column of its own.** Where the rows carry an id, a study holds every candidate to the same rows by
+the id and the answers as read, not by the whole record. A candidate may then read a file with a column the others do not,
+and its scores are still measured on the same rows as theirs.
+
+```csharp
+using DeepSharp.Learners.Networks;
+using DeepSharp.Pipelines;
+
+var space = new SearchSpace([new Choices("source", ["passengers", "with cabins"])]);
+
+var study = new Study(space, (candidate, network) => network
+    .Dense(8).Relu().Dense(1)
+    .Adam(0.01)
+    .BinaryCrossEntropy()
+    .Run(seed: 1, epochs: 5))
+{
+    Trials = 2,
+    Deals = 3,
+};
+
+var found = study.Run((candidate, deal) =>
+{
+    var withCabins = candidate.Choice("source") == "with cabins";
+    string[] categories = withCabins ? ["sex", "deck"] : ["sex"];
+
+    return Pdd.Create()
+        .ReadCsv(withCabins ? "titanic-cabins.csv" : "titanic.csv")          // the same passengers, one file a column wider
+        .Declare(schema => schema.Id("passenger", ColumnKind.Integer).Integer("survived").Category(categories).Number("fare"))
+        .SplitAtRandom(0.70, 0.15, seed: 100 + deal, testSeed: 7)           // dealt by the id, so the extra column moves no row
+        .Target("survived")
+        .EncodeCategories()
+        .Normalise("fare")
+        .Build();
+});
+
+var source = found.Best.Candidate.Choice("source");
+```
 
 ## 0.19.0
 
