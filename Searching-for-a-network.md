@@ -12,6 +12,7 @@ question one level up: did a change to the pipeline help?
 | say what may vary | `new SearchSpace([new LogRange("rate", 1e-3, 1e-1), new WholeRange("units", 4, 32), new Choices("activation", ["relu", "tanh"])])` |
 | turn a candidate into a network | `new Study(space, (candidate, network) => network.Dense(candidate.Whole("units"))…)` |
 | say how many trials and deals | `Trials = 12, Deals = 3` |
+| train several deals at once | `Parallelism = 4` |
 | draw candidates from a seed | `Sampler = new RandomSampler(11)` |
 | draw a setting only under another's choice | `new NumberRange("momentum", 0, 0.99) { OnlyWhen = new Chosen("optimizer", "sgd") }` |
 | keep the test rows still across deals | `.SplitAtRandom(0.70, 0.15, seed: 100 + deal, testSeed: 7)` |
@@ -475,7 +476,8 @@ winner a resumed study gives back is a network it trained itself.
 
 A study that takes hours can be watched and stopped.
 
-- `OnTrial` is handed every trial as it ends, in order, with how it was judged. Hearing the trials changes no number.
+- `OnTrial` is handed every trial as it ends, in order, with how it was judged, on the study's own thread however many
+  deals train at once. Hearing the trials changes no number.
 - `Run(pipelineFor, token)` stops before the next trial, and a trial before its next batch, by throwing an
   `OperationCanceledException` that carries the token. Nothing is returned, because a study cut short has not found what it
   set out to find.
@@ -484,13 +486,22 @@ A study that takes hours can be watched and stopped.
 
 Every number a trial draws is worked out from the sampler's seed and the trial's place. So trial five is the same candidate
 whether the study has ten trials or a hundred, and a dimension added to the space leaves the values of the others where they
-were. Trials run one after another and share nothing they change.
+were. Trials share nothing they change.
+
+`Parallelism = 4` trains four deals at once, each on a thread of its own, and changes no number either: the deals are taken
+back in the order they are tried, whichever ends first, so the trials, the best and the first refusal are those of one deal at
+a time. Where nothing reads the trials before one — no pruner, no deal stopper, and a sampler that reads no finished trial,
+as random search does — the next trials train beside it; otherwise a trial's own deals do. A trial's score, its judge, its
+pruner and a function of your own that trains a model are then called on the deal's thread, several at once, so keep them to
+what they are handed. `OnTrial` and the deal stopper are called on the study's own thread, in order.
 
 ## Random search ships; a smarter one plugs in
 
 A study asks an `ISampler` for the candidate of each trial and hands it the trials that finished before. So a sampler that
 learns from them — a tree of Parzen estimators, say — can be written in any assembly and given to the study. It is handed no
-setting for a dimension not drawn under the choices drawn.
+setting for a dimension not drawn under the choices drawn. A sampler of your own is taken to read those trials, so its trials
+are tried one after another; one that reads none says so, `ReadsFinishedTrials => false`, as `RandomSampler` does, and its
+trials train side by side.
 
 Random search is the baseline a cleverer one has to beat, and it is the only sampler written here: a sampler that learns from its
 trials is a search of its own, and a candidate it hands back is held to its space by value as well as by name — a learning rate of 99

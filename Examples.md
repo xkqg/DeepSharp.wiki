@@ -9,7 +9,7 @@ the [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) says w
 
 | Release | What it brought |
 |---|---|
-| [1.0.0](#100) | .NET 10 alone, and the eighth letter of the flock team: a study and an ensemble hold rows by their declared id, so a candidate may read a column of its own, a weight for each row counted in every loss and measure, and a split at random that deals a group whole. |
+| [1.0.0](#100) | .NET 10 alone, and the eighth letter of the flock team: a study and an ensemble hold rows by their declared id, so a candidate may read a column of its own, a weight for each row counted in every loss and measure, a split at random that deals a group whole, and a study that trains its deals side by side. |
 | [0.19.0](#0190) | The seventh letter of the flock team: a split in blocks of time with an embargo, a split of your own, handed to a pipeline through the same door the library's splits come through, and a pipeline for each candidate of a study of your own models. |
 | [0.18.0](#0180) | A `Study` candidate and a `TrainedEnsemble`-sibling member trained by a function of the caller's own, a history that may read a key's rows already answered since the pipeline was fitted, and a conformal margin and a correlation matrix both reachable outside any pipeline. |
 | [0.17.0](#0170) | A gated feed-forward block, one network trained on what another left unexplained, a tabular network that answers as an ensemble of itself, a study judged by more than one number, and three more optimizers. |
@@ -119,6 +119,39 @@ foreach (var index in Enumerable.Range(0, 5))
 
     Console.WriteLine($"fold {index}: {fold.CountIn(Part.Validation)} validation rows, the largest group {fold.Fitted[2].Number("groups.largest"):P1} of them all");
 }
+```
+
+**A study that trains its deals side by side.** A study of twelve trials on three deals trains thirty-six networks; on a
+machine with cores to spare, four of them can train at once. The deals are taken back in the order they are tried, so the
+trials, the best and what the best trained are the very ones a study that trains one deal at a time finds.
+
+```csharp
+using DeepSharp.Learners.Networks;
+using DeepSharp.Pipelines;
+
+var space = new SearchSpace([new LogRange("rate", 1e-3, 1e-1), new WholeRange("units", 4, 32)]);
+
+var study = new Study(space, (candidate, network) => network
+    .Dense(candidate.Whole("units")).Relu().Dense(1)
+    .Adam(candidate.Number("rate"))
+    .BinaryCrossEntropy()
+    .Run(seed: 1, epochs: 5))
+{
+    Trials = 12,
+    Deals = 3,
+    Parallelism = 4,   // four deals at once, each on a thread of its own; the same numbers as one at a time
+};
+
+var found = study.Run(deal => Pdd.Create()
+    .ReadCsv("titanic.csv")
+    .Declare(schema => schema.Integer("survived").Category("sex").Number("fare"))
+    .SplitAtRandom(0.70, 0.15, seed: 100 + deal, testSeed: 7)
+    .Target("survived")
+    .EncodeCategories()
+    .Normalise("fare")
+    .Build());
+
+var rate = found.Best.Candidate.Number("rate");
 ```
 
 ## 0.19.0
