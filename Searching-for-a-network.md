@@ -30,6 +30,8 @@ question one level up: did a change to the pipeline help?
 | watch it, and stop it | `OnTrial = …` · `study.Run(pipelineFor, token)` |
 | answer with the best few together | `prepared.TrainEnsemble(found.Top(3))` |
 | answer with whole models, each behind a pipeline of its own | `TrainedEnsemble.Of([plain, logged])` · `study.TrainEnsemble(candidates, candidate => rows, answer)` |
+| answer with one network trained on every fold | `TrainedEnsemble.AcrossFolds(fold => pipeline, 5, step)` · `study.TrainEnsemble(candidate, folds, answer)` |
+| stop the members together | `new EnsembleOptions { StoppedTogether = true }` |
 | average chances, or count votes | `Blend.Average` · `Blend.Vote` |
 | try candidates trained by a function of your own | `new Study<TModel>(space, deal => new Trained<TModel>(score, model))` |
 | give each of your own candidates a pipeline of its own | `modelStudy.Run((candidate, deal) => Pdd.Create()…Build())` |
@@ -365,6 +367,41 @@ File.WriteAllText("bikes.ensemble.json", ensemble.ToJson());             // the 
   or calibrates on is refused, naming the row: through the blend, it would be measured on a row it was trained on.
 - **Its file is the second version**: each member whole, as a single network's file holds it. An ensemble behind one pipeline
   is still written as the first, so every file written before reads as it did.
+
+### Members across folds
+
+The folds of a pipeline can answer together. One network is trained on every fold, each behind the fold's own fit, and the
+networks are kept as one ensemble instead of being thrown away once measured:
+
+```csharp
+using DeepSharp.Learners.Networks;
+using DeepSharp.Pipelines;
+
+Pipeline FoldOf(Fold fold) => Pdd.Create()
+    .ReadCsv("titanic.csv")
+    .Declare(schema => schema.Integer("survived").Category("sex").Number("fare"))
+    .SplitAtRandom(0.80, fold, seed: 100, testSeed: 7)
+    .Target("survived")
+    .EncodeCategories()
+    .Normalise("fare")
+    .Report(report => report.Measure(Metric.Accuracy).On(Part.Validation, Part.Test).As(Shown.Numbers))
+    .WithTorch(network => network.Dense(8).Relu().Dense(1).Adam(0.01).BinaryCrossEntropy().Run(seed: 1, epochs: 50).StoppingAfter(5, Metric.Accuracy))
+    .Build();
+
+var member = (LearnNetworkStep)FoldOf(new Fold(5, 0)).Declaration.Learner!;
+var ensemble = TrainedEnsemble.AcrossFolds(FoldOf, 5, member, new EnsembleOptions { StoppedTogether = true, Parallelism = 5 });
+```
+
+- **The test rows are the same on every fold**, so the ensemble is measured on them as any ensemble is.
+- **The validation rows are measured out of fold**: each row is answered by the one member that held it out, never by one that
+  learned it. A report on the training rows is refused by name, since no training row is every member's; so are folds that hold
+  a row out another fold did not learn from.
+- **Stopped together**, the members are judged every epoch by that out-of-fold number and stop as the first member's stopping
+  says. Behind one pipeline, `StoppedTogether` judges members by their combined answer on the validation rows they share. Each
+  member still learns from its own rows alone.
+- **It costs a training for every fold.** Search with one network, then bag the winner across the folds.
+- **Your own models too**: `study.TrainEnsemble(candidate, folds, answer)` trains one candidate on every fold, the member at a
+  place trained on the fold at that place.
 
 ## A model trained outside DeepSharp
 

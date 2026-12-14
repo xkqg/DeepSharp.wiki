@@ -260,6 +260,35 @@ var held = trained.History!.Epochs[trained.History.EpochHeld];
 Console.WriteLine($"epoch {held.Number}: AUC {held.Watched:F3}, validation loss {held.ValidationLoss:F3}");
 ```
 
+**An ensemble across folds.** Cross-validation trains a network on every fold and throws the networks away once they are
+measured. Kept, they answer together: every validation row is answered by the one network that held it out, so the ensemble's
+validation measure is a true out-of-fold number, and the test rows, the same on every fold, measure it as any ensemble.
+
+```csharp
+using DeepSharp.Learners.Networks;
+using DeepSharp.Pipelines;
+
+Pipeline Passengers(Fold fold) => Pdd.Create()
+    .ReadCsv("titanic.csv")
+    .Declare(schema => schema.Integer("survived", "sibsp").Category("sex").Number("fare"))
+    .SplitAtRandom(0.80, fold, seed: 42, testSeed: 7)                     // one seed: every fold sets the same test rows aside
+    .Target("survived")
+    .EncodeCategories()
+    .Normalise("fare")
+    .Normalise("sibsp")
+    .Report(report => report.Measure(Metric.Auc).On(Part.Validation, Part.Test).As(Shown.Numbers))
+    .WithTorch(network => network.Dense(16).Relu().Dense(1).Adam(0.005).BinaryCrossEntropy().Run(seed: 3, epochs: 40).StoppingAfter(4, Metric.Auc))
+    .Build();
+
+var step = (LearnNetworkStep)Passengers(new Fold(4, 0)).Declaration.Learner!;
+var bagged = TrainedEnsemble.AcrossFolds(Passengers, 4, step, new EnsembleOptions { StoppedTogether = true });   // judged out of fold, stopped together
+
+foreach (var part in bagged.Measures!.Ensemble.Parts)
+{
+    Console.WriteLine($"{part.Part}: AUC {part.Values[0].Value:F3} over {part.Rows} rows");
+}
+```
+
 ## 0.19.0
 
 ### New
