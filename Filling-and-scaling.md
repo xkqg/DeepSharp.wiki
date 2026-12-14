@@ -20,6 +20,9 @@ know is not learned and stands above the split instead.
 | give every row its key's history | `.History(key: "flock", value: "weight", shrink: 5, "date", "round")` |
 | read only its last few places | `.History("flock", "weight", new HistoryReach(0, 3), "date", "round")` |
 | read a key's rows already answered since the fit, validation and test included | `.KnownHistory("flock", "weight", new HistoryReach(3, 0), "date")` |
+| read only the rows near in age, weighed by how far | `new HistoryReach(0, 0) { Near = new HistoryNear("age", 2) { Curve = [1, 0.5] } }` |
+| read their median, spread, quantiles or count | `Summaries = [HistorySummary.Median, HistorySummary.Count]`, and `Shares = [0.1, 0.9]` for quantiles |
+| read a value held as a histogram | `Bins = new HistoryBins(["w1", "w2", "w3"], [1.5, 2.5, 3.5])` |
 
 The rest of this page explains each one.
 
@@ -119,6 +122,23 @@ date is shared, the round. The mean is pulled towards the mean of every training
   have none.
 - `shrink` has no default, since how far a key with few rows is trusted is yours to say.
 - A row with a gap in an ordering column is refused, naming it.
+
+## A key's history can read the rows near a row, and more than their mean
+
+Both histories take the same keys for how they read. `Near = new HistoryNear("age", 2)` reads only the earlier rows of a
+key whose age lies within two of the row's own — days, for a column of moments. A curve weighs them by how far:
+`Curve = [1, 0.5]` counts a row of the same age one and one two apart a half, read off in a straight line between.
+
+- `Summaries` says what is read, a column each: `Mean` (the default, pulled towards the training rows' mean by `shrink`),
+  `Median`, `Iqr`, `Quantiles` at the `Shares` said, and `Count`. A mean alone writes the column it always wrote; the others
+  are named `weight_history_flock.median`, `.iqr`, `.count`, and `.q90` for the share 0.9.
+- `shrink` pulls a mean and nothing else, so beside any other summary it is nothing, and one said is refused.
+- `Least = 3` reads a gap where fewer than three rows were read, but for their count.
+- A value held as a histogram — the share of a flock in each weight class, a column a class — is read inside the step:
+  `Bins = new HistoryBins(["w1", "w2", "w3"], [1.5, 2.5, 3.5])`, the value's column first and a centre for each. The mean
+  is that of the rows' own means; the median, the spread and the quantiles are those of their histograms laid on one another.
+- A median, a spread and a quantile are read off the way every quantile here is, and with weights by laying the weights end
+  to end. A row costs one walk over the rows of its key, and no sort.
 
 ## A key's history can read what a row has answered since
 
