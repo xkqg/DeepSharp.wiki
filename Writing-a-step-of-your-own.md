@@ -180,7 +180,8 @@ public static class WeeksExtensions
   indicators package — keeps registration to one sentence.
 - A file that names a verb its catalog was never taught is refused by name, with the nearest verb it does know.
 - An application with a host registers the verb once, for every catalog it builds, by offering an `IStepContribution` to its
-  services before it calls `AddDeepSharpPipelines()`.
+  services before it calls `AddDeepSharpPipelines()`. `StepContribution<TStep>` makes one in a line:
+  `public sealed class WeeksSteps : StepContribution<WeeksStep>;`.
 
 ## A step that learns, and replays what it learned
 
