@@ -9,7 +9,7 @@ the [changelog](https://github.com/xkqg/DeepSharp/blob/main/CHANGELOG.md) says w
 
 | Release | What it brought |
 |---|---|
-| [1.0.0](#100) | .NET 10 alone, and the eighth letter of the flock team: a study and an ensemble hold rows by their declared id, so a candidate may read a column of its own, a weight for each row counted in every loss and measure, a split at random that deals a group whole, a study that trains its deals side by side, successive halving and Hyperband to stop its trials, a study that learns from its trials where to look, early stopping that watches the measure you choose, and a history that reads the rows near a row and more of them than their mean. |
+| [1.0.0](#100) | .NET 10 alone, and the eighth letter of the flock team: a study and an ensemble hold rows by their declared id, so a candidate may read a column of its own, a weight for each row counted in every loss and measure, a split at random that deals a group whole, a study that trains its deals side by side, successive halving and Hyperband to stop its trials, a study that learns from its trials where to look, early stopping that watches the measure you choose, a history that reads the rows near a row and more of them than their mean, and a correction after the model that moves each answer by its key's own earlier errors. |
 | [0.19.0](#0190) | The seventh letter of the flock team: a split in blocks of time with an embargo, a split of your own, handed to a pipeline through the same door the library's splits come through, and a pipeline for each candidate of a study of your own models. |
 | [0.18.0](#0180) | A `Study` candidate and a `TrainedEnsemble`-sibling member trained by a function of the caller's own, a history that may read a key's rows already answered since the pipeline was fitted, and a conformal margin and a correlation matrix both reachable outside any pipeline. |
 | [0.17.0](#0170) | A gated feed-forward block, one network trained on what another left unexplained, a tabular network that answers as an ensemble of itself, a study judged by more than one number, and three more optimizers. |
@@ -313,6 +313,35 @@ var prepared = Pdd.Create()
     .Run();
 
 var medians = prepared.Table.NumbersOf("weight_history_farm.median");   // and weight_history_farm.count beside it
+```
+
+**A correction after the model.** One model learns what every farm has in common; a farm that runs above it every time shows it
+in the model's errors on its own earlier flocks. Moved by them, the answers err less, and an interval worked out from the corrected
+answers is narrower. The correction fits nothing: it reads the errors on rows the model did not learn from, each only once its
+weight would have been known.
+
+```csharp
+using DeepSharp.Learners.Networks;
+using DeepSharp.Pipelines;
+
+var trained = Pdd.Create()
+    .ReadCsv("flocks.csv")
+    .Declare(schema => schema.Category("farm").Timestamp("weighed").Number("feed", "weight"))
+    .Calibrate(0.20)
+    .SplitByTime("weighed", train: 0.60, validation: 0.10)
+    .Target("weight")
+    .Correct("farm", shrink: 3, distance: 7, "weighed")      // the farm's earlier errors, three flocks' worth of weight towards none
+    .Drop("farm", "weighed")
+    .Normalise("feed")
+    .Report(report => report.Measure(Metric.Mae, Metric.Width).On(Part.Test).As(Shown.Numbers))
+    .WithTorch(network => network.Dense(8).Relu().Dense(1).Adam(0.01).MeanSquaredError().Run(seed: 1, epochs: 20))
+    .Build()
+    .Train()
+    .WithInterval(0.10);
+
+var answers = trained.Predict(new CsvRowSource("flocks-today.csv"));   // earlier flocks with their weight, today's without
+
+Console.WriteLine($"{answers.Answers[0][0]:0.0} between {answers.Lower![0][0]:0.0} and {answers.Upper![0][0]:0.0}");
 ```
 
 ## 0.19.0
