@@ -22,6 +22,8 @@ question one level up: did a change to the pipeline help?
 | let a candidate read a column of its own | `schema.Id("passenger", ColumnKind.Integer)` |
 | take the winner | `found.Best.Declared` · `found.Winner` |
 | stop a trial that is not going anywhere | `Pruner = new MedianPruner(startup: 5, warmUp: 1).Prunes` |
+| keep only the best third at 1, 3, 9 … epochs | `Pruner = new SuccessiveHalvingPruner(minResource: 1, reduction: 3, rate: 0).Prunes` |
+| halve at several paces at once | `Pruner = new HyperbandPruner(minResource: 1, maxResource: 27, reduction: 3).Prunes` |
 | stop a trial between deals, by the number it is judged by | `DealStopper = judged => judged.Scores[^1] > …` |
 | go on from an earlier study | `study.Run(pipelineFor, earlier)` |
 | watch it, and stop it | `OnTrial = …` · `study.Run(pipelineFor, token)` |
@@ -453,16 +455,21 @@ var fill = found.Best.Candidate.Choice("fill");
 
 ## Stopping a trial that is not going anywhere
 
-`Pruner` is handed the `Progress` of each deal as it ends — the deal, the scores so far and the trials before — and stops the
-trial when it says so.
+`Pruner` is handed the `Progress` of a deal at the end of each epoch: the trial's number, the deal, the losses so far and the
+trials before. It stops the trial when it says so.
 
-`MedianPruner(startup: 5, warmUp: 1)` is Optuna's rule: once five trials have finished, a trial whose score so far is worse
-than the median of theirs at the same deal, after its first deal, is stopped.
+| Pruner | Stops a trial when |
+|---|---|
+| `MedianPruner(startup: 5, warmUp: 1)` | its best loss so far is worse than the median of what the finished trials had at the same epoch of the same deal, once five have finished and after its first epoch |
+| `SuccessiveHalvingPruner(minResource: 1, reduction: 3, rate: 0)` | at a rung, 1, 3, 9 … epochs, its loss is not among the best third of the losses reported there by every trial before it, the stopped ones too |
+| `HyperbandPruner(minResource: 1, maxResource: 27, reduction: 3)` | the halving of its bracket stops it: four brackets, the first halving from epoch 1, the last only at 27 |
 
+- The three are Optuna's rules, and the halving pair is held to Optuna 5.0.0's own decisions by a test. Optuna sends a trial to
+  a Hyperband bracket by a hash of the study's name; here the trial's number decides, the first brackets taking the most trials.
+- `SuccessiveHalvingPruner.Stops` is the same halving with deals for rungs: as a `DealStopper` it hears the score so far.
 - A pruned trial says `Pruned`, keeps what it heard in `Heard`, and is never the best.
-- Its unit is the deal, the score a trial is chosen by, and never a loss halfway through an epoch, which is not the loss the
-  run ends at.
-- A pruner is refused beside a `Score` of your own, since a median of a score that can mean anything decides nothing.
+- A pruner is refused beside a `Score` of your own, since it would stop trials by a number they are not judged by.
+- A study with a pruner tries its trials one after another, since each reads the trials before it.
 
 ## Going on from the trials run before
 
