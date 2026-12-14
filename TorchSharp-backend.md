@@ -147,7 +147,8 @@ What that drift looks like on the networks sample's Titanic run:
 
 The engine never sets how many threads libtorch works with — that is the application's to say, for the whole process.
 It never draws from libtorch's random generator either: every draw a run makes is DeepSharp's own, counted from its
-seed. Two hundred Titanic steps came to the same bits at 1, 4, 16 and 32 threads.
+seed. Two hundred Titanic steps came to the same bits at 1, 4, 16 and 32 threads. One engine may be handed to several
+trainings at once, each on a thread of its own: each comes to the bits it comes to alone.
 
 ## Keeping the work in half the width
 
