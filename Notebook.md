@@ -632,10 +632,8 @@ Both are Verso's own editor, so everything on this page works alike in them, the
 from Verso 1.2.3 the browser editor asks it as the VS Code extension does — see [saving](#saving). In both the package
 is installed from the Extensions panel, loaded for a notebook that names it.
 
-They do run on different versions of .NET: the VS Code extension on the newest one installed, the browser editor that
-`verso serve` opens on .NET 8, where Verso 1.2.3 carries its one host. The package is built for .NET 10 alone, so the
-VS Code extension loads it and the browser editor cannot until Verso ships a host for .NET 10; DeepSharp's own server,
-`deepsharp-serve`, is the browser editor to use meanwhile.
+The package is built for .NET 10 alone. The VS Code extension runs on the newest .NET installed, and the browser editor
+`verso serve` opens takes Verso 1.3.0 or later: an older one runs on .NET 8 and cannot load the package.
 
 ### An application of your own
 
