@@ -344,6 +344,31 @@ var answers = trained.Predict(new CsvRowSource("flocks-today.csv"));   // earlie
 Console.WriteLine($"{answers.Answers[0][0]:0.0} between {answers.Lower![0][0]:0.0} and {answers.Upper![0][0]:0.0}");
 ```
 
+### Improved
+
+**A light engine, a seed and a row number, each said once.** `CpuBackend.Light()` is the engine a run takes when none is
+named, `DeclaredSeeds.Run` the seed a declaration takes when it names none, and `RowIdentity.Number` the number a person
+reads for a row, counted from one.
+
+```csharp
+using DeepSharp.Pipelines;
+using DeepSharp.Tensors;
+
+var prepared = Pdd.Create()
+    .ReadCsv("bikes.csv")
+    .Declare(schema => schema.Timestamp("dteday").Integer("weekday").Number("cnt"))
+    .Shuffle(DeclaredSeeds.Run)
+    .SplitAtRandom(0.70, 0.15)
+    .Target("cnt")
+    .Build()
+    .Run();
+
+var engine = CpuBackend.Light();
+var first = prepared.Table.Identities[0].Number;       // where the table's first row stood in the file, counted from one
+```
+
+For a package of your own, [[Writing a step of your own]] shows `StepContribution<TStep>`, which registers a verb in a line.
+
 ## 0.19.0
 
 ### New
